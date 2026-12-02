@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es" class="vista">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista del video en el editor</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/inter/700.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/inter/800.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/inter/900.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/instrument-serif/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/instrument-serif/400-italic.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jetbrains-mono/600.css">
+<link rel="stylesheet" href="/motor/plantilla.css">
+<style data-fijo>
+  html, body { margin: 0; overflow: hidden; cursor: pointer; }
+  #fallo {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 6%;
+    background: #141517; color: #f3f5f7;
+    font: 400 15px/1.55 Inter, system-ui, sans-serif; text-align: center;
+  }
+  #fallo[hidden] { display: none; }
+  #fallo .fallo-caja {
+    max-width: 520px; width: 100%; padding: 24px 28px; border-radius: 12px;
+    background: #1d1f22; border: 1px solid rgba(255, 138, 128, .38);
+    box-shadow: 0 20px 48px -24px rgba(0, 0, 0, .75);
+  }
+  #fallo .fallo-ico {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 12px;
+    border-radius: 10px; background: rgba(255, 138, 128, .14); color: #ff9a92;
+  }
+  #fallo b { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 600; color: #ffffff; }
+  #fallo #fallo-txt {
+    display: block; margin-top: 6px; padding: 8px 12px; border-radius: 8px;
+    background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1);
+    color: #e2e6ec; font: 400 13px/1.5 "JetBrains Mono", ui-monospace, monospace; word-break: break-word;
+  }
+  #fallo #fallo-txt:empty { display: none; }
+  #fallo .fallo-ayuda { display: block; margin-top: 12px; font-size: 13px; color: #b4bac4; }
+</style>
+<script src="/node_modules/gsap/dist/gsap.min.js"></script>
+</head>
+<body class="vista">
+<div id="fallo" role="alert" hidden>
+  <div class="fallo-caja">
+    <span class="fallo-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span>
+    <b>No se pudo dibujar esta parte</b>
+    <span id="fallo-txt"></span>
+    <span class="fallo-ayuda">Revisa el contenido del bloque en Propiedades o vuelve a cargar la vista.</span>
+  </div>
+</div>
+<script type="module" src="escena.js"></script>
+</body>
+</html>

@@ -1,28 +1,627 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-type="software" data-radius="soft" data-ground="sky" data-buttons="solid" data-motion>
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="description" content="Crea y edita las clases en video del Centro de Informática de la Universidad Señor de Sipán.">
-<title>Estudio de clases · USS</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23a6c61a'/%3E%3Ctext x='16' y='20.5' font-family='Arial' font-weight='900' font-size='11' text-anchor='middle' fill='%23141a00'%3EUSS%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/estilos.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estudio de clases USS: clases en video con IA para docentes</title>
+  <meta name="description"
+    content="Guion, láminas, voz y avatar en MP4 1920×1080 y HTML sin internet desde el navegador de la red USS.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Estudio de clases USS: clases en video con IA para docentes">
+  <meta property="og:description"
+    content="Produce sesiones de 2 a 3 minutos con láminas propias o HTML animadas, voz local Piper y respaldo en Google Drive.">
+  <meta property="og:image" content="share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <!-- <link rel="canonical" href="https://estudio.uss.edu.pe/"> -->
+  <meta name="site-kind" content="software">
+  <meta name="page-type" content="software">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/system.css">
+  <link rel="stylesheet" href="assets/ui/cards.css">
+  <link rel="stylesheet" href="assets/motion/motion.css">
+  <link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+  <link rel="stylesheet" href="assets/layout/layout.css">
+  <link rel="stylesheet" href="assets/icons/icon.css">
+  <link rel="stylesheet" href="assets/ui/base.css">
+  <link rel="stylesheet" href="assets/ui/window/fragment.css">
+  <link rel="stylesheet" href="assets/ui/pipeline-board/fragment.css">
+  <link rel="stylesheet" href="assets/diagrams/diagram.css">
+  <link rel="stylesheet" href="estilos.css">
+  <style>
+    :root {
+      --p-bg: #ffffff;
+      --p-surface: #f3f3f3;
+      --p-ink: #232323;
+      --p-muted: #686868;
+      --p-accent: #a1ffcb;
+      --p-accent-ink: #232323;
+      --p-action: #232323;
+      --p-action-ink: #ffffff;
+      --p-inv-bg: #232323;
+      --p-inv-surface: #303030;
+      --p-inv-ink: #ffffff;
+      --p-inv-muted: #a4a4a4;
+      --p-inv-accent: #a1ffcb;
+      --p-inv-accent-ink: #232323;
+      --p-inv-action: #a1ffcb;
+      --p-inv-action-ink: #232323;
+      --font-display: "Manrope", system-ui, sans-serif;
+      --font-text: "Manrope", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --display-weight: 500;
+      --display-tracking: -0.035em;
+      --display-tracking-xl: -0.045em;
+      --ly-scale: 0.97;
+    }
+  </style>
+  <script>document.documentElement.classList.add('m-enter'); setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700)</script>
+  <script src="assets/backgrounds/backgrounds.js"></script>
+  <script>document.documentElement.classList.add('mo-js'); setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500)</script>
+  <link rel="modulepreload" href="assets/moments/moments.js">
+  <link rel="modulepreload" href="assets/moments/lib.js">
+  <link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
 </head>
+
 <body>
-<a class="saltar" href="#app">Ir al contenido</a>
-<aside id="barra" class="lateral" hidden>
-  <a href="#/" class="marca"><b>USS</b><span>Estudio de clases<small>Universidad Señor de Sipán</small></span></a>
-  <nav class="menu" id="menu" aria-label="Principal"></nav>
-  <div class="lateral-pie">
-    <p class="lateral-tit">Servicios</p>
-    <ul class="servicios" id="servicios"></ul>
-    <button id="salir" class="menu-item" type="button"></button>
-  </div>
-</aside>
-<main id="app" tabindex="-1"><div class="pantalla-carga"><span class="anillo-carga"></span></div></main>
-<div id="avisos" class="avisos" role="status" aria-live="polite"></div>
-<script type="module" src="/app.js"></script>
+  <!-- type: software
+     deal: palette white-mint-tiles, type manrope (2nd pairing: epilogue failed hero-lines at 33 chars on triptych), hero triptych, nav nav-cards, close close-type, footer footer-columns, rhythm surface-pairs, buttons solid, mark client-logo (USS Centro de Informática), ground sky, grounds hero=bg-field closing=bg-halo
+     moments: iris-opens on #estandar (from surface) -->
+
+  <header class="nav" id="portada-nav">
+    <div class="wrap nav__bar">
+      <a class="skip-link" href="#top">Ir al contenido</a>
+      <a class="nav__logo" href="#top"><img src="img/logo-uss.png" alt="Estudio de clases USS" width="118"
+          height="30"></a>
+      <nav class="nav__links" aria-label="Principal">
+        <div class="nav__item">
+          <a class="nav__link" href="#flujos">Flujos <svg class="chev" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg></a>
+          <div class="nav__menu">
+            <div class="wrap grid">
+              <a class="menu-card span-4" href="#estudio">
+                <div class="panel"><img class="frame__img" src="img/clase-gmail.jpg"
+                    srcset="img/clase-gmail-sm.jpg 560w, img/clase-gmail.jpg 960w" sizes="380px" width="960"
+                    height="540" loading="lazy" alt="Portada de clase animada de Gmail en 1920 por 1080"></div>
+                <span class="t-card">Estudio de video HTML</span>
+                <span class="t-small muted">Diapositivas generadas por IA y editables en la web</span>
+              </a>
+              <a class="menu-card span-4" href="#flujos">
+                <div class="panel"><img class="frame__img" src="img/editor-web.jpg"
+                    srcset="img/editor-web-sm.jpg 466w, img/editor-web.jpg 776w" sizes="380px" width="776" height="800"
+                    loading="lazy" alt="Editor de láminas y prompts del Estudio de clases USS"></div>
+                <span class="t-card">Flujos con PDF o PNG</span>
+                <span class="t-small muted">La IA lee tus diapositivas y sincroniza la narración</span>
+              </a>
+              <a class="menu-card span-4" href="#estandar">
+                <div class="panel"><img class="frame__img" src="img/avatar-clips.jpg"
+                    srcset="img/avatar-clips-sm.jpg 466w, img/avatar-clips.jpg 776w" sizes="380px" width="776"
+                    height="800" loading="lazy" alt="Clips de avatar por lámina en Hyperframes"></div>
+                <span class="t-card">Estándar Hyperframes</span>
+                <span class="t-small muted">Láminas animadas y avatar con medidas únicas USS</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="nav__item"><a class="nav__link" href="#estudio">Estudio</a></div>
+        <div class="nav__item"><a class="nav__link" href="#estandar">Estándar</a></div>
+        <div class="nav__item"><a class="nav__link" href="#acceso">Acceso</a></div>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--primary" href="#acceso">Entrar al estudio</a>
+      </div>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- PANTALLA 1: HERO TRIPTYCH -->
+    <section class="hero hero--triptych bg-field" data-enter aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="hero-text grid hero__grid">
+          <div class="span-3">
+            <h1 id="hero-h">Clases en video para la USS</h1>
+            <p class="hero__lead">Guion, láminas, voz y avatar en MP4 1920×1080 y HTML sin internet, en 2 a 3 minutos.
+            </p>
+          </div>
+          <div class="ly-collage span-6 start-4" role="img"
+            aria-label="Composición de salidas del Estudio de clases USS: lámina de Gmail en 1080p, bloques de guion, selector de voz local y respaldo automático en Google Drive">
+            <div class="ly-collage__set is-on">
+              <div class="ly-piece" style="left: 48%; top: 48%; width: 48%; height: 48%">
+                <img src="img/estudio-aula.jpg" srcset="img/estudio-aula-sm.jpg 560w, img/estudio-aula.jpg 960w"
+                  sizes="(max-width: 639px) 170px, 310px" width="960" height="536" alt=""
+                  style="object-position: 62% 50%">
+              </div>
+              <div class="ly-piece pc-guion" style="left: 4%; top: 5%; width: 47%">
+                <span class="pc-kicker">Sesión 01 · Gmail</span>
+                <div class="pc-row is-on"><b>01 Portada</b><span>0:18</span></div>
+                <div class="pc-row"><b>02 Bandeja</b><span>0:34</span></div>
+                <div class="pc-row"><b>03 Etiquetas</b><span>0:42</span></div>
+                <div class="pc-row"><b>04 Reto</b><span>0:26</span></div>
+              </div>
+              <div class="ly-piece pc-salida" style="left: 53%; top: 8%; width: 43%">
+                <span class="pc-kicker">Exportación</span>
+                <div class="pc-field"><span>Video MP4</span><b>1080p</b></div>
+                <div class="pc-toggle"><span>HTML sin red</span><i></i></div>
+              </div>
+            </div>
+            <div class="ly-collage__set" aria-hidden="true">
+              <div class="ly-piece" style="left: 4%; top: 8%; width: 68%; height: 39%">
+                <img src="img/clase-gmail.jpg" srcset="img/clase-gmail-sm.jpg 560w, img/clase-gmail.jpg 960w"
+                  sizes="(max-width: 639px) 342px, 430px" width="960" height="540" alt=""
+                  style="object-position: 50% 50%">
+              </div>
+              <div class="ly-piece" style="left: 34%; top: 52%; width: 62%; height: 44%">
+                <img src="img/lamina-gmail.jpg" srcset="img/lamina-gmail-sm.jpg 560w, img/lamina-gmail.jpg 960w"
+                  sizes="(max-width: 639px) 342px, 400px" width="960" height="536" alt=""
+                  style="object-position: 0% 20%">
+              </div>
+              <div class="ly-piece pc-salida" style="left: 4%; top: 56%; width: 44%">
+                <div class="pc-field"><span>Piper local</span><b>US$ 0</b></div>
+                <div class="pc-row"><b>Azure Perú</b><span>240/mes</span></div>
+              </div>
+            </div>
+            <div class="ly-collage__set" aria-hidden="true">
+              <div class="ly-piece" style="left: 4%; top: 6%; width: 56%; height: 54%">
+                <img src="img/editor-web.jpg" srcset="img/editor-web-sm.jpg 466w, img/editor-web.jpg 776w"
+                  sizes="(max-width: 639px) 342px, 360px" width="776" height="800" alt=""
+                  style="object-position: 50% 10%">
+              </div>
+              <div class="ly-piece" style="left: 44%; top: 46%; width: 52%; height: 50%">
+                <img src="img/avatar-clips.jpg" srcset="img/avatar-clips-sm.jpg 466w, img/avatar-clips.jpg 776w"
+                  sizes="(max-width: 639px) 342px, 340px" width="776" height="800" alt=""
+                  style="object-position: 50% 25%">
+              </div>
+              <div class="ly-piece pc-salida" style="left: 6%; top: 64%; width: 44%">
+                <span class="pc-kicker">Google Drive USS</span>
+                <div class="pc-row"><b>Carpeta</b><span>Mes / Curso</span></div>
+                <div class="pc-row"><b>Archivos</b><span>MP4 + HTML</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#acceso">Entrar al estudio<svg
+                class="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                <path class="m-arrow__stem" d="M1 6h8" />
+                <path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg></a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: APP-FRAME -->
+    <section class="section" id="estudio" aria-labelledby="estudio-h">
+      <div class="wrap">
+        <div class="grid studio-head">
+          <div class="span-5">
+            <h2 id="estudio-h">Estudio de video en el navegador</h2>
+          </div>
+          <div class="span-6 start-7 stack-4">
+            <p>Cada docente revisa el guion por bloques, comprueba la voz y lanza el video final desde la red local, sin
+              abrir la terminal.</p>
+            <a class="link" href="#flujos">Ver flujos de video</a>
+          </div>
+        </div>
+        <div class="ui app fill" role="img"
+          aria-label="Ventana del Estudio de clases USS con la lista de clases del equipo a la izquierda y la cola de renderizado a MP4, HTML y Google Drive a la derecha"
+          data-ui-pause-host>
+          <div class="app__pane app__pane--list">
+            <div class="ui ui-panel ui-win" data-ui="window" data-open="En edición" data-work="Renderizando"
+              data-done="Video listo">
+              <div class="ui-win__bar">
+                <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="ui-win__crumb">Estudio USS <i>/</i> <b>Clases</b></span>
+                <span class="ui-spacer"></span>
+                <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16">
+                    <circle cx="7" cy="7" r="4.5" />
+                    <path d="m10.5 10.5 3 3" />
+                  </svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+              </div>
+              <div class="ui-win__body">
+                <nav class="ui-win__side" aria-hidden="true">
+                  <span class="ui-win__nav is-on">Clases<em>9</em></span>
+                  <span class="ui-win__nav">Nueva</span>
+                  <span class="ui-win__nav">Ajustes</span>
+                  <span class="ui-win__label">Cursos</span>
+                  <span class="ui-win__nav"><span class="ui-win__hash">#</span>Workspace</span>
+                  <span class="ui-win__nav"><span class="ui-win__hash">#</span>DiseñoWeb</span>
+                </nav>
+                <div class="ui-win__main">
+                  <div class="ui-win__cols" aria-hidden="true">
+                    <span>Curso</span><span>Sesión</span><span>Estado</span><span>Duración</span></div>
+                  <ul class="ui-win__rows">
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">GW</span><span
+                        class="ui-win__who">Google Workspace</span><span class="ui-win__sub">Gestión profesional con
+                        Gmail</span><span class="ui-win__st is-done" data-st>Video listo</span><span
+                        class="ui-win__age">2:53</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">DW</span><span
+                        class="ui-win__who">Diseño Web</span><span class="ui-win__sub">Estructura semántica
+                        HTML</span><span class="ui-win__st is-done" data-st>Video listo</span><span
+                        class="ui-win__age">2:26</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">DW</span><span
+                        class="ui-win__who">Diseño Web</span><span class="ui-win__sub">Flexbox: alinear
+                        elementos</span><span class="ui-win__st" data-st>En edición</span><span
+                        class="ui-win__age">2:40</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">IA</span><span
+                        class="ui-win__who">Productividad IA</span><span class="ui-win__sub">Láminas con Nano
+                        Banana</span><span class="ui-win__st is-you" data-st>En cola</span><span
+                        class="ui-win__age">2:18</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">GW</span><span
+                        class="ui-win__who">Google Workspace</span><span class="ui-win__sub">Carpetas y permisos en
+                        Drive</span><span class="ui-win__st is-done" data-st>Video listo</span><span
+                        class="ui-win__age">2:35</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">IA</span><span
+                        class="ui-win__who">Productividad IA</span><span class="ui-win__sub">Prompts estructurados
+                        USS</span><span class="ui-win__st is-done" data-st>Video listo</span><span
+                        class="ui-win__age">2:45</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">OF</span><span
+                        class="ui-win__who">Ofimática</span><span class="ui-win__sub">Tablas dinámicas en
+                        Sheets</span><span class="ui-win__st" data-st>En edición</span><span
+                        class="ui-win__age">2:50</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">CS</span><span
+                        class="ui-win__who">Ciberseguridad</span><span class="ui-win__sub">Verificación en dos
+                        pasos</span><span class="ui-win__st is-done" data-st>Video listo</span><span
+                        class="ui-win__age">2:12</span></li>
+                    <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">DW</span><span
+                        class="ui-win__who">Diseño Web</span><span class="ui-win__sub">Cómo funciona la web y el
+                        DNS</span><span class="ui-win__st is-done" data-st>Video listo</span><span
+                        class="ui-win__age">2:30</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="app__pane app__pane--open" data-ui-loop>
+            <div class="ui ui-panel ui-pipe" data-ui="pipeline-board">
+              <div class="ui-pipe__head">
+                <svg class="ui-icon ui-pipe__branch" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="4.5" cy="3.5" r="1.5" />
+                  <circle cx="4.5" cy="12.5" r="1.5" />
+                  <circle cx="11.5" cy="5" r="1.5" />
+                  <path d="M4.5 5v6M11.5 6.5c0 2.6-2.2 3.6-5.6 4.6" />
+                </svg>
+                <span class="ui-pipe__repo">estudio-uss</span><i class="ui-pipe__slash">/</i><code
+                  class="ui-pipe__ref">gmail-s1</code>
+                <span class="ui-pipe__run">#15 bloques</span>
+                <span class="ui-spacer"></span>
+                <span class="ui-pipe__total"><svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8.5" r="5.5" />
+                    <path d="M8 5.5v3l2 1.25M6.5 1.75h3" />
+                  </svg><span data-pipe-total>4m 18s</span></span>
+                <span class="ui-chip ui-chip--ink ui-chip--live ui-pipe__chip" data-pipe-chip data-done="Publicado">En
+                  curso</span>
+              </div>
+              <div class="ui-pipe__commit">
+                <span class="ui-avatar" data-tone="4">US</span>
+                <span class="ui-pipe__msg">Gmail · 1920×1080</span>
+                <code class="ui-pipe__sha">2:53</code>
+                <button class="ui-btn ui-btn--ghost ui-btn--sm ui-pipe__btn" type="button" tabindex="-1" data-pipe-btn
+                  data-done="Volver a crear">Pausar</button>
+              </div>
+              <ol class="ui-pipe__steps">
+                <li class="ui-pipe__step is-done" data-step="checkout"><span class="ui-pipe__ico"><svg
+                      viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="m4.5 8.2 2.3 2.3 4.7-5" />
+                    </svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img
+                        src="assets/icons/claude.svg" width="16" height="16" loading="lazy" alt=""></span><span
+                      class="ui-pipe__nm">Guion</span></span><code class="ui-pipe__cmd">15 bloques</code><span
+                    class="ui-pipe__time" data-time>18s</span><span class="ui-pipe__bar"><i></i></span></li>
+                <li class="ui-pipe__step is-done" data-step="install"><span class="ui-pipe__ico"><svg
+                      viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="m4.5 8.2 2.3 2.3 4.7-5" />
+                    </svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img
+                        src="assets/icons/audio.svg" width="16" height="16" loading="lazy" alt=""></span><span
+                      class="ui-pipe__nm">Voz</span></span><code class="ui-pipe__cmd">Piper local</code><span
+                    class="ui-pipe__time" data-time>26s</span><span class="ui-pipe__bar"><i></i></span></li>
+                <li class="ui-pipe__step is-run" data-step="test" style="--k:0.65"><span class="ui-pipe__ico"><svg
+                      viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="m4.5 8.2 2.3 2.3 4.7-5" />
+                    </svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img
+                        src="assets/icons/playwright.svg" width="16" height="16" loading="lazy" alt=""></span><span
+                      class="ui-pipe__nm">Video</span></span><code class="ui-pipe__cmd">1920x1080</code><span
+                    class="ui-pipe__time" data-time="2m 44s">1m 52s</span><span class="ui-pipe__bar"><i></i></span></li>
+                <li class="ui-pipe__step" data-step="build"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16"
+                      aria-hidden="true">
+                      <path d="m4.5 8.2 2.3 2.3 4.7-5" />
+                    </svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img
+                        src="assets/icons/html.svg" width="16" height="16" loading="lazy" alt=""></span><span
+                      class="ui-pipe__nm">HTML</span></span><code class="ui-pipe__cmd">Sin internet</code><span
+                    class="ui-pipe__time" data-time="12s">En cola</span><span class="ui-pipe__bar"><i></i></span></li>
+                <li class="ui-pipe__step" data-step="deploy"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16"
+                      aria-hidden="true">
+                      <path d="m4.5 8.2 2.3 2.3 4.7-5" />
+                    </svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img
+                        src="assets/icons/google-drive.svg" width="16" height="16" loading="lazy" alt=""></span><span
+                      class="ui-pipe__nm">Drive</span></span><code class="ui-pipe__cmd">Carpeta USS</code><span
+                    class="ui-pipe__time" data-time="24s">En cola</span><span class="ui-pipe__bar"><i></i></span></li>
+              </ol>
+              <div class="ui-pipe__log" aria-hidden="true">
+                <span class="ui-pipe__line" data-step="checkout"><b>$</b>node motor/crear-video.mjs
+                  google-workspace-s1-gmail --voz=local</span>
+                <span class="ui-pipe__line" data-step="checkout">[OK] Guion validado: 15 bloques, agenda 5 puntos</span>
+                <span class="ui-pipe__line" data-step="install">[OK] Voz: Piper local (US$ 0) · total 173.4 s</span>
+                <span class="ui-pipe__line is-on" data-step="test"><svg class="ui-icon" viewBox="0 0 16 16"
+                    style="margin-right:6px;vertical-align:-2px">
+                    <path d="m4 5 3 3-3 3M8.5 11H12" />
+                  </svg>playwright 1920x1080 · GSAP timeline</span>
+                <span class="ui-pipe__line is-on" data-step="test">bloque 08/15 · Etiquetas y filtros en Gmail</span>
+                <span class="ui-pipe__line is-on" data-step="test">cuadro 3380/5202 · sincronía labial activa</span>
+                <span class="ui-pipe__line is-on" data-step="test">ffmpeg libx264 yuv420p 1920x1080 crf 18</span>
+                <span class="ui-pipe__line is-on" data-step="test">audio AAC 192 kbps · normalizado -16 LUFS</span>
+                <span class="ui-pipe__line is-on" data-step="test">salida: salidas/google-workspace-s1-gmail.mp4</span>
+                <span class="ui-pipe__line" data-step="build">[OK] salidas/google-workspace-s1-gmail.html listo sin
+                  red</span>
+                <span class="ui-pipe__line" data-step="deploy">drive: Videos de clases IA / 2026-11 / Workspace / Módulo
+                  1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 3: FLUJOS Y MOTORES (GROUND-SURFACE) -->
+    <section class="section ground-surface" id="flujos" aria-labelledby="flujos-h">
+      <div class="wrap">
+        <div class="section-head section-head--row">
+          <div>
+            <h2 id="flujos-h">Flujos de video e IA. <span class="muted">De la lámina al archivo en Drive.</span></h2>
+          </div>
+          <a class="link" href="#estandar">Ver medidas</a>
+        </div>
+        <div class="grid">
+          <article class="card card--row span-6 m-nolift">
+            <h3>Del tema al MP4 y HTML único</h3>
+            <p>Sube un PDF de PowerPoint o escribe el tema; el motor genera voz, video 1080p, archivo HTML sin internet
+              y copia en Drive.</p>
+            <div class="panel">
+              <div class="dg" data-diagram data-dg-still data-icon-base="assets/icons">
+                <script type="application/json">
+                {
+                  "layout": "bowtie",
+                  "curve": "curve",
+                  "ground": "none",
+                  "motion": { "pulse": "none" },
+                  "alt": "Láminas en PDF, presentaciones PPTX y guion entran al motor USS y salen como video MP4 1080p, archivo HTML sin red y respaldo en Google Drive.",
+                  "sources": [
+                    { "label": "PDF", "icon": "pdf" },
+                    { "label": "PPTX", "icon": "pptx" },
+                    { "label": "Guion", "icon": "docx" }
+                  ],
+                  "core": { "label": "Motor", "icon": "nodejs" },
+                  "targets": [
+                    { "label": "MP4", "icon": "video" },
+                    { "label": "HTML", "icon": "html" },
+                    { "label": "Drive", "icon": "google-drive" }
+                  ]
+                }
+              </script>
+              </div>
+            </div>
+          </article>
+          <article class="card card--row span-6 m-nolift">
+            <h3>Motores de IA y voz conectados</h3>
+            <p>Combina Gemini, Claude o Groq para redactar guiones con Piper local gratis, Azure Perú o ElevenLabs para
+              la locución.</p>
+            <div class="panel">
+              <div class="dg" data-diagram data-dg-still data-icon-base="assets/icons">
+                <script type="application/json">
+                {
+                  "layout": "hub",
+                  "ground": "none",
+                  "motion": { "pulse": "none" },
+                  "alt": "Estudio USS conecta Gemini, Claude, Ollama, Azure, ElevenLabs y Google Drive.",
+                  "center": { "label": "Estudio USS", "icon": "playwright" },
+                  "spokes": [
+                    { "label": "Gemini", "icon": "gemini" },
+                    { "label": "Claude", "icon": "claude" },
+                    { "label": "Ollama", "icon": "ollama" },
+                    { "label": "Azure", "icon": "azure" },
+                    { "label": "ElevenLabs", "icon": "elevenlabs" },
+                    { "label": "Drive", "icon": "google-drive" }
+                  ]
+                }
+              </script>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 4: ESTÁNDAR VISUAL + MOMENTO DEALT IRIS-OPENS -->
+    <section class="section ground-inverse" id="estandar" data-moment="iris-opens" data-moment-opts='{"from":"surface"}'
+      aria-labelledby="estandar-h">
+      <div class="wrap">
+        <div class="grid studio-split">
+          <div class="span-5 stack-5">
+            <h2 id="estandar-h">Estándar de video en 1920×1080</h2>
+            <p>Los cuatro flujos de video mantienen exactamente el mismo encuadre de lámina, logo institucional y
+              posición del avatar, con voz local Piper a costo cero.</p>
+            <ul class="rows">
+              <li><span>Lámina de fondo</span><span class="rows__value mono">1920 × 1080 · X 0 Y 0</span></li>
+              <li><span>Avatar docente</span><span class="rows__value mono">600 × 337.5 · X 1320 Y 371</span></li>
+              <li><span>Logo USS</span><span class="rows__value mono">300 × 76.2 · X 1600 Y 20</span></li>
+              <li><span>Voz local / Azure</span><span class="rows__value mono">US$ 0 · 240 clases/mes</span></li>
+            </ul>
+          </div>
+          <div class="span-6 start-7">
+            <div class="frame spec-frame" data-visual role="img"
+              aria-label="Plano técnico 16 a 9 de 1920 por 1080 píxeles mostrando la zona de contenido, el logo USS en X 1600 Y 20 y el avatar docente en X 1320 Y 371">
+              <div class="spec-canvas">
+                <div class="spec-bar">
+                  <span class="mono">1920 × 1080 · 0°</span>
+                  <span class="spec-pill">Guía F16 · Medidas únicas</span>
+                </div>
+                <div class="spec-stage">
+                  <div class="spec-slide">
+                    <span class="mono spec-tag">Área de lámina · 1920 × 1080</span>
+                    <div class="spec-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+                  </div>
+                  <div class="spec-logo-box">
+                    <img src="img/logo-uss.png" alt="" width="110" height="28" loading="lazy">
+                    <span class="mono">X 1600 · Y 20</span>
+                  </div>
+                  <div class="spec-avatar-box">
+                    <span class="spec-dot" aria-hidden="true"></span>
+                    <strong>Avatar docente</strong>
+                    <span class="mono">X 1320 · Y 371</span>
+                  </div>
+                </div>
+                <div class="spec-foot">
+                  <span class="spec-chip"><img src="assets/icons/pdf.svg" width="18" height="18" loading="lazy"
+                      alt="">PDF / PNG</span>
+                  <span class="spec-chip"><img src="assets/icons/html.svg" width="18" height="18" loading="lazy"
+                      alt="">HTML GSAP</span>
+                  <span class="spec-chip"><img src="assets/icons/video.svg" width="18" height="18" loading="lazy"
+                      alt="">Hyperframes</span>
+                  <span class="spec-chip"><img src="assets/icons/google-slides.svg" width="18" height="18"
+                      loading="lazy" alt="">Google Vids</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 5: ACCESO DEL EQUIPO -->
+    <section class="section" id="acceso" aria-labelledby="acceso-h">
+      <div class="wrap">
+        <div class="grid studio-split">
+          <div class="span-5 stack-5">
+            <h2 id="acceso-h">Acceso al estudio de video USS</h2>
+            <p>Ingresa la clave configurada en la PC del estudio para administrar clases, editar bloques y lanzar videos
+              finales.</p>
+            <form id="f-login" class="acceso-form" action="/api/login" method="post" novalidate>
+              <div class="field">
+                <label for="clave">Clave del equipo</label>
+                <input type="password" id="clave" name="clave" autocomplete="current-password" required
+                  aria-describedby="clave-err">
+                <p class="field__error" id="clave-err" hidden>Escribe la clave del equipo.</p>
+              </div>
+              <button type="submit" class="btn btn--secondary" id="b-entrar">Validar clave y entrar</button>
+              <p class="form__status" role="status" data-form-status id="login-estado"></p>
+            </form>
+            <p class="t-small">La clave se define en el archivo <code>.env</code> de la PC del estudio
+              (<code>WEB_CLAVE</code>) y se actualiza desde Ajustes.</p>
+          </div>
+          <div class="span-6 start-7">
+            <div class="frame frame--photo acceso-media" data-visual>
+              <img class="frame__img" src="img/video-avatar.jpg"
+                srcset="img/video-avatar-sm.jpg 466w, img/video-avatar.jpg 776w" sizes="(max-width: 639px) 342px, 628px"
+                width="776" height="800" loading="lazy"
+                alt="Editor del Estudio de clases USS reproduciendo una clase animada con avatar docente y barra de avance">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PANTALLA 6: CLOSE-TYPE + FOOTER-COLUMNS -->
+  <footer class="footer closing bg-halo" id="contact" aria-labelledby="close-h">
+    <div class="wrap">
+      <div class="closing__cta close--type">
+        <div class="section-head">
+          <h2 id="close-h">Produce tu próxima clase en video</h2>
+          <p class="t-small muted">Voz local Piper sin costo · respaldo automático en Google Drive USS.</p>
+        </div>
+        <a class="btn btn--primary btn--xl btn--wide" href="#acceso">Entrar al estudio<svg class="m-arrow"
+            viewBox="0 0 12 12" aria-hidden="true">
+            <path class="m-arrow__stem" d="M1 6h8" />
+            <path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+          </svg></a>
+      </div>
+      <div class="closing__links">
+        <div class="grid">
+          <div class="span-4 stack-4">
+            <a class="nav__logo" href="#top"><img src="img/logo-uss.png" alt="Estudio de clases USS" width="118"
+                height="30" loading="lazy"></a>
+            <p class="footer__lede">Clases en video para docentes USS.</p>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>Estudio</h3>
+            <ul>
+              <li><a href="#estudio">Editor de clases</a></li>
+              <li><a href="#f-login">Acceso docente</a></li>
+            </ul>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>Flujos</h3>
+            <ul>
+              <li><a href="#flujos">Flujos de video e IA</a></li>
+              <li><a href="#estudio">Cola de render</a></li>
+            </ul>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>Estándar</h3>
+            <ul>
+              <li><a href="#estandar">Medidas 1920×1080</a></li>
+              <li><a href="#estandar">Voces y costos</a></li>
+            </ul>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>Acceso</h3>
+            <ul>
+              <li><a href="#f-login">Clave del equipo</a></li>
+              <li><a href="#top">Volver al inicio</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer__legal">
+          <span>© 2026 Centro de Informática · Universidad Señor de Sipán</span>
+          <div class="socials"></div>
+          <details class="credits">
+            <summary>Product names and logos are trademarks of their owners</summary>
+            <p>Google Drive, Gmail, Google Slides, Gemini, Claude, Groq, Ollama, ElevenLabs, Microsoft Azure, Node.js y
+              Playwright son marcas registradas de sus respectivos propietarios. Capturas de interfaz y fotografía de
+              aula del Estudio de clases USS.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="actionbar" aria-label="Acceso rápido">
+    <a class="btn btn--primary" href="#acceso">Entrar al estudio</a>
+  </nav>
+
+  <!-- PLANTILLA DEL ESPACIO DE TRABAJO AUTENTICADO (se monta al iniciar sesión) -->
+  <template id="tpl-workspace">
+    <a class="saltar" href="#app">Ir al contenido</a>
+    <aside id="barra" class="lateral">
+      <a href="#/" class="marca"><span class="marca-u" aria-hidden="true">U</span><span>Estudio de clases<small>Centro
+            de Informática USS</small></span></a>
+      <nav class="menu" id="menu" aria-label="Principal"></nav>
+      <div class="lateral-pie">
+        <p class="lateral-tit">Servicios</p>
+        <ul class="servicios" id="servicios"></ul>
+        <button id="salir" class="menu-item" type="button"></button>
+      </div>
+    </aside>
+    <main id="app" tabindex="-1">
+      <div class="pantalla-carga"><span class="anillo-carga"></span></div>
+    </main>
+    <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+  </template>
+
+  <script type="module" src="assets/system.js"></script>
+  <script type="module" src="assets/layout/layout.js"></script>
+  <script type="module" src="assets/motion/motion.js"></script>
+  <script type="module" src="assets/diagrams/mount.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
+
 </html>

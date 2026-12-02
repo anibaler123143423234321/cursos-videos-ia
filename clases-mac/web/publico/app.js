@@ -2,15 +2,17 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const acento = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>'); // *palabra* -> serif morado, como en el video
+const acento = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>'); // *palabra* -> palabra destacada
 const mmss = s => { const t = Math.max(0, Math.round(s || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const dos = n => String(n).padStart(2, '0');
 const palabras = t => String(t || '').split(/\s+/).filter(Boolean).length;
 const MB = b => `${(b / 1048576).toFixed(1)} MB`;
-const app = $('#app');
+const marcaIco = (id, alt = '') => `<img src="assets/icons/${id}.svg" alt="${esc(alt)}" width="20" height="20" loading="lazy">`;
+let app = $('#app');
 let estado = null;   // lo que esta configurado (IA, voz, logo)
 let editor = null;   // clase abierta
 let sondeo = null;
+let workspaceMontado = false;
 
 
 const TIPOS = [['', '— Sigue la diapositiva anterior —'], ['portada', 'Portada'], ['pregunta', 'Pregunta (fondo oscuro)'], ['idea', 'Idea clave'],
@@ -65,6 +67,20 @@ const ICONOS = {
   lapiz: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   rayo: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  izq: '<path d="m15 18-6-6 6-6"/>',
+  menos: '<path d="M5 12h14"/>',
+  tijera: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  duplicar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  rehacer: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  pausa: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
+  atras5: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M13.5 9.5h-3l-.3 2.6a2 2 0 1 1-.2 2.6"/>',
+  adelante5: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M13.5 9.5h-3l-.3 2.6a2 2 0 1 1-.2 2.6"/>',
+  previo: '<path d="M19 20 9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/>',
+  siguiente: '<path d="m5 4 10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>',
+  ampliar: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  silencio: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  paleta: '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H16a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.3" fill="currentColor"/><circle cx="12" cy="7" r="1.3" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.3" fill="currentColor"/>',
 };
 const ico = (n, t = 16) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n] || ''}</svg>`;
 
@@ -78,11 +94,17 @@ async function api(ruta, opciones = {}) {
 }
 
 function aviso(msg, error = false) {
+  const cont = $('#avisos');
+  if (!cont) {
+    const st = $('#login-estado');
+    if (st) { st.textContent = msg; st.classList.toggle('is-error', !!error); }
+    return;
+  }
   const t = document.createElement('div');
   t.className = `toast ${error ? 'error' : 'ok'}`;
   t.setAttribute('role', error ? 'alert' : 'status');
   t.innerHTML = `${ico(error ? 'alerta' : 'check', 18)}<span>${esc(msg)}</span><button class="toast-x" type="button" aria-label="Cerrar">${ico('x', 14)}</button>`;
-  $('#avisos').append(t);
+  cont.append(t);
   const quitar = () => { t.classList.add('sale'); setTimeout(() => t.remove(), 200); };
   $('.toast-x', t).onclick = quitar;
   setTimeout(quitar, error ? 9000 : 3500);
@@ -180,13 +202,86 @@ function miniatura({ titulo, kicker = '', banda = '', avatar = 'SIPANCITOBOT' })
     </div></div></div>`;
 }
 
-// ---------------------------------------------------------------- navegacion
+// ---------------------------------------------------------------- navegacion y montaje
+function montarWorkspace() {
+  if (workspaceMontado) return;
+  const tpl = $('#tpl-workspace');
+  if (tpl) document.body.append(tpl.content.cloneNode(true));
+  app = $('#app');
+  const salirBtn = $('#salir');
+  if (salirBtn) salirBtn.onclick = async () => { await api('/api/salir', { method: 'POST' }).catch(() => { }); mostrarLogin(true); };
+  workspaceMontado = true;
+}
+
+function desmontarWorkspace() {
+  if (!workspaceMontado) return;
+  ['#barra', '#app', '#avisos', 'body > .saltar'].forEach(sel => { const el = $(sel); if (el) el.remove(); });
+  app = null;
+  workspaceMontado = false;
+}
+
+function enlazarLogin() {
+  const form = $('#f-login');
+  if (!form || form.dataset.enlazado) return;
+  form.dataset.enlazado = '1';
+  const input = $('#clave');
+  const errEl = $('#clave-err');
+  const estadoEl = $('#login-estado');
+  const boton = $('#b-entrar') || $('button[type="submit"]', form);
+  if (input) {
+    input.addEventListener('input', () => {
+      if (input.getAttribute('aria-invalid') === 'true' && input.value.trim()) {
+        input.removeAttribute('aria-invalid');
+        if (errEl) errEl.hidden = true;
+      }
+    });
+  }
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const val = (input && input.value) || '';
+    if (!val.trim()) {
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      if (errEl) { errEl.textContent = 'Escribe la clave del equipo.'; errEl.hidden = false; }
+      if (estadoEl) { estadoEl.textContent = 'Revisa el campo señalado.'; estadoEl.classList.add('is-error'); }
+      return;
+    }
+    if (input) input.removeAttribute('aria-invalid');
+    if (errEl) errEl.hidden = true;
+    if (boton) boton.disabled = true;
+    if (estadoEl) { estadoEl.textContent = 'Verificando acceso…'; estadoEl.classList.remove('is-error'); }
+    try {
+      await api('/api/login', { method: 'POST', body: JSON.stringify({ clave: val }) });
+      if (estadoEl) estadoEl.textContent = '';
+      if (input) input.value = '';
+      location.hash = '#/';
+      await ir();
+    } catch (err) {
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); input.select(); }
+      if (errEl) { errEl.textContent = err.message || 'No se pudo iniciar sesión.'; errEl.hidden = false; }
+      if (estadoEl) { estadoEl.textContent = err.message || 'No se pudo iniciar sesión.'; estadoEl.classList.add('is-error'); }
+    } finally {
+      if (boton) boton.disabled = false;
+    }
+  };
+}
+
 async function ir() {
+  if (editor && editor.reproduciendo) pausar();
   if (editor && editor.sucio) { try { await guardar(true); } catch { /* se avisa al guardar */ } }
   clearTimeout(sondeo);
-  const h = location.hash.replace(/^#/, '') || '/';
-  try { estado = await api('/api/estado'); } catch { return; }
+  const rawHash = location.hash.replace(/^#/, '');
+  const h = rawHash.startsWith('/') ? rawHash : '/';
+  try {
+    const r = await fetch('/api/estado');
+    if (!r.ok) { mostrarLogin(false); return; }
+    estado = await r.json();
+  } catch {
+    mostrarLogin(false);
+    return;
+  }
+  montarWorkspace();
   pintarLateral(h);
+  document.body.classList.toggle('en-editor', h.startsWith('/clase/'));
   window.scrollTo(0, 0);
   try {
     titulo(h === '/nueva' ? 'Nueva clase' : h === '/ajustes' ? 'Ajustes' : h === '/' ? 'Clases' : 'Editor');
@@ -198,7 +293,9 @@ async function ir() {
     location.hash = '#/';
   } catch (e) { aviso(e.message, true); }
 }
-window.addEventListener('hashchange', ir);
+window.addEventListener('hashchange', () => {
+  if (document.body.classList.contains('con-sesion') || location.hash.startsWith('#/')) ir();
+});
 window.addEventListener('beforeunload', e => { if (editor && editor.sucio) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && editor && $('#b-guardar')) {
@@ -209,7 +306,7 @@ document.addEventListener('keydown', e => {
 
 function pintarLateral(h) {
   document.body.classList.add('con-sesion');
-  $('#barra').hidden = false;
+  if ($('#barra')) $('#barra').hidden = false;
   const actual = h.startsWith('/clase/') ? '/' : h;
   $('#menu').innerHTML = [['/', 'clases', 'Clases'], ['/nueva', 'mas', 'Nueva clase'], ['/ajustes', 'ajustes', 'Ajustes']]
     .map(([r, i, n]) => `<a class="menu-item ${r === actual ? 'activo' : ''}" href="#${r}" ${r === actual ? 'aria-current="page"' : ''}>${ico(i, 18)}<span>${n}</span></a>`).join('');
@@ -218,37 +315,20 @@ function pintarLateral(h) {
     .map(([n, ok]) => `<li><a href="#/ajustes"><i class="punto ${ok ? 'on' : ''}"></i>${n}<span>${ok ? 'Configurado' : 'Sin configurar'}</span></a></li>`).join('');
   $('#salir').innerHTML = `${ico('salir', 18)}<span>Salir</span>`;
 }
-$('#salir').onclick = async () => { await api('/api/salir', { method: 'POST' }).catch(() => { }); mostrarLogin(); };
 
-function mostrarLogin() {
+function mostrarLogin(irAlAcceso = false) {
   editor = null;
   clearTimeout(sondeo);
   document.body.classList.remove('con-sesion');
-  $('#barra').hidden = true;
-  app.innerHTML = `<div class="login">
-    <section class="login-arte">
-      <a class="marca" href="#/"><b>USS</b><span>Estudio de clases<small>Universidad Señor de Sipán</small></span></a>
-      <h1>Clases en video,<br><em>listas en minutos.</em></h1>
-      <p>Guion, diapositivas animadas, voz y avatar en un solo lugar. Tu equipo crea cada clase desde el navegador.</p>
-      ${miniatura({ titulo: 'Estructura *semántica* en HTML', kicker: 'Diseño Web · Básico', banda: 'Diseño Web' })}
-      <footer>Escuela de Diseño Web · Universidad Señor de Sipán</footer>
-    </section>
-    <section class="login-form">
-      <form id="f-login">
-        <h2>Iniciar sesión</h2>
-        <p class="muted">Escribe la clave del equipo para entrar al estudio.</p>
-        <label for="clave">Clave del equipo</label>
-        <input type="password" id="clave" autocomplete="current-password" autofocus required>
-        <button class="boton prim ancho grande">Entrar ${ico('flecha')}</button>
-        <p class="ayuda">¿No tienes la clave? Pídela a quien administra la PC del estudio.</p>
-      </form>
-    </section></div>`;
-  $('#f-login').onsubmit = async e => {
-    e.preventDefault();
-    const b = $('#f-login button');
-    b.disabled = true;
-    try { await api('/api/login', { method: 'POST', body: JSON.stringify({ clave: $('#clave').value }) }); ir(); } catch (err) { aviso(err.message, true); b.disabled = false; $('#clave').select(); }
-  };
+  desmontarWorkspace();
+  document.title = 'Estudio de clases USS: clases en video con IA para docentes';
+  enlazarLogin();
+  if (irAlAcceso) {
+    const acc = $('#acceso');
+    if (acc) acc.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const clave = $('#clave');
+    if (clave) clave.focus();
+  }
 }
 
 // El título de la pestaña del navegador dice en qué página estás.
@@ -581,14 +661,45 @@ function vistaNueva() {
   };
 }
 
-// ---------------------------------------------------------------- editor
+// ---------------------------------------------------------------- editor de video
+// Se trabaja como en un editor de video: el reproductor muestra el video real (el marco, el avatar, la agenda y las
+// diapositivas animadas de motor/, dentro de escena.html), la línea de tiempo tiene una pista por capa
+// (diapositivas, voz, agenda y avatar) y a la derecha van las propiedades del bloque elegido.
+// Un bloque es lo que dice la voz más su diapositiva; el que no tiene diapositiva deja la anterior en pantalla.
+const PALABRAS_POR_SEG = 2.4;
+const PAUSA_BLOQUE = 0.45;
+const INICIO_VOZ = 0.8;
+const PANELES = [
+  ['plantillas', 'capas', 'Plantillas', 'Plantillas de diapositiva'],
+  ['diseno', 'paleta', 'Diseño', 'Diseño de la clase'],
+  ['guion', 'texto', 'Guion', 'Guion completo'],
+  ['voz', 'mic', 'Voz', 'Voz y avatar'],
+  ['imagenes', 'imagen', 'Medios', 'Imágenes y avatar animado'],
+  ['agenda', 'lista', 'Agenda', 'Agenda y pronunciación'],
+  ['datos', 'lapiz', 'Datos', 'Datos de la clase'],
+];
+const PANEL_EXPORTAR = ['exportar', 'pelicula', 'Exportar', 'Exportar el video'];
+
 async function vistaEditor(slug) {
   const d = await api(`/api/clases/${slug}`);
-  const pestana = editor && editor.slug === slug ? editor.pestana : 'guion';
-  editor = { slug, ...d, sucio: false, pestana, esperoVista: false };
+  const antes = editor && editor.slug === slug ? editor : null;
+  if (antes && antes.reproduciendo) pausar();
+  editor = {
+    slug, ...d, sucio: false, esperoVista: false,
+    pestana: antes ? antes.pestana : innerWidth >= 1280 ? 'plantillas' : '',
+    sel: antes ? antes.sel : 0, t: antes ? antes.t : 0, zoom: antes ? antes.zoom : 1, silencio: antes ? antes.silencio : false,
+    voz: null, real: false, reproduciendo: false, deshacer: [], rehacer: [],
+  };
   titulo(d.clase.tema || 'Editor');
   prepararItems();
+  await cargarMotor().catch(() => { });
+  if (!editor || editor.slug !== slug) return;
+  fotoGuardada();
+  recalcular();
   pintarEditor();
+  // al abrir, la portada ya se ve (en el segundo 0 la primera diapositiva todavía está entrando)
+  if (!antes && editor.items.length) irAlInicio(0);
+  cargarVoz();
   actualizarTrabajos();
 }
 
@@ -601,88 +712,417 @@ function prepararItems() {
   editor.items = (c.bloques || []).map(b => ({ id: b.id, texto: b.texto, diapo: diapos.find(x => x.bloque === b.id) || null }));
   editor.agenda = (c.agenda || []).map(a => ({ ...a }));
   editor.pron = Object.entries(c.pronunciacion || {}).map(([escrito, dice]) => ({ escrito, dice }));
+  editor.sel = Math.max(0, Math.min(editor.sel || 0, editor.items.length - 1));
 }
 
-function sucio() { editor.sucio = true; estimar(); }
+// ----- historial: cada cambio guarda cómo estaba la clase antes (las teclas seguidas cuentan como un solo cambio)
+// (la clase entera: así también se deshacen los datos, el diseño y la voz elegida)
+function foto() {
+  return JSON.stringify({ items: editor.items, agenda: editor.agenda, pron: editor.pron, clase: editor.clase });
+}
+// marca lo guardado: si deshaces hasta ahí, vuelve a decir «Guardado»
+function fotoGuardada() { editor.estadoActual = editor.guardada = foto(); }
+function registrarHistoria(corte) {
+  const ahora = foto();
+  if (ahora === editor.estadoActual) return;
+  const t = Date.now();
+  if (corte || !editor.ultimaFoto || t - editor.ultimaFoto > 1200) {
+    editor.deshacer.push(editor.estadoActual);
+    if (editor.deshacer.length > 80) editor.deshacer.shift();
+    editor.rehacer = [];
+  }
+  editor.ultimaFoto = corte ? 0 : t;
+  editor.estadoActual = ahora;
+  editor.sucio = ahora !== editor.guardada;
+  pintarHistoria();
+}
+function restaurar(s) {
+  const o = JSON.parse(s);
+  editor.items = o.items;
+  editor.agenda = o.agenda;
+  editor.pron = o.pron;
+  editor.clase = o.clase;
+  editor.sel = Math.max(0, Math.min(editor.sel, editor.items.length - 1));
+  editor.estadoActual = s;
+  editor.ultimaFoto = 0;
+  editor.sucio = s !== editor.guardada;
+  pintarTodo();
+}
+function deshacer() {
+  if (!editor.deshacer.length) return;
+  editor.rehacer.push(editor.estadoActual);
+  restaurar(editor.deshacer.pop());
+  aviso('Cambio deshecho');
+}
+function rehacer() {
+  if (!editor.rehacer.length) return;
+  editor.deshacer.push(editor.estadoActual);
+  restaurar(editor.rehacer.pop());
+  aviso('Cambio rehecho');
+}
+function pintarHistoria() {
+  if ($('#b-deshacer')) $('#b-deshacer').disabled = !editor.deshacer.length;
+  if ($('#b-rehacer')) $('#b-rehacer').disabled = !editor.rehacer.length;
+}
+
+// Cualquier cambio pasa por aquí: historial, tiempos, línea de tiempo y vista del video.
+function sucio({ corte = false } = {}) {
+  editor.sucio = true;
+  registrarHistoria(corte);
+  fichaVoz();
+  recalcular();
+  estimar();
+  posicionar();
+  pintarReloj();
+  pintarPistaAgenda();
+  pintarEstadoVoz();
+  programarEscena();
+}
 function estimar() {
   const n = editor.items.reduce((t, it) => t + palabras(it.texto), 0);
-  const seg = n / 2.4;
+  const seg = editor.tiempos ? editor.tiempos.total : n / PALABRAS_POR_SEG;
   const obj = editor.clase.duracion_objetivo || 150;
   const e = $('#estimado');
   if (e) {
     // con laminas propias la duracion la marcan las laminas: no hay objetivo que cumplir
-    const objetivo = editor.laminas ? '' : `<small>/ objetivo ${mmss(obj)}</small>`;
-    e.innerHTML = `<span>${ico('capas', 14)}${editor.items.length} bloques</span><span>${ico('texto', 14)}${n} palabras</span>
-      <span class="${!editor.laminas && Math.abs(seg - obj) / obj > 0.15 ? 'fuera' : ''}">${ico('reloj', 14)}≈ ${mmss(seg)} ${objetivo}</span>`;
+    const fuera = !editor.laminas && Math.abs(seg - obj) / obj > 0.2;
+    e.innerHTML = `<span>${ico('capas', 13)}${editor.items.length} bloques</span><span>${ico('texto', 13)}${n} palabras</span>
+      <span class="${fuera ? 'fuera' : ''}" title="${editor.laminas ? '' : `Objetivo: ${mmss(obj)}`}">${ico('reloj', 13)}${editor.real ? '' : '≈ '}${mmss(seg)}</span>`;
   }
   const g = $('#guardado');
-  if (g) g.innerHTML = editor.sucio ? '<i class="punto ambar"></i>Cambios sin guardar' : `${ico('check', 14)}Guardado`;
-  const cuenta = $('[data-p=guion] .cuenta');
-  if (cuenta) cuenta.textContent = editor.items.length;
+  if (g) g.innerHTML = editor.sucio ? '<i class="punto ambar"></i>Sin guardar' : `${ico('check', 14)}Guardado`;
 }
 
+// ----- tiempos: los de la voz real si está al día con el texto; si no, se estiman (2,4 palabras por segundo)
+function vozAlDia() {
+  const v = editor.voz;
+  if (!v) return false;
+  const b = v.tiempos.bloques;
+  if (Object.keys(b).length !== editor.items.length) return false;
+  return editor.items.every((it, i) => b[it.id] && v.textos[it.id] === it.texto && (i === 0 || b[it.id].inicio > b[editor.items[i - 1].id].inicio));
+}
+function recalcular() {
+  const real = vozAlDia();
+  let tiempos;
+  if (real) tiempos = editor.voz.tiempos;
+  else {
+    let t = INICIO_VOZ;
+    const bloques = {};
+    for (const it of editor.items) {
+      const dura = Math.max(1.5, palabras(it.texto) / PALABRAS_POR_SEG);
+      bloques[it.id] = { inicio: t, fin: t + dura };
+      t += dura + PAUSA_BLOQUE;
+    }
+    tiempos = { total: Math.max(3, t - PAUSA_BLOQUE + 2), bloques };
+  }
+  editor.real = real;
+  editor.tiempos = tiempos;
+  editor.ts = editor.items.map(it => [tiempos.bloques[it.id].inicio, tiempos.bloques[it.id].fin]);
+  if (editor.t > tiempos.total) editor.t = tiempos.total;
+}
+// bloque que está en pantalla en el segundo t (desde que empieza hasta que empieza el siguiente)
+function bloqueEn(t) {
+  let k = 0;
+  editor.ts.forEach(([a], i) => { if (t + 0.001 >= a) k = i; });
+  return k;
+}
+// movimiento de la boca del robot cuando no hay voz real: habla durante cada bloque
+function bocaActual() {
+  if (editor.real && editor.voz.boca) return editor.voz.boca;
+  const fps = 30;
+  const n = Math.ceil(editor.tiempos.total * fps) + 1;
+  const valores = new Array(n).fill(0);
+  editor.ts.forEach(([a, z]) => {
+    for (let k = Math.floor(a * fps); k < Math.min(n, z * fps); k++) valores[k] = 0.3 + 0.45 * Math.abs(Math.sin(k * 0.55)) * Math.abs(Math.sin(k * 0.13 + 1));
+  });
+  return { fps, valores };
+}
+
+// La voz de la última vista previa (salida/): tiempos, boca y audio. Su onda se dibuja en la pista de voz.
+async function cargarVoz() {
+  const slug = editor.slug;
+  const base = `/clases/${slug}/salida`;
+  let voz = null;
+  try {
+    const r = await fetch(`${base}/tiempos.json`, { cache: 'no-store' });
+    if (r.ok) {
+      const tiempos = await r.json();
+      const [boca, audioBuf] = await Promise.all([
+        fetch(`${base}/boca.json`, { cache: 'no-store' }).then(x => (x.ok ? x.json() : null)).catch(() => null),
+        fetch(`${base}/voz-completa.mp3`, { cache: 'no-store' }).then(x => (x.ok ? x.arrayBuffer() : null)).catch(() => null),
+      ]);
+      if (audioBuf) {
+        // los textos con que se hizo la voz: los guarda el motor; las voces de antes usan el texto guardado de la clase
+        const textos = tiempos.textos || Object.fromEntries((editor.clase.bloques || []).map(b => [b.id, b.texto]));
+        const audio = new Audio(URL.createObjectURL(new Blob([audioBuf], { type: 'audio/mpeg' })));
+        audio.preload = 'auto';
+        voz = { tiempos: { total: tiempos.total, bloques: tiempos.bloques, camara: tiempos.camara }, boca, textos, audio, proveedor: tiempos.proveedor || '', picos: null, buf: audioBuf };
+      }
+    }
+  } catch { /* sin voz todavia */ }
+  if (!editor || editor.slug !== slug) return;
+  if (editor.reproduciendo) pausar();
+  if (editor.voz && editor.voz.audio) { editor.voz.audio.pause(); URL.revokeObjectURL(editor.voz.audio.src); }
+  editor.voz = voz;
+  if (voz) voz.audio.muted = editor.silencio;
+  recalcular();
+  estimar();
+  posicionar();
+  pintarEstadoVoz();
+  actualizarClip(editor.sel);
+  irA(editor.t);
+  if (editor.pestana === 'voz') pintarPestana();
+  programarEscena(0);
+  if (voz) calcularOnda(voz);
+}
+async function calcularOnda(voz) {
+  try {
+    const ctx = new OfflineAudioContext(1, 1, 22050);
+    const audio = await ctx.decodeAudioData(voz.buf.slice(0));
+    const datos = audio.getChannelData(0);
+    const porSeg = 100;
+    const paso = Math.max(1, Math.floor(audio.sampleRate / porSeg));
+    const picos = new Float32Array(Math.ceil(datos.length / paso));
+    let max = 0;
+    for (let i = 0; i < picos.length; i++) {
+      let m = 0;
+      for (let j = i * paso, z = Math.min(datos.length, j + paso); j < z; j++) { const v = datos[j] < 0 ? -datos[j] : datos[j]; if (v > m) m = v; }
+      picos[i] = m;
+      if (m > max) max = m;
+    }
+    if (max) for (let i = 0; i < picos.length; i++) picos[i] /= max;
+    voz.picos = picos;
+    voz.porSeg = porSeg;
+    voz.buf = null;
+    if (editor && editor.voz === voz) dibujarOndas();
+  } catch { /* sin onda: la pista igual funciona */ }
+}
+
+// ----- la clase como quedaría si se guardara ahora (para la vista del video)
+function claseActual() {
+  const c = editor.clase;
+  return {
+    ...c,
+    bloques: editor.items.map(it => ({ id: it.id, texto: it.texto })),
+    diapositivas: editor.plantillas ? editor.items.map(it => (it.diapo && it.diapo.tipo ? { ...it.diapo, bloque: it.id } : null)).filter(Boolean) : [],
+    agenda: editor.agenda.filter(a => a.titulo.trim()).map(a => ({ titulo: a.titulo.trim(), desde: a.desde })),
+  };
+}
+function urlCamara() {
+  const arch = editor.archivos || [];
+  const cam = arch.find(a => /^camara\./.test(a.nombre)) || arch.find(a => /^avatar\./.test(a.nombre));
+  return cam ? `/clases/${editor.slug}/${encodeURIComponent(cam.nombre)}` : '';
+}
+function escenaWin() {
+  const f = $('#escena');
+  return f && f.contentWindow && f.contentWindow.__armar ? f.contentWindow : null;
+}
+let temporizadorEscena = null;
+function programarEscena(ms = 260) {
+  clearTimeout(temporizadorEscena);
+  temporizadorEscena = setTimeout(armarEscena, ms);
+}
+async function armarEscena() {
+  const w = escenaWin();
+  if (!editor || !w) return;
+  await w.__armar({
+    clase: claseActual(), tiempos: editor.tiempos, boca: bocaActual(), logo: estado.logo ? '/marca/logo.png' : '',
+    base: `/clases/${editor.slug}`, version: editor.version, avatar: urlCamara(), codigo: !editor.plantillas,
+  });
+  if (!editor || escenaWin() !== w) return;
+  w.__ir(editor.t);
+  const carga = $('#escena-carga');
+  if (carga) carga.remove();
+}
+
+// ----- la pantalla del editor
 function pintarEditor() {
   const c = editor.clase;
+  const boton = ([id, icono, nombre]) => `<button class="riel-boton" data-panel="${id}" aria-controls="ed-panel">${ico(icono, 20)}<span>${nombre}</span></button>`;
   app.innerHTML = `
-  <header class="ed-cabecera"><div class="ed-cabecera-in">
-    <div style="min-width:0">
-      <nav class="migas"><a href="#/">Clases</a>${ico('der', 14)}<span>Editor</span></nav>
-      <h1>${esc(c.tema)}</h1>
-      <div class="ed-meta" id="estimado"></div>
-    </div>
-    <div class="acciones">
-      <span class="guardado" id="guardado"></span>
-      <button class="boton" id="b-guardar" title="Guardar (Ctrl+S)">${ico('guardar')}Guardar</button>
-      <button class="boton prim" id="b-video">${ico('pelicula')}Crear video final</button>
-    </div>
-  </div></header>
-  <div class="ed-cuerpo">
-    <div style="min-width:0">
-      <nav class="pestanas" aria-label="Secciones de la clase">
-        <button data-p="guion">${ico('capas')}<span>Guion y diapositivas</span><span class="cuenta">${editor.items.length}</span></button>
-        <button data-p="agenda">${ico('lista')}<span>Agenda y pronunciación</span></button>
-        <button data-p="voz">${ico('mic')}<span>Voz y avatar</span></button>
-        <button data-p="imagenes">${ico('imagen')}<span>Imágenes y avatar</span></button>
-        <button data-p="datos">${ico('texto')}<span>Datos</span></button>
-      </nav>
-      <div id="contenido"></div>
-    </div>
-    <aside class="ed-lado">
-      <section class="panel">
-        <div class="panel-cab" style="margin-bottom:14px"><div><h2>Producción</h2><p class="muted">Los videos se crean en la PC del estudio, de uno en uno.</p></div></div>
-        <div class="prod-acciones">
-          ${['voz', 'capturas', 'borrador', ...(estado.drive.conectado ? ['drive'] : [])].map(m => `<button class="prod-accion" id="b-${m === 'voz' ? 'vista' : m}">
-            <span class="modo-ico">${ico(TRABAJOS[m].icono, 17)}</span><span><b>${TRABAJOS[m].nombre}</b><small>${TRABAJOS[m].desc}</small></span><span class="pildora">${TRABAJOS[m].dura}</span></button>`).join('')}
+  <div class="ed2">
+    <header class="ed2-barra">
+      <a class="icono-boton ed2-volver" href="#/" aria-label="Volver a Clases" title="Volver a Clases" data-tip="Volver a Clases" data-tip-pos="abajo-izq">${ico('izq', 20)}</a>
+      <div class="ed2-titulo">
+        <h1 title="${esc(c.tema)}">${esc(c.tema)}</h1>
+        <div class="ed-meta" id="estimado"></div>
+      </div>
+      <div class="ed2-acciones">
+        <span class="ed2-trabajo" id="trabajo-mini" hidden></span>
+        <span class="guardado" id="guardado"></span>
+        <div class="ed2-grupo">
+          <button class="icono-boton" id="b-deshacer" aria-label="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)" data-tip="Deshacer · Ctrl+Z" data-tip-pos="abajo">${ico('deshacer', 18)}</button>
+          <button class="icono-boton" id="b-rehacer" aria-label="Rehacer (Ctrl+Shift+Z)" title="Rehacer (Ctrl+Shift+Z)" data-tip="Rehacer · Ctrl+Shift+Z" data-tip-pos="abajo">${ico('rehacer', 18)}</button>
         </div>
-        <div class="trabajos" id="trabajos"></div>
-        <div class="resultado" id="resultado"></div>
-      </section>
-      <section class="panel ficha-lado">
-        <h3 style="margin-bottom:6px">Ficha</h3>
-        <dl>
-          <div><dt>Curso</dt><dd>${esc(c.curso || '—')}</dd></div>
-          <div><dt>Módulo</dt><dd>${esc(c.modulo || '—')}</dd></div>
-          <div><dt>Láminas</dt><dd>${editor.laminas ? 'Imágenes' : editor.plantillas ? 'HTML animadas' : 'Código'}</dd></div>
-          <div><dt>Nivel</dt><dd>${esc(c.nivel || '—')}</dd></div>
-          <div><dt>Avatar</dt><dd>${esc(c.avatar || '—')}</dd></div>
-          <div><dt>Voz</dt><dd id="ficha-voz"></dd></div>
-          <div><dt>Google Drive</dt><dd id="ficha-drive"></dd></div>
-        </dl>
-      </section>
+        <button class="boton" id="b-guardar" aria-label="Guardar (Ctrl+S)" title="Guardar (Ctrl+S)" data-tip="Guardar · Ctrl+S" data-tip-pos="abajo">${ico('guardar')}<span class="ed2-txt-btn">Guardar</span></button>
+        <button class="boton prim" id="b-exportar">${ico('subir')}Exportar</button>
+      </div>
+    </header>
+    <div class="ed2-velo" id="ed-velo" aria-hidden="true"></div>
+    <nav class="ed2-riel" aria-label="Herramientas del editor">
+      ${PANELES.map(boton).join('')}
+      <span class="riel-espacio"></span>
+      ${boton(PANEL_EXPORTAR)}
+    </nav>
+    <aside class="ed2-panel" id="ed-panel" aria-labelledby="panel-titulo" hidden>
+      <header class="ed2-panel-cab"><h2 id="panel-titulo"></h2>
+        <button class="icono-boton" id="panel-cerrar" aria-label="Cerrar panel (Esc)" title="Cerrar (Esc)" data-tip="Cerrar · Esc" data-tip-pos="abajo-der">${ico('x', 18)}</button></header>
+      <div class="ed2-panel-cuerpo" id="contenido"></div>
     </aside>
+    <section class="ed2-escenario" aria-label="Vista previa del video">
+      <div class="ed2-marco" id="marco">
+        <div class="ed2-pantalla">
+          <iframe id="escena" src="escena.html" title="Vista previa del video"></iframe>
+          <div class="ed2-carga" id="escena-carga" role="status"><span class="ed2-carga-pill"><span class="anillo-carga"></span>Preparando la vista del video…</span></div>
+        </div>
+      </div>
+      <p class="ed2-subtitulo" id="subtitulo"></p>
+      <div class="ed2-controles">
+        <div class="ed2-voz" id="voz-estado"></div>
+        <div class="ed2-transporte">
+          <button class="tr-boton" id="b-ant" aria-label="Bloque anterior (↑)" title="Bloque anterior (↑)" data-tip="Bloque anterior · ↑">${ico('previo', 18)}</button>
+          <button class="tr-boton" id="b-atras" aria-label="Retroceder 5 segundos (Shift+←)" title="Retroceder 5 s (Shift+←)" data-tip="Retroceder 5 s · Shift+←">${ico('atras5', 18)}</button>
+          <button class="tr-boton tr-play" id="b-play" aria-label="Reproducir (Espacio)" title="Reproducir (Espacio)" data-tip="Reproducir · Espacio">${ico('play', 20)}</button>
+          <button class="tr-boton" id="b-adelante" aria-label="Adelantar 5 segundos (Shift+→)" title="Adelantar 5 s (Shift+→)" data-tip="Adelantar 5 s · Shift+→">${ico('adelante5', 18)}</button>
+          <button class="tr-boton" id="b-sig" aria-label="Bloque siguiente (↓)" title="Bloque siguiente (↓)" data-tip="Bloque siguiente · ↓">${ico('siguiente', 18)}</button>
+        </div>
+        <div class="ed2-ver">
+          <span class="ed2-reloj" id="reloj"></span>
+          <button class="tr-boton" id="b-silencio" aria-label="${editor.silencio ? 'Activar la voz' : 'Silenciar la voz'}" title="${editor.silencio ? 'Activar la voz' : 'Silenciar la voz'}" data-tip="${editor.silencio ? 'Activar la voz' : 'Silenciar la voz'}" aria-pressed="${editor.silencio}">${ico(editor.silencio ? 'silencio' : 'volumen', 18)}</button>
+          <button class="tr-boton" id="b-pantalla" aria-label="Ver en pantalla completa" title="Pantalla completa" data-tip="Pantalla completa" data-tip-pos="arriba-der">${ico('ampliar', 18)}</button>
+        </div>
+      </div>
+    </section>
+    <aside class="ed2-props" id="props" aria-label="Propiedades del bloque"></aside>
+    <section class="ed2-tl" id="tl" aria-label="Línea de tiempo"></section>
   </div>`;
-  $$('.pestanas button').forEach(b => { b.onclick = () => { editor.pestana = b.dataset.p; pintarPestana(); }; });
+
+  $$('.riel-boton').forEach(b => { b.onclick = () => abrirPanel(editor.pestana === b.dataset.panel ? '' : b.dataset.panel); });
+  $('#panel-cerrar').onclick = () => abrirPanel('');
+  $('#ed-velo').onclick = () => { if (editor.pestana) abrirPanel(''); abrirPropsMovil(false); };
+  $('#b-exportar').onclick = () => abrirPanel('exportar');
   $('#b-guardar').onclick = () => guardar().catch(e => aviso(e.message, true));
+  $('#b-deshacer').onclick = deshacer;
+  $('#b-rehacer').onclick = rehacer;
+  $('#b-play').onclick = alternar;
+  $('#b-atras').onclick = () => buscar(editor.t - 5);
+  $('#b-adelante').onclick = () => buscar(editor.t + 5);
+  $('#b-ant').onclick = () => saltarBloque(-1);
+  $('#b-sig').onclick = () => saltarBloque(1);
+  $('#b-silencio').onclick = () => {
+    editor.silencio = !editor.silencio;
+    if (editor.voz) editor.voz.audio.muted = editor.silencio;
+    const b = $('#b-silencio');
+    b.innerHTML = ico(editor.silencio ? 'silencio' : 'volumen', 18);
+    b.setAttribute('aria-pressed', editor.silencio);
+    const txtSil = editor.silencio ? 'Activar la voz' : 'Silenciar la voz';
+    b.setAttribute('aria-label', txtSil);
+    b.title = txtSil;
+    b.dataset.tip = txtSil;
+  };
+  $('#b-pantalla').onclick = () => { const m = $('.ed2-pantalla'); if (document.fullscreenElement) document.exitFullscreen(); else if (m.requestFullscreen) m.requestFullscreen(); };
+  $('#escena').onload = () => programarEscena(0);
+
+  pintarPestana();
+  pintarProps();
+  pintarLineaTiempo();
+  pintarEstadoVoz();
+  pintarHistoria();
+  estimar();
+  irA(editor.t);
+}
+
+// ----- paneles de la izquierda (uno a la vez) y hoja de propiedades en tablet/móvil
+function abrirPropsMovil(abierto) {
+  const ed = $('.ed2');
+  if (!ed) return;
+  if (abierto && editor.pestana) abrirPanel('');
+  ed.classList.toggle('con-props', !!abierto);
+  const bt = $('#tl-editar');
+  if (bt) bt.setAttribute('aria-expanded', String(!!abierto));
+}
+function abrirPanel(id) {
+  editor.pestana = id;
+  pintarPestana();
+  if (id) {
+    const cuerpo = $('#contenido');
+    if (cuerpo) cuerpo.scrollTop = 0;
+  }
+}
+function pintarPestana() {
+  const panel = $('#ed-panel');
+  if (!panel) return;
+  const info = [...PANELES, PANEL_EXPORTAR].find(p => p[0] === editor.pestana);
+  $$('.riel-boton').forEach(b => {
+    const a = b.dataset.panel === editor.pestana;
+    b.classList.toggle('activo', a);
+    b.setAttribute('aria-expanded', a);
+  });
+  panel.hidden = !info;
+  $('.ed2').classList.toggle('con-panel', !!info);
+  if (info) abrirPropsMovil(false);
+  if (!info) return;
+  $('#panel-titulo').textContent = info[3];
+  const c = $('#contenido');
+  if (editor.pestana === 'plantillas') return pintarPlantillas(c);
+  if (editor.pestana === 'diseno') return pintarDiseno(c);
+  if (editor.pestana === 'guion') return pintarGuion(c);
+  if (editor.pestana === 'voz') return pintarVoz(c);
+  if (editor.pestana === 'imagenes') return pintarImagenes(c);
+  if (editor.pestana === 'agenda') return pintarAgendaPron(c);
+  if (editor.pestana === 'datos') return pintarDatos(c);
+  if (editor.pestana === 'exportar') return pintarExportar(c);
+}
+function pintarTodo() {
+  editor.sel = Math.max(0, Math.min(editor.sel, editor.items.length - 1));
+  recalcular();
+  estimar();
+  pintarPestana();
+  pintarProps();
+  pintarPistas();
+  pintarEstadoVoz();
+  pintarHistoria();
+  programarEscena(0);
+  irA(editor.t);
+}
+
+// ----- panel Exportar: los trabajos que se hacen en la PC del estudio
+function pintarExportar(cont) {
+  const c = editor.clase;
+  const fila = m => `<button class="prod-accion" id="b-${m === 'voz' ? 'vista' : m}">
+    <span class="modo-ico">${ico(TRABAJOS[m].icono, 17)}</span><span><b>${TRABAJOS[m].nombre}</b><small>${TRABAJOS[m].desc}</small></span><span class="pildora">${TRABAJOS[m].dura}</span></button>`;
+  cont.innerHTML = `
+    <section class="ed2-sec">
+      <button class="boton prim grande ancho" id="b-video">${ico('pelicula')}Crear video final · 1080p</button>
+      <p class="ed2-ayuda">MP4 de 1920 × 1080 y la clase en un HTML que funciona sin internet. Los videos se crean en la PC del estudio, de uno en uno.</p>
+    </section>
+    <section class="ed2-sec">
+      <h3>Antes del video final</h3>
+      <div class="prod-acciones">${['voz', 'capturas', 'borrador', ...(estado.drive.conectado ? ['drive'] : [])].map(fila).join('')}</div>
+      <div class="trabajos" id="trabajos"></div>
+      <div class="resultado" id="resultado"></div>
+    </section>
+    <section class="ed2-sec ficha-lado">
+      <h3>Ficha</h3>
+      <dl>
+        <div><dt>Curso</dt><dd>${esc(c.curso || '—')}</dd></div>
+        <div><dt>Módulo</dt><dd>${esc(c.modulo || '—')}</dd></div>
+        <div><dt>Láminas</dt><dd>${editor.laminas ? 'Imágenes' : editor.plantillas ? 'HTML animadas' : 'Código'}</dd></div>
+        <div><dt>Nivel</dt><dd>${esc(c.nivel || '—')}</dd></div>
+        <div><dt>Avatar</dt><dd>${esc(c.avatar || '—')}</dd></div>
+        <div><dt>Voz</dt><dd id="ficha-voz"></dd></div>
+        <div><dt>Google Drive</dt><dd id="ficha-drive"></dd></div>
+      </dl>
+    </section>`;
   $('#b-vista').onclick = () => lanzar('voz');
   $('#b-capturas').onclick = () => lanzar('capturas');
   $('#b-borrador').onclick = () => lanzar('borrador');
   if ($('#b-drive')) $('#b-drive').onclick = () => lanzar('drive');
   $('#b-video').onclick = () => lanzar('video');
-  pintarPestana();
-  pintarResultado();
-  estimar();
   fichaVoz();
   fichaDrive();
+  pintarResultado();
+  actualizarTrabajos();
 }
 
 function fichaVoz() {
@@ -698,16 +1138,6 @@ function fichaDrive() {
   else el.textContent = estado.drive.conectado ? 'Se sube con el video final' : 'Sin conectar';
 }
 
-function pintarPestana() {
-  $$('.pestanas button').forEach(b => { const a = b.dataset.p === editor.pestana; b.classList.toggle('activa', a); if (a) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  const c = $('#contenido');
-  if (editor.pestana === 'voz') return pintarVoz(c);
-  if (editor.pestana === 'imagenes') return pintarImagenes(c);
-  if (editor.pestana === 'datos') return pintarDatos(c);
-  if (editor.pestana === 'agenda') return pintarAgendaPron(c);
-  return pintarGuion(c);
-}
-
 // ----- pestaña: imágenes y avatar de las láminas de Hyperframes
 // Íconos y logos los pone el programa. Lo que ninguna IA de texto dibuja se pide aquí: cada hueco trae su prompt.
 // El avatar llega de afuera (Google Vids, HeyGen, cámara): un clip por lámina o un video completo.
@@ -717,7 +1147,13 @@ const CLIPS_POR_PAGINA = 5;
 async function pintarImagenes(cont) {
   const url = `/api/clases/${editor.slug}/hyperframes`;
   cont.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>';
-  const estado = await api(url);
+  let estado;
+  try {
+    estado = await api(url);
+  } catch (err) {
+    cont.innerHTML = `<section class="panel"><div class="panel-cab"><div><h2>Video animado (Hyperframes)</h2><p class="muted">${esc(err.message || 'Hyperframes no está habilitado en este servidor.')}</p></div></div></section>`;
+    return;
+  }
   if (editor.pestana !== 'imagenes') return;
   const vista = editor.vistaHf || 'imagenes';
   const faltan = estado.imagenes.filter(i => !i.archivo).length;
@@ -853,147 +1289,834 @@ async function pintarImagenes(cont) {
   };
 }
 
-// ----- pestaña: guion y diapositivas
+// ----- reproductor: con voz real manda el audio; sin voz, un reloj con los tiempos estimados
+let relojBase = 0;
+let relojInicio = 0;
+const reloj = s => `${mmss(Math.floor(s))}.${Math.floor((s % 1) * 10)}`;
+function alternar() { if (editor.reproduciendo) pausar(); else reproducir(); }
+function reproducir() {
+  if (!editor || editor.reproduciendo) return;
+  if (editor.t >= editor.tiempos.total - 0.05) editor.t = 0;
+  // al elegir un bloque se muestra su diapositiva ya armada; al reproducir se vuelve a su primera palabra
+  if (editor.inicioSel != null && editor.t - editor.inicioSel < 1.2) editor.t = editor.inicioSel;
+  editor.inicioSel = null;
+  editor.reproduciendo = true;
+  editor.audioActivo = editor.real ? editor.voz.audio : null;
+  if (editor.audioActivo) {
+    editor.audioActivo.currentTime = editor.t;
+    editor.audioActivo.play().catch(() => aviso('El navegador no dejó reproducir la voz', true));
+  }
+  relojBase = editor.t;
+  relojInicio = performance.now();
+  const w = escenaWin();
+  if (w) w.__reproducir(true);
+  pintarPlay();
+  requestAnimationFrame(bucle);
+}
+function pausar() {
+  if (!editor) return;
+  editor.reproduciendo = false;
+  if (editor.audioActivo) editor.audioActivo.pause();
+  editor.audioActivo = null;
+  const w = escenaWin();
+  if (w) w.__reproducir(false);
+  pintarPlay();
+}
+function bucle() {
+  if (!editor || !editor.reproduciendo) return;
+  // si el texto cambia mientras suena, la voz ya no coincide: sigue sin sonido con los tiempos estimados
+  if (editor.audioActivo && !editor.real) {
+    relojBase = editor.t;
+    relojInicio = performance.now();
+    editor.audioActivo.pause();
+    editor.audioActivo = null;
+  }
+  const t = editor.audioActivo ? editor.audioActivo.currentTime : relojBase + (performance.now() - relojInicio) / 1000;
+  if (t >= editor.tiempos.total || (editor.audioActivo && editor.audioActivo.ended)) {
+    irA(editor.tiempos.total, true);
+    pausar();
+    return;
+  }
+  irA(t, true);
+  requestAnimationFrame(bucle);
+}
+function buscar(t) {
+  editor.inicioSel = null;
+  t = Math.max(0, Math.min(t, editor.tiempos.total));
+  if (editor.reproduciendo) {
+    if (editor.audioActivo) editor.audioActivo.currentTime = t;
+    relojBase = t;
+    relojInicio = performance.now();
+  }
+  irA(t);
+}
+function irA(t, seguir = false) {
+  editor.t = Math.max(0, Math.min(t, editor.tiempos.total));
+  const w = escenaWin();
+  if (w && w.__ir) w.__ir(editor.t);
+  moverCabezal(seguir);
+  pintarReloj();
+  pintarSubtitulo();
+  marcarActivo();
+}
+function pintarReloj() {
+  const r = $('#reloj');
+  if (r) r.innerHTML = `<b>${reloj(editor.t)}</b> / ${reloj(editor.tiempos.total)}`;
+}
+function saltarBloque(paso) {
+  const k = bloqueEn(editor.t);
+  // «anterior» desde la mitad de un bloque vuelve a su inicio
+  const j = paso < 0 && editor.t - editor.ts[k][0] > 1.3 ? k : k + paso;
+  seleccionar(Math.max(0, Math.min(j, editor.items.length - 1)));
+  irAlInicio(editor.sel);
+}
+// Detenido, el cabezal queda un instante después del inicio del bloque (la diapositiva ya entró);
+// sonando, va justo al inicio.
+function irAlInicio(i) {
+  const [a, z] = editor.ts[i];
+  if (editor.reproduciendo) return buscar(a);
+  buscar(a + Math.min(1, (z - a) * 0.3));
+  editor.inicioSel = a;
+}
+function pintarPlay() {
+  const b = $('#b-play');
+  if (!b) return;
+  const txt = editor.reproduciendo ? 'Pausar' : 'Reproducir';
+  b.innerHTML = ico(editor.reproduciendo ? 'pausa' : 'play', 20);
+  b.setAttribute('aria-label', `${txt} (Espacio)`);
+  b.title = `${txt} (Espacio)`;
+  b.dataset.tip = `${txt} · Espacio`;
+}
+// lo que dice la voz en este momento, con la palabra actual marcada (proporcional dentro del bloque)
+function pintarSubtitulo() {
+  const el = $('#subtitulo');
+  if (!el) return;
+  const k = bloqueEn(editor.t);
+  const it = editor.items[k];
+  const pal = it ? it.texto.split(/\s+/).filter(Boolean) : [];
+  if (!pal.length) { el.textContent = ''; el.dataset.k = ''; return; }
+  const [a, z] = editor.ts[k];
+  const actual = editor.t < a ? -1 : editor.t > z ? pal.length : Math.min(pal.length - 1, Math.floor(((editor.t - a) / Math.max(0.1, z - a)) * pal.length));
+  const clave = `${k}:${actual}:${it.texto.length}`;
+  if (el.dataset.k === clave) return;
+  el.dataset.k = clave;
+  const desde = Math.max(0, Math.min(actual - 5, pal.length - 15));
+  const hasta = Math.min(pal.length, desde + 15);
+  el.innerHTML = `<b>${dos(k + 1)}</b>${desde ? '… ' : ''}${pal.slice(desde, hasta).map((p, i) => `<span class="${desde + i < actual ? 'dicho' : desde + i === actual ? 'ahora' : ''}">${esc(p)}</span>`).join(' ')}${hasta < pal.length ? ' …' : ''}`;
+}
+function pintarEstadoVoz() {
+  const el = $('#voz-estado');
+  if (!el) return;
+  const job = editor.trabajoVoz;
+  const clave = job ? `j${job.progreso}` : editor.real ? 'real' : editor.voz ? 'vieja' : 'sin';
+  if (el.dataset.k === clave) return;
+  el.dataset.k = clave;
+  if (job) {
+    el.innerHTML = `<span class="voz-chip voz-chip--gen"><span class="anillo-carga"></span>Generando la voz${job.progreso ? ` · ${job.progreso}%` : '…'}</span>`;
+  } else if (editor.real) {
+    const prov = (editor.voz.proveedor || '').split(' (')[0];
+    el.innerHTML = `<span class="voz-chip voz-chip--real"><i class="punto on"></i>Voz real${prov ? ` · ${esc(prov)}` : ''}</span>`;
+  } else {
+    el.innerHTML = `<span class="voz-chip ${editor.voz ? 'voz-chip--aviso' : 'voz-chip--sin'}"><i class="punto ${editor.voz ? 'ambar' : ''}"></i>${editor.voz ? 'La voz ya no coincide · tiempos estimados' : 'Clase sin voz · tiempos estimados'}</span>
+      <button class="boton chico lima" id="b-voz-gen" title="Crea la voz de esta clase en la PC del estudio (≈ 1 min)">${ico('ondas', 14)}Generar voz</button>`;
+    $('#b-voz-gen').onclick = () => lanzar('voz');
+  }
+}
+
+// ----- línea de tiempo
+const observaTl = new ResizeObserver(() => { if (editor && $('#tl-lienzo')) posicionar(); });
+function pintarLineaTiempo() {
+  const fijo = !editor.plantillas;
+  $('#tl').innerHTML = `
+    <div class="tl-barra">
+      <div class="tl-herr">
+        <button class="boton chico" id="tl-mas" ${fijo ? 'disabled' : ''} title="Agregar bloque nuevo">${ico('mas', 14)}Bloque</button>
+        <button class="boton chico lima ed2-solo-movil" id="tl-editar" aria-label="Editar propiedades del bloque" aria-controls="props" aria-expanded="false">${ico('ajustes', 14)}<span>Editar <b id="tl-editar-num">${dos(editor.sel + 1)}</b></span></button>
+        <span class="tl-sep"></span>
+        <button class="icono-boton" id="tl-dividir" ${fijo ? 'disabled' : ''} aria-label="Dividir el bloque en el cabezal (S)" title="Dividir en el cabezal (S)" data-tip="Dividir · S">${ico('tijera', 17)}</button>
+        <button class="icono-boton" id="tl-duplicar" ${fijo ? 'disabled' : ''} aria-label="Duplicar el bloque (Ctrl+D)" title="Duplicar (Ctrl+D)" data-tip="Duplicar · Ctrl+D">${ico('duplicar', 17)}</button>
+        <button class="icono-boton" id="tl-izq" ${fijo ? 'disabled' : ''} aria-label="Mover el bloque a la izquierda" title="Mover a la izquierda" data-tip="Mover a la izquierda">${ico('izq', 17)}</button>
+        <button class="icono-boton" id="tl-der" ${fijo ? 'disabled' : ''} aria-label="Mover el bloque a la derecha" title="Mover a la derecha" data-tip="Mover a la derecha">${ico('der', 17)}</button>
+        <button class="icono-boton peligro" id="tl-quitar" ${fijo ? 'disabled' : ''} aria-label="Quitar el bloque (Suprimir)" title="Quitar (Suprimir)" data-tip="Quitar · Suprimir">${ico('basura', 17)}</button>
+      </div>
+      <span class="tl-info">${fijo ? 'Diapositivas programadas: solo se edita el texto' : 'Arrastra un bloque para cambiarlo de lugar'}</span>
+      <div class="tl-zoom">
+        <button class="icono-boton" id="tl-alejar" aria-label="Alejar la línea de tiempo (−)" title="Alejar (−)" data-tip="Alejar · −">${ico('menos', 17)}</button>
+        <input type="range" id="tl-zoom" min="1" max="16" step="0.25" value="${editor.zoom}" aria-label="Zoom de la línea de tiempo">
+        <button class="icono-boton" id="tl-acercar" aria-label="Acercar la línea de tiempo (+)" title="Acercar (+)" data-tip="Acercar · +">${ico('mas', 17)}</button>
+        <button class="boton chico" id="tl-ajustar" title="Ver toda la clase" data-tip="Ver toda la clase" data-tip-pos="arriba-der">Ajustar</button>
+      </div>
+    </div>
+    <div class="tl-cuerpo">
+      <div class="tl-nombres" aria-hidden="true">
+        <div class="tl-nombre-regla"></div>
+        <div class="tl-nombre n-diapos">${ico('capas', 14)}<span>Diapositivas</span></div>
+        <div class="tl-nombre n-voz">${ico('ondas', 14)}<span>Voz</span></div>
+        <div class="tl-nombre n-agenda">${ico('lista', 14)}<span>Agenda</span></div>
+        <div class="tl-nombre n-avatar">${ico('bot', 14)}<span>Cámara</span></div>
+      </div>
+      <div class="tl-scroll" id="tl-scroll">
+        <div class="tl-lienzo" id="tl-lienzo">
+          <div class="tl-regla" id="tl-regla"></div>
+          <div class="tl-pista p-diapos" id="p-diapos"></div>
+          <div class="tl-pista p-voz" id="p-voz"></div>
+          <div class="tl-pista p-agenda" id="p-agenda"></div>
+          <div class="tl-pista p-avatar" id="p-avatar"></div>
+          <div class="tl-cabezal" id="tl-cabezal"><i></i></div>
+        </div>
+      </div>
+    </div>`;
+  $('#tl-mas').onclick = () => agregarBloque('');
+  $('#tl-editar').onclick = () => abrirPropsMovil(!$('.ed2').classList.contains('con-props'));
+  $('#tl-dividir').onclick = dividirBloque;
+  $('#tl-duplicar').onclick = () => duplicarBloque();
+  $('#tl-izq').onclick = () => { if (editor.sel > 0) moverBloque(editor.sel, editor.sel - 1); };
+  $('#tl-der').onclick = () => { if (editor.sel < editor.items.length - 1) moverBloque(editor.sel, editor.sel + 1); };
+  $('#tl-quitar').onclick = () => quitarBloque();
+  $('#tl-zoom').oninput = e => zoom(+e.target.value);
+  $('#tl-alejar').onclick = () => zoom(editor.zoom / 1.3);
+  $('#tl-acercar').onclick = () => zoom(editor.zoom * 1.3);
+  $('#tl-ajustar').onclick = () => { zoom(1); $('#tl-scroll').scrollLeft = 0; };
+  enlazarLineaTiempo();
+  observaTl.disconnect();
+  observaTl.observe($('#tl-scroll'));
+  pintarPistas();
+}
+
+const sinAsteriscos = s => String(s || '').replace(/\*/g, '');
+function etiquetaDiapo(it) {
+  const d = it && it.diapo;
+  if (!editor.plantillas) return 'Diapositiva programada';
+  if (!d || !d.tipo) return 'Sigue la anterior';
+  if (d.tipo === 'imagen') return `Lámina ${String(d.imagen || '').split('/').pop()}`;
+  return sinAsteriscos(d.titulo) || nombreTipo(d);
+}
+function pintarPistas() {
+  if (!$('#p-diapos')) return;
+  const sigue = it => editor.plantillas && !(it.diapo && it.diapo.tipo);
+  $('#p-diapos').innerHTML = editor.items.map((it, i) => `<div class="clip clip-diapo ${sigue(it) ? 'sigue' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="Bloque ${dos(i + 1)}: ${esc(etiquetaDiapo(it))}">
+      <span class="clip-mini" data-mini></span><span class="clip-txt"><b>${dos(i + 1)}</b><span data-etq>${esc(etiquetaDiapo(it))}</span></span></div>`).join('');
+  const cargandoOnda = !!(editor.real && editor.voz && !editor.voz.picos);
+  $('#p-voz').innerHTML = editor.items.map((it, i) => `<div class="clip clip-voz ${cargandoOnda ? 'cargando-onda' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="Voz del bloque ${dos(i + 1)}"><canvas aria-hidden="true"></canvas>
+      <span class="clip-txt" data-txt>${esc(it.texto) || 'Sin texto'}</span></div>`).join('');
+  const arch = editor.archivos || [];
+  const cam = arch.some(a => /^camara\./.test(a.nombre));
+  const av = arch.some(a => /^avatar\./.test(a.nombre));
+  $('#p-avatar').innerHTML = `<div class="clip clip-avatar" data-panel="voz" role="button" tabindex="0" aria-label="Cambiar el recuadro de cámara o avatar" title="Cambiar el recuadro de cámara">${ico(cam ? 'camara' : av ? 'pelicula' : 'bot', 14)}
+    <span class="clip-txt">${cam ? 'Tu video de cámara' : av ? 'Avatar en video (HeyGen o Hedra)' : `${esc(editor.clase.avatar || 'Robot')} · robot animado que mueve la boca con la voz`}</span></div>`;
+  editor.activo = -1;
+  pintarPistaAgenda();
+  posicionar();
+  pintarMiniaturas();
+  marcarSeleccion();
+  marcarActivo();
+}
+function pintarPistaAgenda() {
+  const p = $('#p-agenda');
+  if (!p) return;
+  const lista = editor.agenda.filter(a => a.titulo.trim())
+    .map(a => ({ ...a, i: editor.items.findIndex(it => it.id === a.desde) })).filter(a => a.i >= 0).sort((a, z) => a.i - z.i);
+  const clave = JSON.stringify(lista.map(a => [a.i, a.titulo]));
+  if (p.dataset.k !== clave) {
+    p.dataset.k = clave;
+    p.innerHTML = lista.length ? lista.map((a, k) => `<div class="clip clip-agenda" data-panel="agenda" data-desde="${a.i}" data-hasta="${k + 1 < lista.length ? lista[k + 1].i : -1}" role="button" tabindex="0" aria-label="Agenda ${k + 1}: ${esc(a.titulo)}" title="Agenda: ${esc(a.titulo)}">
+        <b>${k + 1}</b><span class="clip-txt">${esc(a.titulo)}</span></div>`).join('')
+      : `<button class="tl-vacia" data-panel="agenda">${ico('mas', 13)}Agregar la agenda de la clase</button>`;
+  }
+  posicionarAgenda();
+}
+function pps() {
+  const sc = $('#tl-scroll');
+  const ancho = sc ? Math.max(200, sc.clientWidth - 28) : 800;
+  return (ancho / editor.tiempos.total) * (editor.zoom || 1);
+}
+function poner(el, a, z) {
+  el.style.left = `${a * editor.pps}px`;
+  el.style.width = `${Math.max(6, (z - a) * editor.pps - 3)}px`;
+}
+function posicionar() {
+  const lienzo = $('#tl-lienzo');
+  if (!lienzo || !editor.ts) return;
+  if ($$('#p-voz .clip').length !== editor.items.length) return pintarPistas();
+  editor.pps = pps();
+  const total = editor.tiempos.total;
+  lienzo.style.width = `${Math.ceil(total * editor.pps) + 28}px`;
+  $$('#p-diapos .clip').forEach((el, i) => poner(el, i ? editor.ts[i][0] : 0, i + 1 < editor.ts.length ? editor.ts[i + 1][0] : total));
+  $$('#p-voz .clip').forEach((el, i) => poner(el, editor.ts[i][0], editor.ts[i][1]));
+  const av = $('#p-avatar .clip');
+  if (av) poner(av, 0, total);
+  posicionarAgenda();
+  pintarRegla();
+  moverCabezal();
+  clearTimeout(editor.tOnda);
+  editor.tOnda = setTimeout(dibujarOndas, 90);
+}
+function posicionarAgenda() {
+  if (!editor.pps) return;
+  $$('#p-agenda .clip').forEach(el => {
+    const a = +el.dataset.desde;
+    const z = +el.dataset.hasta;
+    if (!editor.ts[a]) return;
+    poner(el, a ? editor.ts[a][0] : 0, z >= 0 && editor.ts[z] ? editor.ts[z][0] : editor.tiempos.total);
+  });
+}
+function pintarRegla() {
+  const r = $('#tl-regla');
+  if (!r) return;
+  const k = editor.pps;
+  const paso = [1, 2, 5, 10, 15, 30, 60, 120].find(s => s * k >= 70) || 120;
+  const div = paso % 5 === 0 ? 5 : paso % 2 === 0 ? 2 : 4;
+  const sub = paso / div;
+  let html = '';
+  for (let n = 0; n * sub <= editor.tiempos.total; n++) {
+    const s = n * sub;
+    const mayor = n % div === 0;
+    html += `<i class="${mayor ? 'mayor' : ''}" style="left:${(s * k).toFixed(1)}px">${mayor ? `<span>${mmss(s)}</span>` : ''}</i>`;
+  }
+  r.innerHTML = html;
+}
+function moverCabezal(seguir = false) {
+  const c = $('#tl-cabezal');
+  if (!c || !editor.pps) return;
+  const x = editor.t * editor.pps;
+  c.style.transform = `translateX(${x.toFixed(1)}px)`;
+  if (seguir) {
+    const sc = $('#tl-scroll');
+    if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 40) sc.scrollLeft = x - sc.clientWidth * 0.15;
+  }
+}
+function marcarActivo() {
+  if (!editor.ts) return;
+  const k = bloqueEn(editor.t);
+  if (editor.activo === k) return;
+  editor.activo = k;
+  $$('#tl .clip.activo').forEach(c => c.classList.remove('activo'));
+  $$(`#tl .clip[data-i="${k}"]`).forEach(c => c.classList.add('activo'));
+}
+function marcarSeleccion() {
+  $$('#tl .clip.sel').forEach(c => c.classList.remove('sel'));
+  $$(`#tl .clip[data-i="${editor.sel}"]`).forEach(c => c.classList.add('sel'));
+  $$('.guion-fila').forEach(f => f.classList.toggle('sel', +f.dataset.i === editor.sel));
+}
+function disenoClase() {
+  const lista = editor.items.map(it => it.diapo).filter(d => d && d.tipo);
+  return motor ? motor.elegirDiseno({ estilo: editor.clase.estilo, semilla: editor.clase.semilla, diapositivas: lista }) : null;
+}
+// miniaturas de las diapositivas (el mismo dibujo del video): el bloque que sigue muestra la diapositiva anterior
+function pintarMiniaturas() {
+  clearTimeout(editor.tMini);
+  editor.tMini = setTimeout(() => {
+    if (!editor || !editor.plantillas) return;
+    const diseno = disenoClase();
+    let j = -1;
+    let previa = null;
+    let op = {};
+    $$('#p-diapos .clip').forEach((el, i) => {
+      const d = editor.items[i] && editor.items[i].diapo;
+      if (d && d.tipo) {
+        j++;
+        previa = d;
+        op = diseno ? { estilo: diseno.estilo, variante: diseno.variantes[j], indice: j, tinte: diseno.tinte } : {};
+      }
+      const mini = $('[data-mini]', el);
+      if (previa) pintarVista(mini, previa, op); else mini.innerHTML = '';
+    });
+  }, 60);
+}
+function dibujarOndas() {
+  const v = editor && editor.voz;
+  $$('#p-voz .clip').forEach((el, i) => {
+    el.classList.toggle('estimada', !editor.real);
+    el.classList.toggle('cargando-onda', !!(editor.real && v && !v.picos));
+    const cv = $('canvas', el);
+    if (!editor.real || !v || !v.picos || !editor.ts[i]) { cv.width = 0; return; }
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const dpr = devicePixelRatio || 1;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d');
+    g.scale(dpr, dpr);
+    g.fillStyle = 'rgba(17, 89, 52, .5)';
+    const [a, z] = editor.ts[i];
+    for (let x = 0; x < w; x += 3) {
+      const s0 = Math.floor((a + (x / w) * (z - a)) * v.porSeg);
+      const s1 = Math.floor((a + ((x + 2) / w) * (z - a)) * v.porSeg);
+      let m = 0;
+      for (let s = s0; s <= s1; s++) if (v.picos[s] > m) m = v.picos[s];
+      const alto = Math.max(1.5, m * (h - 10));
+      g.fillRect(x, (h - alto) / 2, 2, alto);
+    }
+  });
+}
+function zoom(z, clientX) {
+  const sc = $('#tl-scroll');
+  if (!sc) return;
+  const ancla = clientX != null ? clientX - sc.getBoundingClientRect().left : sc.clientWidth / 2;
+  const tAncla = (sc.scrollLeft + ancla) / editor.pps;
+  editor.zoom = Math.max(1, Math.min(16, z));
+  posicionar();
+  sc.scrollLeft = tAncla * editor.pps - ancla;
+  $('#tl-zoom').value = editor.zoom;
+}
+// las pistas empiezan 12 px a la derecha del borde del lienzo (su margen)
+const tiempoDe = x => (x - $('#tl-lienzo').getBoundingClientRect().left - 12) / editor.pps;
+function enlazarLineaTiempo() {
+  const lienzo = $('#tl-lienzo');
+  lienzo.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const clip = e.target.closest('.clip, .tl-vacia');
+    if (clip && clip.dataset.panel) { buscar(tiempoDe(e.clientX)); abrirPanel(clip.dataset.panel); return; }
+    if (clip && clip.dataset.i != null) { arrastrarClip(e, clip); return; }
+    arrastrarCabezal(e);
+  });
+  lienzo.addEventListener('keydown', e => {
+    const clip = e.target.closest('.clip[data-i]');
+    if (clip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); seleccionar(+clip.dataset.i, true); }
+  });
+  $('#tl-scroll').addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    zoom(editor.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX);
+  }, { passive: false });
+}
+function arrastrarCabezal(e) {
+  const lienzo = $('#tl-lienzo');
+  lienzo.setPointerCapture(e.pointerId);
+  const mover = ev => buscar(tiempoDe(ev.clientX));
+  const fin = () => { lienzo.removeEventListener('pointermove', mover); lienzo.removeEventListener('pointerup', fin); lienzo.removeEventListener('pointercancel', fin); };
+  mover(e);
+  lienzo.addEventListener('pointermove', mover);
+  lienzo.addEventListener('pointerup', fin);
+  lienzo.addEventListener('pointercancel', fin);
+}
+// Un clic elige el bloque; arrastrarlo lo cambia de lugar (las dos pistas se mueven juntas)
+function arrastrarClip(e, clip) {
+  const i = +clip.dataset.i;
+  const x0 = e.clientX;
+  const lienzo = $('#tl-lienzo');
+  let arrastrando = false;
+  let destino = i;
+  const marca = document.createElement('div');
+  marca.className = 'tl-insercion';
+  const clips = () => $$(`.clip[data-i="${i}"]`, lienzo);
+  lienzo.setPointerCapture(e.pointerId);
+  const mover = ev => {
+    const dx = ev.clientX - x0;
+    if (!arrastrando) {
+      if (Math.abs(dx) < 6 || !editor.plantillas || editor.items.length < 2) return;
+      arrastrando = true;
+      if (editor.reproduciendo) pausar();
+      clips().forEach(c => c.classList.add('arrastrando'));
+      lienzo.appendChild(marca);
+    }
+    clips().forEach(c => { c.style.transform = `translateX(${dx}px)`; });
+    const t = tiempoDe(ev.clientX);
+    const otros = editor.items.map((_, k) => k).filter(k => k !== i);
+    destino = otros.filter(k => (editor.ts[k][0] + editor.ts[k][1]) / 2 < t).length;
+    const x = destino === 0 ? 0 : destino >= otros.length ? editor.ts[otros[otros.length - 1]][1] + 0.15
+      : (editor.ts[otros[destino - 1]][1] + editor.ts[otros[destino]][0]) / 2;
+    marca.style.left = `${x * editor.pps}px`;
+    const sc = $('#tl-scroll');
+    const r = sc.getBoundingClientRect();
+    if (ev.clientX > r.right - 30) sc.scrollLeft += 12;
+    if (ev.clientX < r.left + 30) sc.scrollLeft -= 12;
+  };
+  const soltar = () => {
+    lienzo.removeEventListener('pointermove', mover);
+    lienzo.removeEventListener('pointerup', soltar);
+    lienzo.removeEventListener('pointercancel', soltar);
+    marca.remove();
+    if (!arrastrando) return seleccionar(i, true);
+    clips().forEach(c => { c.classList.remove('arrastrando'); c.style.transform = ''; });
+    if (destino !== i) moverBloque(i, destino);
+  };
+  lienzo.addEventListener('pointermove', mover);
+  lienzo.addEventListener('pointerup', soltar);
+  lienzo.addEventListener('pointercancel', soltar);
+}
+
+// ----- elegir y cambiar bloques
+function seleccionar(i, irAlBloque = false) {
+  editor.sel = Math.max(0, Math.min(i, editor.items.length - 1));
+  marcarSeleccion();
+  pintarProps();
+  if (editor.pestana === 'plantillas' || editor.pestana === 'diseno') pintarPestana();
+  if (irAlBloque && bloqueEn(editor.t) !== editor.sel) irAlInicio(editor.sel);
+  const clip = $(`#p-voz .clip[data-i="${editor.sel}"]`);
+  const sc = $('#tl-scroll');
+  if (clip && sc && (clip.offsetLeft < sc.scrollLeft || clip.offsetLeft > sc.scrollLeft + sc.clientWidth - 60)) sc.scrollLeft = clip.offsetLeft - 40;
+}
+function trasCambioDeBloques() {
+  sucio({ corte: true });
+  pintarPistas();
+  pintarProps();
+  if (['guion', 'agenda', 'plantillas', 'diseno'].includes(editor.pestana)) pintarPestana();
+}
+const nuevoId = () => `n${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+function agregarBloque(tipo = '') {
+  if (!editor.plantillas) return;
+  const j = Math.min(editor.sel + 1, editor.items.length);
+  const diapo = tipo ? JSON.parse(JSON.stringify({ ...EJEMPLOS[tipo], tipo })) : { tipo: 'idea', kicker: '', titulo: '', sub: '' };
+  editor.items.splice(j, 0, { id: nuevoId(), texto: '', diapo });
+  editor.sel = j;
+  trasCambioDeBloques();
+  irAlInicio(j);
+  const tx = $('#props-texto');
+  if (tx) tx.focus();
+  aviso(`Bloque ${dos(j + 1)} agregado: escribe lo que dice la voz`);
+}
+function duplicarBloque(i = editor.sel) {
+  if (!editor.plantillas || !editor.items[i]) return;
+  editor.items.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(editor.items[i])), id: nuevoId() });
+  editor.sel = i + 1;
+  trasCambioDeBloques();
+  aviso(`Bloque ${dos(i + 1)} duplicado`);
+}
+function moverBloque(i, j) {
+  if (!editor.plantillas) return;
+  const [it] = editor.items.splice(i, 1);
+  editor.items.splice(j, 0, it);
+  editor.sel = j;
+  trasCambioDeBloques();
+  irAlInicio(j);
+}
+async function quitarBloque(i = editor.sel) {
+  if (!editor.plantillas) return aviso('Esta clase usa diapositivas programadas: no se pueden quitar bloques', true);
+  if (editor.items.length < 2) return aviso('La clase necesita al menos un bloque', true);
+  if (!await confirmar({ titulo: `¿Quitar el bloque ${dos(i + 1)}?`, texto: 'Se quitan su texto y su diapositiva. Puedes deshacerlo con Ctrl+Z.', boton: 'Quitar bloque', peligro: true })) return;
+  const [fuera] = editor.items.splice(i, 1);
+  // la agenda que empezaba en ese bloque pasa al siguiente
+  const otro = editor.items[Math.min(i, editor.items.length - 1)];
+  editor.agenda.forEach(a => { if (a.desde === fuera.id) a.desde = otro.id; });
+  editor.sel = Math.min(i, editor.items.length - 1);
+  trasCambioDeBloques();
+}
+// Divide el bloque donde está el cabezal: la segunda parte sigue con la misma diapositiva
+function dividirBloque() {
+  if (!editor.plantillas) return aviso('Esta clase usa diapositivas programadas: no se pueden dividir bloques', true);
+  const k = bloqueEn(editor.t);
+  const it = editor.items[k];
+  const [a, z] = editor.ts[k];
+  const pal = it.texto.split(/\s+/).filter(Boolean);
+  const corte = Math.round(((editor.t - a) / Math.max(0.1, z - a)) * pal.length);
+  if (pal.length < 2 || corte < 1 || corte >= pal.length) return aviso('Pon el cabezal sobre la voz del bloque, entre dos palabras, y vuelve a dividir', true);
+  it.texto = pal.slice(0, corte).join(' ');
+  editor.items.splice(k + 1, 0, { id: nuevoId(), texto: pal.slice(corte).join(' '), diapo: null });
+  editor.sel = k + 1;
+  trasCambioDeBloques();
+  aviso(`Bloque ${dos(k + 1)} dividido en dos`);
+}
+// Cambia la plantilla del bloque elegido: conserva sus textos y completa lo que falte con el ejemplo
+function usarPlantilla(tipo) {
+  const it = editor.items[editor.sel];
+  if (!it || !editor.plantillas) return;
+  const d = it.diapo || {};
+  const ej = JSON.parse(JSON.stringify(EJEMPLOS[tipo] || {}));
+  const nueva = { ...ej, tipo };
+  for (const k of ['kicker', 'titulo', 'sub', 'nota', 'icono']) if (d[k]) nueva[k] = d[k];
+  const conItems = x => Array.isArray(x) && x.some(y => y && y.texto);
+  const conTarjetas = x => Array.isArray(x) && x.some(y => y && y.titulo);
+  if (conItems(d.items) && ej.items) nueva.items = d.items;
+  if (conTarjetas(d.tarjetas) && ej.tarjetas) nueva.tarjetas = d.tarjetas;
+  if (d.tipo === tipo && d.variante) nueva.variante = d.variante;
+  it.diapo = nueva;
+  trasCambioDeBloques();
+  aviso(`Bloque ${dos(editor.sel + 1)}: ${nombreTipo(nueva)}`);
+}
+
+// ----- propiedades del bloque elegido (derecha)
+function pintarProps() {
+  const p = $('#props');
+  if (!p) return;
+  const i = editor.sel;
+  const it = editor.items[i];
+  if (!it) { p.innerHTML = '<p class="props-vacio">Esta clase no tiene bloques.</p>'; return; }
+  const fijo = !editor.plantillas;
+  const [a, z] = editor.ts[i];
+  p.innerHTML = `
+    <header class="props-cab">
+      <div class="props-tit">
+        <span class="props-num">Bloque ${dos(i + 1)} de ${editor.items.length} · <span id="props-tiempo">${mmss(a)} – ${mmss(z)}</span></span>
+        <h2 id="props-tipo">${esc(fijo ? 'Diapositiva programada' : it.diapo && it.diapo.tipo ? nombreTipo(it.diapo) : 'Sigue la diapositiva anterior')}</h2>
+      </div>
+      <div class="props-nav">
+        <button class="icono-boton" id="pr-ant" aria-label="Bloque anterior (↑)" title="Bloque anterior (↑)" data-tip="Bloque anterior · ↑" data-tip-pos="abajo" ${i ? '' : 'disabled'}>${ico('izq', 18)}</button>
+        <button class="icono-boton" id="pr-sig" aria-label="Bloque siguiente (↓)" title="Bloque siguiente (↓)" data-tip="Bloque siguiente · ↓" data-tip-pos="abajo-der" ${i < editor.items.length - 1 ? '' : 'disabled'}>${ico('der', 18)}</button>
+        <button class="icono-boton ed2-solo-movil" id="props-cerrar" aria-label="Cerrar propiedades" title="Cerrar">${ico('x', 18)}</button>
+      </div>
+    </header>
+    <div class="props-cuerpo">
+      <section class="props-sec">
+        <div class="props-sec-cab"><label for="props-texto">${ico('mic', 14)}Lo que dice la voz</label><span class="pildora contador" id="props-cuenta"></span></div>
+        <textarea id="props-texto" rows="4" placeholder="Escribe lo que dirá el avatar en este bloque">${esc(it.texto)}</textarea>
+        <p class="ayuda props-voz" id="props-voz"></p>
+      </section>
+      ${fijo ? `<div class="aviso-caja">${ico('info')}<span>Esta clase usa <b>diapositivas programadas</b> (código). Puedes corregir lo que dice la voz, pero no cambiar las diapositivas.</span></div>` : `
+      <section class="props-sec">
+        <div class="props-sec-cab"><span class="props-sec-tit">${ico('capas', 14)}${editor.laminas ? 'Lámina o diapositiva' : 'Diapositiva'}</span>
+          <button class="boton chico fantasma" id="pr-plantillas">${ico('capas', 14)}Plantillas</button></div>
+        ${edDiapo(it.diapo, i)}
+      </section>
+      <section class="props-sec props-acciones">
+        <button class="boton chico" id="pr-dividir" title="Dividir en el cabezal (S)" data-tip="Dividir · S">${ico('tijera', 14)}Dividir</button>
+        <button class="boton chico" id="pr-duplicar" title="Duplicar bloque (Ctrl+D)" data-tip="Duplicar · Ctrl+D">${ico('duplicar', 14)}Duplicar</button>
+        <button class="boton chico peligro" id="pr-quitar" title="Quitar bloque (Suprimir)" data-tip="Quitar · Suprimir" data-tip-pos="arriba-der">${ico('basura', 14)}Quitar</button>
+      </section>`}
+    </div>`;
+  $('#pr-ant').onclick = () => { seleccionar(i - 1, true); };
+  $('#pr-sig').onclick = () => { seleccionar(i + 1, true); };
+  const cerrarProps = $('#props-cerrar');
+  if (cerrarProps) cerrarProps.onclick = () => abrirPropsMovil(false);
+  const numEdit = $('#tl-editar-num');
+  if (numEdit) numEdit.textContent = dos(i + 1);
+  const tx = $('#props-texto');
+  const contar = () => {
+    const n = palabras(it.texto);
+    const c = $('#props-cuenta');
+    c.textContent = n ? `${n} palabras · ${Math.round(n / PALABRAS_POR_SEG)} s${n > 60 ? ' · muy largo' : ''}` : 'Vacío';
+    c.className = `pildora contador ${n > 60 || n === 0 ? 'mal' : n < 15 ? 'aviso' : ''}`;
+    c.title = n > 60 ? 'Divide este bloque en dos' : '';
+    const v = $('#props-voz');
+    v.textContent = !editor.voz ? '' : editor.voz.textos[it.id] === it.texto ? 'La voz de este bloque está al día.' : 'Este texto cambió: genera la voz otra vez para oírlo.';
+  };
+  contar();
+  requestAnimationFrame(() => crecer(tx));
+  tx.oninput = () => {
+    it.texto = tx.value;
+    crecer(tx);
+    contar();
+    actualizarClip(i);
+    const g = $(`.guion-fila[data-i="${i}"] textarea`);
+    if (g) { g.value = tx.value; crecer(g); }
+    sucio();
+  };
+  if (fijo) return;
+  $('#pr-plantillas').onclick = () => abrirPanel('plantillas');
+  $('#pr-dividir').onclick = dividirBloque;
+  $('#pr-duplicar').onclick = () => duplicarBloque(i);
+  $('#pr-quitar').onclick = () => quitarBloque(i);
+  const ed = $('.diapo-ed', p);
+  visibles(ed);
+  requestAnimationFrame(() => $$('textarea', ed).forEach(crecer));
+  const cambiarLamina = $('[data-lamina]', ed);
+  if (cambiarLamina) cambiarLamina.onchange = e => reemplazarLamina(i, e.target.files[0]);
+  const quitarEfectos = $('[data-quitar-efectos]', ed);
+  if (quitarEfectos) {
+    quitarEfectos.onclick = () => {
+      if (it.diapo) delete it.diapo.efectos;
+      sucio({ corte: true });
+      pintarProps();
+    };
+  }
+  ed.oninput = ed.onchange = () => {
+    if (!ed.isConnected) return; // evento de un campo que se acaba de redibujar
+    const antes = it.diapo && it.diapo.tipo;
+    it.diapo = leerDiapo(ed);
+    visibles(ed);
+    $$('textarea', ed).forEach(crecer);
+    const tipo = it.diapo && it.diapo.tipo;
+    $('#props-tipo').textContent = tipo ? nombreTipo(it.diapo) : 'Sigue la diapositiva anterior';
+    sucio();
+    if (antes !== tipo) { pintarPistas(); if (editor.pestana === 'plantillas' || editor.pestana === 'diseno') pintarPestana(); } else { actualizarClip(i); pintarMiniaturas(); }
+  };
+}
+function actualizarClip(i) {
+  const it = editor.items[i];
+  const etq = $(`#p-diapos .clip[data-i="${i}"] [data-etq]`);
+  if (etq) etq.textContent = etiquetaDiapo(it);
+  const txt = $(`#p-voz .clip[data-i="${i}"] [data-txt]`);
+  if (txt) txt.textContent = it.texto || 'Sin texto';
+  const t = $('#props-tiempo');
+  if (t && editor.sel === i) t.textContent = `${mmss(editor.ts[i][0])} – ${mmss(editor.ts[i][1])}`;
+}
+
+// ----- panel Guion: todo el texto de corrido, un cuadro por bloque
 function pintarGuion(cont) {
   const fijo = !editor.plantillas;
-  // la vista «Así se verá» usa el mismo dibujo del video: cuando termina de cargar, se redibujan los bloques
-  if (!fijo && !motor) cargarMotor().then(() => { if (editor && editor.pestana === 'guion' && $('#bloques')) pintarGuion($('#contenido')); }).catch(() => { });
   cont.innerHTML = `
-    ${fijo ? `<div class="aviso-caja">${ico('info')}<span>Esta clase usa <b>diapositivas programadas</b> (código). Puedes corregir lo que dice la voz, pero no agregar ni quitar bloques.</span></div>` : editor.laminas ? `
+    ${fijo ? '' : editor.laminas ? `
     <div class="barra-ia">
       <span class="ico-caja">${ico('imagen', 18)}</span>
       <div><b>Voz con IA leyendo tus láminas</b><span>La IA vuelve a mirar cada lámina y reescribe lo que dice la voz, la agenda y la pronunciación.</span></div>
-      <button class="boton chico" id="ia-gratis" ${estado.ia.vision ? '' : 'disabled'}>IA gratis</button>
-      <button class="boton chico" id="ia-claude" ${estado.ia.claude ? '' : 'disabled'}>Claude</button>
+      <div class="acciones"><button class="boton chico" id="ia-gratis" ${estado.ia.vision ? '' : 'disabled'}>IA gratis</button>
+      <button class="boton chico" id="ia-claude" ${estado.ia.claude ? '' : 'disabled'}>Claude</button></div>
     </div>` : `
     <div class="barra-ia">
       <span class="ico-caja">${ico('chispas', 18)}</span>
       <div><b>Diapositivas con IA</b><span>Respeta tu guion y propone diapositivas, agenda y pronunciación.</span></div>
-      <button class="boton chico" id="ia-gratis" ${estado.ia.gratis ? '' : 'disabled'}>IA gratis</button>
-      <button class="boton chico" id="ia-claude" ${estado.ia.claude ? '' : 'disabled'}>Claude</button>
+      <div class="acciones"><button class="boton chico" id="ia-gratis" ${estado.ia.gratis ? '' : 'disabled'}>IA gratis</button>
+      <button class="boton chico" id="ia-claude" ${estado.ia.claude ? '' : 'disabled'}>Claude</button></div>
     </div>`}
-    ${fijo || !motor ? '' : `<div class="barra-ia">
-      <span class="ico-caja">${ico('capas', 18)}</span>
-      <div><b>Diseño de la clase</b><span>El estilo visual de todas las diapositivas. «Otro diseño» cambia el estilo y la variante de cada una.</span></div>
-      <select id="estilo-clase" class="chico" aria-label="Estilo visual"><option value="">Estilo automático</option>
-        ${Object.entries(motor.ESTILOS).map(([v, n]) => `<option value="${v}" ${editor.clase.estilo === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <button class="boton chico" id="otro-diseno">${ico('chispas', 14)}Otro diseño</button>
-    </div>`}
-    <div id="bloques" class="bloques"></div>
-    <div id="paginas-bloques"></div>
-    ${fijo ? '' : `<button class="agregar" id="mas-bloque">${ico('mas')}Agregar bloque</button>`}`;
-  pintarBloques();
-  if (!fijo) {
-    $('#mas-bloque').onclick = () => {
-      editor.items.push({ id: `n${Date.now()}`, texto: '', diapo: { tipo: 'idea', kicker: '', titulo: '', sub: '' } });
-      editor.paginaBloques = Math.ceil(editor.items.length / BLOQUES_POR_PAGINA);
+    <div class="guion-lista">${editor.items.map((it, i) => `<div class="guion-fila ${i === editor.sel ? 'sel' : ''}" data-i="${i}">
+      <button class="guion-num" data-ir="${i}" aria-label="Ir al bloque ${dos(i + 1)}"><b>${dos(i + 1)}</b><small>${mmss(editor.ts[i][0])}</small></button>
+      <textarea data-i="${i}" rows="2" aria-label="Lo que dice la voz en el bloque ${dos(i + 1)}" placeholder="Escribe lo que dice la voz">${esc(it.texto)}</textarea></div>`).join('')}</div>
+    <div class="guion-pie">
+      ${fijo ? '' : `<button class="boton chico" id="g-mas">${ico('mas', 14)}Bloque nuevo</button>`}
+      <button class="boton chico" id="g-descargar">${ico('descargar', 14)}Guion para grabar</button>
+    </div>`;
+  requestAnimationFrame(() => $$('.guion-lista textarea', cont).forEach(crecer));
+  $$('.guion-num', cont).forEach(b => { b.onclick = () => seleccionar(+b.dataset.ir, true); });
+  $$('.guion-lista textarea', cont).forEach(tx => {
+    const i = +tx.dataset.i;
+    tx.onfocus = tx.onclick = () => { if (editor.sel !== i) seleccionar(i, true); };
+    tx.oninput = () => {
+      editor.items[i].texto = tx.value;
+      crecer(tx);
+      actualizarClip(i);
+      const p = $('#props-texto');
+      if (p && editor.sel === i) { p.value = tx.value; crecer(p); }
       sucio();
-      pintarBloques();
-      const ultimo = $$('#bloques .bloque').pop();
-      ultimo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      $('textarea', ultimo).focus();
     };
-    $('#ia-gratis').onclick = () => rehacerConIa('gratis');
-    $('#ia-claude').onclick = () => rehacerConIa('claude');
-    if ($('#estilo-clase')) {
-      $('#estilo-clase').onchange = e => { editor.clase.estilo = e.target.value; sucio(); pintarVistas(); };
-      // nueva semilla: otro estilo (si esta en automatico) y otra variante en cada diapositiva que no tenga una fija
-      $('#otro-diseno').onclick = () => {
-        editor.clase.semilla = Math.floor(Math.random() * 1e6);
-        sucio();
-        pintarVistas();
-        aviso(`Diseño nuevo: ${motor.ESTILOS[motor.elegirDiseno(editor.clase).estilo]}. Guarda si te gusta.`);
-      };
-    }
-  }
-}
-
-// segundo en que empieza y termina cada bloque (2,4 palabras por segundo + pausa)
-function tiempos() {
-  let t = 0;
-  return editor.items.map(it => { const ini = t; t += palabras(it.texto) / 2.4 + 0.45; return [ini, t - 0.45]; });
-}
-
-const BLOQUES_POR_PAGINA = 5;
-function paginarBloques(pagina = editor.paginaBloques || 1) {
-  const cont = $('#paginas-bloques');
-  if (!cont) return;
-  const total = editor.items.length;
-  const actual = paginaValida(pagina, total, BLOQUES_POR_PAGINA);
-  editor.paginaBloques = actual;
-  document.querySelectorAll('#bloques .bloque').forEach((b, i) => { b.classList.toggle('oculto', Math.ceil((i + 1) / BLOQUES_POR_PAGINA) !== actual); });
-  paginador(cont, total, BLOQUES_POR_PAGINA, actual, n => { paginarBloques(n); $('#bloques').scrollIntoView({ block: 'start' }); });
-}
-function pintarBloques() {
-  const fijo = !editor.plantillas;
-  const ts = tiempos();
-  $('#bloques').innerHTML = editor.items.map((it, i) => `
-    <article class="bloque ${fijo ? 'fijo' : ''}" data-i="${i}">
-      <header class="bloque-cab">
-        <span class="bloque-num">${dos(i + 1)}</span>
-        <span class="bloque-tiempo">${ico('reloj', 13)}<span data-t>${mmss(ts[i][0])} – ${mmss(ts[i][1])}</span></span>
-        <span class="pildora contador"></span>
-        <span class="espacio"></span>
-        ${fijo ? '' : `<button class="icono-boton" data-acc="subir" ${i ? '' : 'disabled'} aria-label="Subir bloque" title="Subir">${ico('arriba')}</button>
-          <button class="icono-boton" data-acc="bajar" ${i < editor.items.length - 1 ? '' : 'disabled'} aria-label="Bajar bloque" title="Bajar">${ico('abajo')}</button>
-          <button class="icono-boton peligro" data-acc="quitar" aria-label="Quitar bloque" title="Quitar">${ico('basura')}</button>`}
-      </header>
-      <div class="bloque-cuerpo">
-        <div class="bloque-voz">
-          <label for="tx-${i}" style="margin:0">Lo que dice la voz</label>
-          <textarea id="tx-${i}" data-k="texto" rows="5">${esc(it.texto)}</textarea>
-          ${fijo ? '' : `<div class="vista-tit"><span>Así se verá</span><span>${esc(nombreTipo(it.diapo))}</span></div><div data-vista></div>`}
-        </div>
-        ${fijo ? '' : edDiapo(it.diapo, i)}
-      </div>
-    </article>`).join('');
-  requestAnimationFrame(() => { $$('#bloques textarea').forEach(crecer); paginarBloques(); });
-  if (!fijo) pintarVistas();
-  $$('#bloques .bloque').forEach(el => {
-    const i = +el.dataset.i;
-    const contar = () => {
-      const n = palabras(editor.items[i].texto);
-      const p = $('.contador', el);
-      p.textContent = n ? `${n} palabras · ${Math.round(n / 2.4)} s${n > 60 ? ' · muy largo' : ''}` : 'Vacío';
-      p.className = `pildora contador ${n > 60 || n === 0 ? 'mal' : n < 15 ? 'aviso' : ''}`;
-      p.title = n > 60 ? 'Divide este bloque en dos' : '';
-    };
-    contar();
-    $('[data-k=texto]', el).oninput = e => { editor.items[i].texto = e.target.value; contar(); actualizarTiempos(); sucio(); };
-    $$('[data-acc]', el).forEach(b => { b.onclick = () => moverBloque(i, b.dataset.acc); });
-    const ed = $('.diapo-ed', el);
-    const cambiarLamina = ed && $('[data-lamina]', ed);
-    if (cambiarLamina) cambiarLamina.onchange = e => reemplazarLamina(i, e.target.files[0]);
-    const quitarEfectos = ed && $('[data-quitar-efectos]', ed);
-    if (quitarEfectos) {
-      quitarEfectos.onclick = () => {
-        if (editor.items[i].diapo) delete editor.items[i].diapo.efectos;
-        sucio();
-        pintarBloques();
-      };
-    }
-    if (ed) {
-      visibles(ed);
-      ed.oninput = ed.onchange = () => {
-        if (!ed.isConnected) return; // evento de un campo que se acaba de redibujar
-        editor.items[i].diapo = leerDiapo(ed);
-        visibles(ed);
-        $$('textarea', ed).forEach(crecer);
-        pintarVistas();
-        sucio();
-      };
-    }
   });
+  $('#g-descargar').onclick = descargarGuion;
+  if (fijo) return;
+  $('#g-mas').onclick = () => { editor.sel = editor.items.length - 1; agregarBloque(''); };
+  $('#ia-gratis').onclick = () => rehacerConIa('gratis');
+  $('#ia-claude').onclick = () => rehacerConIa('claude');
 }
 
-function actualizarTiempos() {
-  const ts = tiempos();
-  $$('#bloques [data-t]').forEach((s, i) => { s.textContent = `${mmss(ts[i][0])} – ${mmss(ts[i][1])}`; });
+// ----- panel Plantillas: todos los tipos de diapositiva, dibujados con el estilo de la clase
+const EJEMPLOS = {
+  portada: { kicker: 'Sesión 1', titulo: 'Tu tema *aquí*', items: [{ texto: 'Idea 1' }, { texto: 'Idea 2' }] },
+  pregunta: { kicker: 'Piensa un momento', titulo: '¿Por qué *importa* esto?', sub: 'El problema que resuelve la clase.' },
+  idea: { kicker: 'Idea clave', titulo: 'Una idea *por diapositiva*', sub: 'Una frase corta que la explica.' },
+  definicion: { kicker: 'Concepto', titulo: 'Término', sub: 'Qué significa, en una oración.', items: [{ texto: 'Ejemplo' }, { texto: 'Uso' }] },
+  temario: { kicker: 'Hoy veremos', titulo: 'Temario', items: [{ texto: 'Primer tema' }, { texto: 'Segundo tema' }, { texto: 'Tercer tema' }, { texto: 'Práctica' }] },
+  lista: { kicker: 'Antes de empezar', titulo: 'Tres *puntos*', items: [{ texto: 'Primer punto' }, { texto: 'Segundo punto' }, { texto: 'Tercer punto' }] },
+  pasos: { kicker: 'Paso a paso', titulo: 'Cómo *hacerlo*', items: [{ texto: 'Abre' }, { texto: 'Configura' }, { texto: 'Guarda' }] },
+  ruta: { kicker: 'Dónde está', titulo: 'Ve a *Configuración*', app: 'Aplicación', items: [{ texto: 'Menú' }, { texto: 'Configuración' }, { texto: 'Guardar' }] },
+  flujo: { kicker: 'Proceso', titulo: 'De la *entrada* al resultado', tarjetas: [{ titulo: 'Entrada', texto: 'Lo que llega' }, { titulo: 'Proceso', texto: 'Lo que se hace' }, { titulo: 'Resultado', texto: 'Lo que sale' }] },
+  codigo: { kicker: 'Ejemplo', titulo: 'Así se *escribe*', archivo: 'ejemplo.html', codigo: '<h1>Hola</h1>\n<p>Mi primera página</p>' },
+  comparacion: { kicker: 'Compara', titulo: '*Antes* y después', izq: { etiqueta: 'ANTES', titulo: 'Sin orden', texto: 'Todo mezclado' }, der: { etiqueta: 'DESPUÉS', titulo: 'Con orden', texto: 'Cada cosa en su lugar' } },
+  tarjetas: { kicker: 'Tres claves', titulo: 'Lo *esencial*', tarjetas: [{ titulo: 'Clave 1', texto: 'Breve' }, { titulo: 'Clave 2', texto: 'Clara' }, { titulo: 'Clave 3', texto: 'Útil' }] },
+  dato: { kicker: 'Un número', dato: '3', titulo: 'pasos para *empezar*', sub: 'El dato que la voz explica.' },
+  cierre: { kicker: 'Resumen', titulo: 'Lo que *aprendiste*', items: [{ texto: 'Primera idea' }, { texto: 'Segunda idea' }], reto: 'Tu reto para practicar', despedida: '¡Hasta la próxima!' },
+  logo: { titulo: '¡Nos vemos en la *próxima clase*!', sub: 'Asistente docente' },
+};
+function pintarPlantillas(cont) {
+  if (!editor.plantillas) {
+    cont.innerHTML = `<div class="aviso-caja">${ico('info')}<span>Esta clase usa <b>diapositivas programadas</b> (código): no tiene plantillas.</span></div>`;
+    return;
+  }
+  const it = editor.items[editor.sel];
+  const actual = it && it.diapo && it.diapo.tipo;
+  const tipos = TIPOS.filter(([v]) => v && v !== 'imagen');
+  cont.innerHTML = `
+    <p class="ed2-ayuda">Toca una plantilla para usarla en el <b>bloque ${dos(editor.sel + 1)}</b>. Con <b>+</b> agregas un bloque nuevo después.</p>
+    <div class="plantillas">${tipos.map(([v, n]) => `<div class="plantilla ${actual === v ? 'activa' : ''}">
+      <button class="plantilla-usar" data-tipo="${v}" aria-label="Usar ${esc(n)} en el bloque ${dos(editor.sel + 1)}" ${actual === v ? 'aria-current="true"' : ''}>
+        <span class="plantilla-mini" data-ej="${v}"></span><span class="plantilla-nombre">${esc(n.replace(/\s*\(.*\)/, ''))}</span></button>
+      <button class="plantilla-mas" data-nuevo="${v}" aria-label="Agregar un bloque nuevo con ${esc(n)}" title="Bloque nuevo con esta plantilla">${ico('mas', 15)}</button>
+    </div>`).join('')}</div>`;
+  const diseno = disenoClase();
+  const op = diseno ? { estilo: diseno.estilo, tinte: diseno.tinte, indice: 0 } : {};
+  $$('[data-ej]', cont).forEach(el => {
+    const v = el.dataset.ej;
+    pintarVista(el, actual === v ? it.diapo : { ...EJEMPLOS[v], tipo: v, ...(v === 'logo' ? { sub: `${editor.clase.avatar || 'Avatar'} · ${editor.clase.rol_avatar || 'Asistente docente'}` } : {}) }, op);
+  });
+  $$('[data-tipo]', cont).forEach(b => { b.onclick = () => usarPlantilla(b.dataset.tipo); });
+  $$('[data-nuevo]', cont).forEach(b => { b.onclick = () => agregarBloque(b.dataset.nuevo); });
 }
+
+// ----- panel Diseño: estilo de toda la clase y variante de la diapositiva elegida
+function pintarDiseno(cont) {
+  if (!editor.plantillas || !motor) {
+    cont.innerHTML = `<div class="aviso-caja">${ico('info')}<span>${editor.plantillas ? 'Cargando los diseños…' : 'Esta clase usa <b>diapositivas programadas</b> (código): su diseño está en el código.'}</span></div>`;
+    return;
+  }
+  const c = editor.clase;
+  const diseno = disenoClase();
+  const conDiapo = editor.items.map(x => x.diapo).filter(d => d && d.tipo);
+  const muestra = conDiapo.find(d => d.tipo !== 'imagen') || { ...EJEMPLOS.portada, tipo: 'portada' };
+  const it = editor.items[editor.sel];
+  const d = it && it.diapo && it.diapo.tipo ? it.diapo : null;
+  const j = d ? conDiapo.indexOf(d) : -1;
+  const vs = d && motor.VARIANTES[d.tipo];
+  const tarjeta = (attr, v, nombre, activo) => `<button class="estilo ${activo ? 'activo' : ''}" ${attr}="${v}" aria-pressed="${activo}"><span class="estilo-mini" data-m="${v}"></span><span class="estilo-nombre">${nombre}</span></button>`;
+  cont.innerHTML = `
+    <section class="ed2-sec">
+      <h3>Estilo de toda la clase</h3>
+      <p class="ed2-ayuda">Colores y letras de todas las diapositivas.</p>
+      <div class="estilos" id="estilos">${[['', `Automático · ${motor.ESTILOS[diseno.estilo]}`], ...Object.entries(motor.ESTILOS)].map(([v, n]) => tarjeta('data-estilo', v, n, (c.estilo || '') === v)).join('')}</div>
+      <button class="boton ancho" id="otro-diseno">${ico('chispas')}Otro diseño al azar</button>
+    </section>
+    <section class="ed2-sec">
+      <h3>Variante del bloque ${dos(editor.sel + 1)}</h3>
+      ${vs ? `<p class="ed2-ayuda">${esc(nombreTipo(d))}: la misma información con otro acomodo.</p>
+      <div class="estilos" id="variantes">${[['', 'Automática'], ...Object.entries(vs)].map(([v, n]) => tarjeta('data-variante', v, n, (d.variante || '') === v)).join('')}</div>`
+      : `<p class="ed2-ayuda">${d ? `«${esc(nombreTipo(d))}» tiene un solo acomodo.` : 'Este bloque sigue con la diapositiva anterior.'}</p>`}
+    </section>`;
+  $$('#estilos [data-m]', cont).forEach(el => pintarVista(el, muestra, { estilo: el.dataset.m || diseno.estilo, tinte: diseno.tinte, indice: 0, variante: diseno.variantes[conDiapo.indexOf(muestra)] }));
+  if (vs) $$('#variantes [data-m]', cont).forEach(el => pintarVista(el, d, { estilo: diseno.estilo, tinte: diseno.tinte, indice: j, variante: el.dataset.m || diseno.variantes[j] }));
+  $$('[data-estilo]', cont).forEach(b => {
+    b.onclick = () => { c.estilo = b.dataset.estilo; sucio({ corte: true }); pintarMiniaturas(); pintarDiseno(cont); };
+  });
+  $$('[data-variante]', cont).forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.variante) d.variante = b.dataset.variante; else delete d.variante;
+      sucio({ corte: true });
+      pintarMiniaturas();
+      pintarProps();
+      pintarDiseno(cont);
+    };
+  });
+  // nueva semilla: otro estilo (si esta en automatico) y otra variante en cada diapositiva que no tenga una fija
+  $('#otro-diseno').onclick = () => {
+    c.semilla = Math.floor(Math.random() * 1e6);
+    sucio({ corte: true });
+    pintarMiniaturas();
+    pintarDiseno(cont);
+    aviso(`Diseño nuevo: ${motor.ESTILOS[disenoClase().estilo]}. Guarda si te gusta.`);
+  };
+}
+
+// ----- atajos de teclado del editor (también llegan desde el video, que está en un iframe)
+function teclaEditor(e) {
+  if (!editor || !$('.ed2') || document.querySelector('dialog[open]')) return;
+  const k = e.key;
+  const ctrl = e.ctrlKey || e.metaKey;
+  const campo = e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
+  if (ctrl && !campo && k.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) rehacer(); else deshacer(); return; }
+  if (ctrl && !campo && k.toLowerCase() === 'y') { e.preventDefault(); rehacer(); return; }
+  if (campo) { if (k === 'Escape') e.target.blur(); return; }
+  if (ctrl && k.toLowerCase() === 'd') { e.preventDefault(); duplicarBloque(); return; }
+  if (ctrl || e.altKey) return;
+  // la barra espaciadora sobre un botón lo pulsa (no hay que reproducir dos veces)
+  if (k === ' ' && e.target.closest && e.target.closest('button, a, [role=button]')) return;
+  const acciones = {
+    ' ': alternar,
+    ArrowLeft: () => buscar(editor.t - (e.shiftKey ? 5 : 1)),
+    ArrowRight: () => buscar(editor.t + (e.shiftKey ? 5 : 1)),
+    ArrowUp: () => saltarBloque(-1),
+    ArrowDown: () => saltarBloque(1),
+    Home: () => buscar(0),
+    End: () => buscar(editor.tiempos.total),
+    Delete: () => quitarBloque(),
+    Backspace: () => quitarBloque(),
+    s: dividirBloque,
+    S: dividirBloque,
+    '+': () => zoom(editor.zoom * 1.3),
+    '=': () => zoom(editor.zoom * 1.3),
+    '-': () => zoom(editor.zoom / 1.3),
+    Escape: () => { if (editor.pestana) abrirPanel(''); },
+  };
+  if (!acciones[k]) return;
+  e.preventDefault();
+  acciones[k]();
+}
+document.addEventListener('keydown', teclaEditor);
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.escena || !editor || !$('.ed2')) return;
+  if (e.data.escena === 'clic') alternar();
+  if (e.data.escena === 'tecla') {
+    if (e.data.ctrl && e.data.key.toLowerCase() === 's') { guardar().catch(err => aviso(err.message, true)); return; }
+    teclaEditor({ key: e.data.key, shiftKey: e.data.shift, ctrlKey: e.data.ctrl, metaKey: false, altKey: false, target: document.body, preventDefault() { } });
+  }
+});
 
 // las cajas de texto del editor crecen con su contenido (sin barras de desplazamiento)
-function crecer(t) { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; }
-document.addEventListener('input', e => { if (e.target.matches('.bloque textarea')) crecer(e.target); });
+function crecer(t) { if (!t) return; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; }
 
 const nombreTipo = d => (TIPOS.find(([v]) => v === ((d && d.tipo) || '')) || ['', ''])[1].replace(/—/g, '').trim();
 
@@ -1019,22 +2142,6 @@ function cargarMotor() {
 const escalas = new ResizeObserver(lista => lista.forEach(e => e.target.style.setProperty('--k', e.contentRect.width / 1440)));
 const urlLamina = rel => `/clases/${editor.slug}/${rel}?v=${editor.version}`;
 
-// Todas las vistas, con el estilo de la clase y la variante de cada diapositiva (como en el video)
-function pintarVistas() {
-  const lista = editor.items.map(it => it.diapo).filter(Boolean);
-  const diseno = motor ? motor.elegirDiseno({ estilo: editor.clase.estilo, semilla: editor.clase.semilla, diapositivas: lista }) : null;
-  let k = 0;
-  $$('#bloques .bloque').forEach(el => {
-    const d = editor.items[+el.dataset.i].diapo;
-    const j = d ? k++ : -1;
-    const v = diseno && j >= 0 ? diseno.variantes[j] : '';
-    const opciones = diseno && j >= 0 ? { estilo: diseno.estilo, variante: v, indice: j, tinte: diseno.tinte } : {};
-    const titulo = $('.vista-tit span:last-child', el);
-    if (titulo) titulo.textContent = [nombreTipo(d), v && motor.VARIANTES[d.tipo] ? motor.VARIANTES[d.tipo][v] : ''].filter(Boolean).join(' · ');
-    if ($('[data-vista]', el)) pintarVista($('[data-vista]', el), d, opciones);
-  });
-}
-
 function pintarVista(cont, d, diseno = {}) {
   if (!d || !d.tipo) { cont.innerHTML = `<div class="md md-vacia"><span>${ico('capas')}Continúa ${editor.laminas ? 'la lámina' : 'la diapositiva'} anterior</span></div>`; return; }
   const banda = esc(editor.clase.banda || editor.clase.curso || '');
@@ -1059,19 +2166,6 @@ function pintarVista(cont, d, diseno = {}) {
     <div id="banda-der">${banda}</div></div></div>`;
 }
 
-async function moverBloque(i, acc) {
-  const it = editor.items;
-  if (acc === 'quitar') {
-    if (!await confirmar({ titulo: `¿Quitar el bloque ${dos(i + 1)}?`, texto: 'Se quitan su texto y su diapositiva.', boton: 'Quitar bloque', peligro: true })) return;
-    it.splice(i, 1);
-  } else {
-    const j = acc === 'subir' ? i - 1 : i + 1;
-    [it[i], it[j]] = [it[j], it[i]];
-  }
-  sucio();
-  pintarBloques();
-}
-
 // tipos con etiqueta superior, titulo y subtitulo (todos menos "logo" e "imagen")
 const CON_TEXTO = 'portada pregunta idea definicion temario lista pasos ruta flujo codigo comparacion tarjetas dato cierre';
 function edDiapo(d, i) {
@@ -1092,7 +2186,7 @@ function edDiapo(d, i) {
       <label class="soltar chico" style="margin-top:12px"><input type="file" data-lamina accept="image/png,image/jpeg,image/webp">
         <span class="modo-ico">${ico('imagen', 16)}</span><span><b>Reemplazar esta lámina</b><small>${esc(d.imagen)} · PNG o JPG</small></span></label>`) : ''}
     ${campo(CON_TEXTO, `${lbl('kicker', 'Etiqueta superior')}${inp('kicker', d.kicker, 'Ej.: Paso 1 · El DNS')}`)}
-    ${campo(`${CON_TEXTO} logo`, `${lbl('titulo', d.tipo === 'logo' ? 'Despedida' : 'Título', 'máx. 7 palabras · *clave* en morado')}${inp('titulo', d.titulo, d.tipo === 'logo' ? '¡Nos vemos en la *próxima sesión*!' : 'Ej.: Semántica = *significado*')}`)}
+    ${campo(`${CON_TEXTO} logo`, `${lbl('titulo', d.tipo === 'logo' ? 'Despedida' : 'Título', 'máx. 7 palabras · *clave* destacada')}${inp('titulo', d.titulo, d.tipo === 'logo' ? '¡Nos vemos en la *próxima sesión*!' : 'Ej.: Semántica = *significado*')}`)}
     ${campo(`${CON_TEXTO} logo`, `${lbl('sub', d.tipo === 'logo' ? 'Firma' : d.tipo === 'definicion' ? 'Definición o logro' : 'Subtítulo')}${inp('sub', d.sub, d.tipo === 'logo' ? 'SIPANCITOBOT · Asistente docente IA' : '')}`)}
     ${campo('portada idea definicion cierre', `${lbl('icono', 'Icono', 'vacío = lo elige según el texto')}<select id="icono-${i}" data-k="icono">
       <option value="">Automático</option>${(motor ? motor.NOMBRES_ICONOS : d.icono ? [d.icono] : []).map(n => `<option value="${n}" ${n === d.icono ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
@@ -1225,8 +2319,8 @@ async function rehacerConIa(modo) {
     editor.clase = r.clase;
     prepararItems();
     editor.sucio = false;
-    pintarPestana();
-    estimar();
+    fotoGuardada();
+    pintarTodo();
     aviso(r.aviso || (conLaminas ? 'Voz nueva lista: revísala' : 'Diapositivas nuevas listas: revísalas'), !!r.aviso);
   } catch (e) { aviso(e.message, true); pintarPestana(); }
 }
@@ -1241,7 +2335,9 @@ async function reemplazarLamina(i, archivo) {
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Error ${r.status}`);
     if (nombre !== it.diapo.imagen) { it.diapo.imagen = nombre; sucio(); }
     editor.version = Date.now();
-    pintarBloques();
+    pintarMiniaturas();
+    pintarProps();
+    programarEscena(0);
     aviso('Lámina reemplazada');
   } catch (e) { aviso(`No se pudo reemplazar la lámina: ${e.message}`, true); }
 }
@@ -1261,6 +2357,11 @@ function pintarVoz(cont) {
   const opcion = (valor, icono, titulo, detalle) => `<label class="opcion"><input type="radio" name="v-prov" value="${valor}" ${(v.proveedor || 'auto') === valor ? 'checked' : ''}>
     <span class="modo-ico">${ico(icono, 16)}</span><span><b>${titulo}</b><small>${detalle}</small></span></label>`;
   cont.innerHTML = `
+  <section class="panel">
+    <div class="panel-cab"><div><h2>Voz de la vista previa</h2><p class="muted">${editor.real ? 'La voz está al día con el texto: dale play para oírla.'
+      : editor.voz ? 'Cambiaste el texto: la vista previa usa tiempos estimados hasta que generes la voz otra vez.' : 'Todavía no hay voz: la vista previa usa tiempos estimados y no suena.'}</p></div></div>
+    <button class="boton ${editor.real ? '' : 'lima'} ancho" id="b-generar-voz">${ico('ondas')}${editor.voz ? 'Generar la voz otra vez' : 'Generar la voz'} · ≈ 1 min</button>
+  </section>
   <section class="panel">
     <div class="panel-cab"><div><h2>Voz del avatar</h2><p class="muted">Con qué voz habla el avatar en esta clase.</p></div></div>
     <div class="opciones">
@@ -1306,6 +2407,7 @@ function pintarVoz(cont) {
   $$('[name=v-prov]', cont).forEach(r => { r.onchange = guardarVoz; });
   $('#v-id').oninput = guardarVoz;
   $('#b-guion').onclick = descargarGuion;
+  $('#b-generar-voz').onclick = () => lanzar('voz');
   const ext = f => (f.name.split('.').pop() || 'm4a').toLowerCase();
   const destino = {
     'up-completa': f => `voz/completa.${ext(f)}`,
@@ -1353,6 +2455,8 @@ async function recargarArchivos() {
   const d = await api(`/api/clases/${editor.slug}`);
   editor.archivos = d.archivos;
   if (editor.pestana === 'voz') pintarVoz($('#contenido'));
+  pintarPistas();
+  programarEscena(0);
 }
 
 function descargarGuion() {
@@ -1392,11 +2496,11 @@ function pintarDatos(cont) {
 async function guardar(silencioso = false) {
   // se confirma el campo que se esta editando (dispara su cambio ahora) y despues se le devuelve el foco
   const foco = document.activeElement;
-  const idFoco = foco && foco.id && $('#contenido') && $('#contenido').contains(foco) ? foco.id : '';
+  const idFoco = foco && foco.id && $('.ed2') && $('.ed2').contains(foco) ? foco.id : '';
   if (idFoco) foco.blur();
   const c = editor.clase;
   c.bloques = editor.items.map(it => ({ id: it.id, texto: it.texto }));
-  c.diapositivas = editor.plantillas ? editor.items.map(it => (it.diapo ? { ...it.diapo, bloque: it.id } : null)).filter(Boolean) : [];
+  c.diapositivas = editor.plantillas ? editor.items.map(it => (it.diapo && it.diapo.tipo ? { ...it.diapo, bloque: it.id } : null)).filter(Boolean) : [];
   if (editor.plantillas && !c.diapositivas.length) throw new Error('Elige una diapositiva para el primer bloque');
   c.agenda = editor.agenda.filter(a => a.titulo.trim()).map(a => ({ titulo: a.titulo.trim(), desde: a.desde }));
   c.pronunciacion = Object.fromEntries(editor.pron.filter(p => p.escrito.trim() && p.dice.trim()).map(p => [p.escrito.trim(), p.dice.trim()]));
@@ -1404,9 +2508,11 @@ async function guardar(silencioso = false) {
   const r = await api(`/api/clases/${editor.slug}`, { method: 'PUT', body: JSON.stringify({ clase: c }) });
   editor.clase = r.clase;
   editor.sucio = false;
+  fotoGuardada();
   if (!silencioso) {
     prepararItems();
-    pintarPestana();
+    fotoGuardada();
+    pintarTodo();
     aviso('Cambios guardados');
   }
   if (idFoco && document.getElementById(idFoco)) document.getElementById(idFoco).focus();
@@ -1415,7 +2521,7 @@ async function guardar(silencioso = false) {
 
 async function lanzar(modo) {
   try {
-    if (editor.sucio) await guardar(true);
+    if (editor.sucio) await guardar();
     if (modo === 'voz') editor.esperoVista = true;
     await api(`/api/clases/${editor.slug}/trabajo`, { method: 'POST', body: JSON.stringify({ modo }) });
     aviso(`${TRABAJOS[modo].nombre}: en marcha`);
@@ -1427,20 +2533,30 @@ async function lanzar(modo) {
 // (por si alguien del equipo lanza uno) y nada mientras la pestaña está oculta.
 let ultimoEstado = {};
 function programarSondeo(ms) { clearTimeout(sondeo); sondeo = setTimeout(actualizarTrabajos, ms); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && editor && $('#trabajos')) actualizarTrabajos(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && editor && $('.ed2')) actualizarTrabajos(); });
 async function actualizarTrabajos() {
-  if (!editor || !$('#trabajos')) return;
+  if (!editor || !$('.ed2')) return;
   if (document.hidden) return clearTimeout(sondeo);
   let lista;
   try { lista = await api('/api/trabajos'); } catch { return programarSondeo(10000); }
-  if (!editor || !$('#trabajos')) return;
+  if (!editor || !$('.ed2')) return;
   programarSondeo(lista.some(t => t.estado === 'trabajando' || t.estado === 'en-cola') ? 2000 : 30000);
   const mios = lista.filter(t => t.slug === editor.slug).slice(0, 4);
   const otros = lista.filter(t => t.slug !== editor.slug && (t.estado === 'trabajando' || t.estado === 'en-cola')).length;
   const enCurso = mios.some(t => t.estado === 'trabajando' || t.estado === 'en-cola');
   const hf = mios.find(t => t.modo === 'hyperframes' && (t.estado === 'trabajando' || t.estado === 'en-cola'));
   if ($('#hf-avance')) $('#hf-avance').textContent = hf ? `${hf.mensaje}${hf.progreso ? `: ${hf.progreso}%` : ''}` : '';
-  $('#trabajos').innerHTML = (otros && enCurso ? `<p class="nota-cola">${ico('reloj', 14)}Hay ${otros} trabajo(s) de otras clases antes que el tuyo.</p>` : '') + mios.map(t => {
+  // en la barra de arriba: lo que se está creando ahora
+  const vivo = mios.find(t => t.estado === 'trabajando' || t.estado === 'en-cola');
+  const mini = $('#trabajo-mini');
+  if (mini) {
+    mini.hidden = !vivo;
+    if (vivo) mini.innerHTML = `<span class="anillo-carga"></span>${esc((TRABAJOS[vivo.modo] || { nombre: vivo.modo }).nombre)}${vivo.estado === 'en-cola' ? ': en cola' : vivo.progreso ? ` · ${vivo.progreso}%` : '…'}`;
+    mini.onclick = () => abrirPanel('exportar');
+  }
+  editor.trabajoVoz = mios.find(t => t.modo === 'voz' && (t.estado === 'trabajando' || t.estado === 'en-cola')) || null;
+  pintarEstadoVoz();
+  if ($('#trabajos')) $('#trabajos').innerHTML = (otros && enCurso ? `<p class="nota-cola">${ico('reloj', 14)}Hay ${otros} trabajo(s) de otras clases antes que el tuyo.</p>` : '') + mios.map(t => {
     const info = TRABAJOS[t.modo] || { nombre: t.modo, icono: 'pelicula' };
     const seg = ((t.fin || Date.now()) - t.inicio) / 1000;
     const p = t.estado === 'listo' ? 100 : t.estado === 'en-cola' ? 0 : t.progreso;
@@ -1455,15 +2571,15 @@ async function actualizarTrabajos() {
   for (const t of mios) {
     const antes = ultimoEstado[t.id];
     if (t.estado === 'listo' && antes && antes !== 'listo') {
-      if (t.modo === 'voz' && editor.esperoVista) { editor.esperoVista = false; editor.mostrar = 'vista'; }
+      if (t.modo === 'voz') { editor.esperoVista = false; editor.mostrar = 'vista'; cargarVoz(); }
       if (t.modo === 'capturas') editor.mostrar = 'capturas';
       if (t.modo === 'video' || t.modo === 'borrador') editor.mostrar = t.modo;
       if (t.modo === 'drive') editor.mostrar = 'video';
       if (t.modo === 'hyperframes' && editor.pestana === 'imagenes') pintarImagenes($('#contenido'));
-      aviso(`${(TRABAJOS[t.modo] || {}).nombre || t.modo}: listo`);
+      aviso(t.modo === 'voz' ? 'Voz lista: dale play para oír la clase' : `${(TRABAJOS[t.modo] || {}).nombre || t.modo}: listo`);
       pintarResultado();
     }
-    if (t.estado === 'error' && antes && antes !== 'error') aviso(`${(TRABAJOS[t.modo] || {}).nombre || t.modo}: falló. Mira el detalle en Producción.`, true);
+    if (t.estado === 'error' && antes && antes !== 'error') aviso(`${(TRABAJOS[t.modo] || {}).nombre || t.modo}: falló. Mira el detalle en Exportar.`, true);
     ultimoEstado[t.id] = t.estado;
   }
 }
@@ -1476,8 +2592,8 @@ async function pintarResultado() {
   const cam = arch.find(a => /^camara\./.test(a.nombre)) || arch.find(a => /^avatar\./.test(a.nombre));
   const urlVista = `/motor/plantilla.html?clase=${slug}&modo=vista${cam ? `&avatar=${encodeURIComponent(cam.nombre)}` : ''}${estado.logo ? '&logo=1' : ''}`;
   if (editor.mostrar === 'vista') {
-    r.innerHTML = `<h4>Vista previa lista</h4><a class="boton lima ancho" href="${urlVista}" target="_blank" rel="noopener">${ico('play')}Abrir vista previa con sonido</a>
-      <p class="ayuda" style="margin-top:8px">Se abre en otra pestaña con la voz recién generada.</p>`;
+    r.innerHTML = `<h4>Voz lista</h4><p class="ayuda">El reproductor del editor ya suena con la voz nueva.</p>
+      <a class="boton ancho" href="${urlVista}" target="_blank" rel="noopener" style="margin-top:8px">${ico('play')}Abrir la vista previa en otra pestaña</a>`;
   } else if (editor.mostrar === 'capturas') {
     const imgs = await api(`/api/clases/${slug}/capturas`);
     r.innerHTML = `<h4>Diapositivas (${imgs.length})</h4><div class="miniaturas">${imgs.slice(0, 4).map(u => `<img src="${u}" alt="" loading="lazy">`).join('')}</div>
@@ -1555,11 +2671,11 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('ondas', 16)}</span>
+              <span class="ico-wrap">${marcaIco('elevenlabs')}</span>
               <div><b>ElevenLabs</b><small style="display:block;color:var(--gris)">Voz humana clonada</small></div>
             </div>
           </td>
-          <td><b style="color:#073299">Ultra Realista</b> <span class="badge-tag pro">Humana</span></td>
+          <td><b>Voz realista</b> <span class="badge-tag pro">Humana</span></td>
           <td>Plan Free (George/Sarah) o Starter ($5/mes)</td>
           <td>Video final institucional de alta gama</td>
           <td>${pild(estado.voz.elevenlabs)}</td>
@@ -1568,11 +2684,11 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('volumen', 16)}</span>
+              <span class="ico-wrap">${marcaIco('azure')}</span>
               <div><b>Azure Speech</b><small style="display:block;color:var(--gris)">Microsoft Cognitive</small></div>
             </div>
           </td>
-          <td><b>Muy Natural</b> <span class="badge-tag rec">Acento Perú</span></td>
+          <td><b>Muy natural</b> <span class="badge-tag rec">Acento Perú</span></td>
           <td>Gratis 500k car/mes (~240 clases)</td>
           <td>Producción académica diaria en Perú</td>
           <td>${pild(estado.voz.azure)}</td>
@@ -1581,7 +2697,7 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('mic', 16)}</span>
+              <span class="ico-wrap">${marcaIco('audio')}</span>
               <div><b>Piper (Voz Local)</b><small style="display:block;color:var(--gris)">Motor local offline</small></div>
             </div>
           </td>
@@ -1594,8 +2710,8 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('texto', 16)}</span>
-              <div><b>Voz del Sistema</b><small style="display:block;color:var(--gris)">macOS Speech</small></div>
+              <span class="ico-wrap">${ico('volumen', 16)}</span>
+              <div><b>Voz del Sistema</b><small style="display:block;color:var(--gris)">Voz nativa del equipo</small></div>
             </div>
           </td>
           <td>Robótica básica</td>
@@ -1625,11 +2741,11 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap" style="background:#eff6ff;color:#073299">${ico('imagen', 16)}</span>
-              <div><b>Google Gemini</b><small style="display:block;color:var(--gris)">Flash 2.0 / AI Studio</small></div>
+              <span class="ico-wrap">${marcaIco('gemini')}</span>
+              <div><b>Google Gemini</b><small style="display:block;color:var(--gris)">Flash / AI Studio</small></div>
             </div>
           </td>
-          <td><b style="color:#073299">Visión Multimodal HD</b> <span class="badge-tag rec">Opción 1</span></td>
+          <td><b>Visión multimodal</b> <span class="badge-tag rec">Opción 1</span></td>
           <td>Gratis 1.500 clases/día (AI Studio)</td>
           <td>Lectura de láminas Nano Banana/PDF y efectos de cámara</td>
           <td>${pild(estado.ia.vision)}</td>
@@ -1638,11 +2754,11 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('chispas', 16)}</span>
-              <div><b>Groq (OpenAI / Qwen)</b><small style="display:block;color:var(--gris)">LPU ultrarrápida</small></div>
+              <span class="ico-wrap">${marcaIco('groq')}</span>
+              <div><b>Groq (OpenAI / Qwen)</b><small style="display:block;color:var(--gris)">Inferencia rápida</small></div>
             </div>
           </td>
-          <td>Redacción de guion instantánea</td>
+          <td>Redacción de guion en segundos</td>
           <td>100% Gratis con límites por minuto</td>
           <td>Clases rápidas en HTML animadas</td>
           <td>${pild(estado.ia.gratis)}</td>
@@ -1651,11 +2767,11 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('rayo', 16)}</span>
+              <span class="ico-wrap">${marcaIco('claude')}</span>
               <div><b>Anthropic Claude</b><small style="display:block;color:var(--gris)">Opus 5.5 / Sonnet</small></div>
             </div>
           </td>
-          <td>Máxima pedagogía y análisis profundo</td>
+          <td>Redacción docente estructurada</td>
           <td>Pago por uso (~$0.30 por clase)</td>
           <td>Syllabus complejos y clases magistrales</td>
           <td>${pild(estado.ia.claude)}</td>
@@ -1664,8 +2780,8 @@ async function vistaAjustes() {
         <tr>
           <td>
             <div class="comp-serv">
-              <span class="ico-wrap">${ico('candado', 16)}</span>
-              <div><b>Ollama (Local)</b><small style="display:block;color:var(--gris)">Modelos en tu Mac</small></div>
+              <span class="ico-wrap">${marcaIco('ollama')}</span>
+              <div><b>Ollama (Local)</b><small style="display:block;color:var(--gris)">Modelos en la PC local</small></div>
             </div>
           </td>
           <td>100% privado y sin internet</td>
@@ -1680,14 +2796,14 @@ async function vistaAjustes() {
 
   <!-- Servicios Adicionales en Tarjetas Compactas -->
   <div class="ajustes-seccion-tit">
-    ${ico('ajustes', 18)} Servicios Adicionales del Estudio <small>· Voz por defecto, almacenamiento y seguridad</small>
+    ${ico('ajustes', 18)} Servicios adicionales del estudio <small>· Voz por defecto, almacenamiento y seguridad</small>
   </div>
   <div class="ajustes-cards-grid">
     <div class="ajuste-card-mini">
       <div class="ajuste-card-mini-top">
-        <span class="ico-wrap">${ico('volumen', 20)}</span>
+        <span class="ico-wrap">${marcaIco('audio')}</span>
         <div>
-          <h4>Voz Predeterminada</h4>
+          <h4>Voz predeterminada</h4>
           <p>Motor asignado automáticamente a las nuevas clases del estudio.</p>
           <div style="margin-top:8px">
             <span class="pildora ok"><i class="punto on"></i>Activa: <b class="mono" style="margin-left:4px">${esc(a.VOZ || 'auto')}</b></span>
@@ -1695,14 +2811,14 @@ async function vistaAjustes() {
         </div>
       </div>
       <div class="ajuste-card-mini-footer">
-        <span class="muted" style="font-size:12px">Configurable por clase</span>
+        <span class="muted" style="font-size:12.5px">Configurable por clase</span>
         <button type="button" class="boton chico" data-ajuste="voz_defecto">${ico('ajustes', 13)} Ver detalles</button>
       </div>
     </div>
 
     <div class="ajuste-card-mini">
       <div class="ajuste-card-mini-top">
-        <span class="ico-wrap" style="background:#eff6ff;color:#073299">${ico('subir', 20)}</span>
+        <span class="ico-wrap">${marcaIco('google-drive')}</span>
         <div>
           <h4>Google Drive USS</h4>
           <p>Sincronización y respaldo automático en la nube compartida de la universidad.</p>
@@ -1712,7 +2828,7 @@ async function vistaAjustes() {
         </div>
       </div>
       <div class="ajuste-card-mini-footer">
-        <span class="muted" style="font-size:12px">${dr.conectado ? 'Sincronización activa' : 'Requiere vincular'}</span>
+        <span class="muted" style="font-size:12.5px">${dr.conectado ? 'Sincronización activa' : 'Requiere vincular'}</span>
         <button type="button" class="boton chico ${dr.conectado ? '' : 'prim'}" data-ajuste="drive">${ico('subir', 13)} Ver detalles</button>
       </div>
     </div>
@@ -1721,7 +2837,7 @@ async function vistaAjustes() {
       <div class="ajuste-card-mini-top">
         <span class="ico-wrap">${ico('candado', 20)}</span>
         <div>
-          <h4>Seguridad y Clave</h4>
+          <h4>Seguridad y clave</h4>
           <p>Control de acceso a la plataforma web para docentes y diseñadores del equipo.</p>
           <div style="margin-top:8px">
             <span class="pildora ok"><i class="punto on"></i>Protegido</span>
@@ -1729,7 +2845,7 @@ async function vistaAjustes() {
         </div>
       </div>
       <div class="ajuste-card-mini-footer">
-        <span class="muted" style="font-size:12px">Mínimo 6 caracteres</span>
+        <span class="muted" style="font-size:12.5px">Mínimo 6 caracteres</span>
         <button type="button" class="boton chico" data-ajuste="seguridad">${ico('candado', 13)} Ver detalles</button>
       </div>
     </div>
@@ -1767,14 +2883,14 @@ async function vistaAjustes() {
     let onRender = () => { };
 
     if (id === 'elevenlabs') {
-      titulo = `${ico('ondas', 18)} ElevenLabs · Voz Humana Neural`;
+      titulo = `${marcaIco('elevenlabs')} ElevenLabs · Voz humana neural`;
       descripcion = `Voz de máxima naturalidad y realismo. Puedes clonar tu propia voz o usar voces oficiales del catálogo. En el plan gratuito (Free), usa los Voice ID predeterminados: <b>JBFqnCBsd6RMkjVDRZzb</b> (George) o <b>EXAVITQu4vr4xnSDxMaL</b> (Sarah).`;
       cuerpoHtml = `
         ${campo('ELEVENLABS_API_KEY', 'API Key de ElevenLabs', 'elevenlabs.io › Developers › API Keys (permiso: Text-to-Speech).', { secreto: true })}
         ${campo('ELEVENLABS_VOICE_ID', 'Voice ID por defecto', 'Recomendado para cuenta Free: JBFqnCBsd6RMkjVDRZzb (George). En Starter: tu voz clonada.', { mono: true, ph: 'JBFqnCBsd6RMkjVDRZzb' })}
       `;
     } else if (id === 'azure') {
-      titulo = `${ico('volumen', 18)} Microsoft Azure Speech`;
+      titulo = `${marcaIco('azure')} Microsoft Azure Speech`;
       descripcion = `Voces neurales con acento de Perú (<b>es-PE-CamilaNeural</b> y <b>es-PE-AlexNeural</b>). El plan gratuito F0 incluye <b>500.000 caracteres gratis al mes</b> (~240 clases académicas).`;
       cuerpoHtml = `
         ${campo('AZURE_SPEECH_KEY', 'Clave de Azure (Key 1)', 'portal.azure.com › crea recurso «Speech» plan F0 gratis › Keys and Endpoint.', { secreto: true })}
@@ -1782,69 +2898,69 @@ async function vistaAjustes() {
         ${campo('AZURE_VOZ', 'Voz por defecto', 'Perú: es-PE-CamilaNeural (mujer) o es-PE-AlexNeural (hombre).', { mono: true, ph: 'es-PE-CamilaNeural' })}
       `;
     } else if (id === 'piper') {
-      titulo = `${ico('mic', 18)} Piper · Voz Local Gratis (Offline)`;
-      descripcion = `Sintetizador neural que funciona directamente en tu Mac. Sin internet, sin límites de caracteres y sin costo alguno. Ideal para trabajar sin conexión.`;
+      titulo = `${marcaIco('audio')} Piper · Voz local gratis (sin red)`;
+      descripcion = `Sintetizador neural que funciona directamente en la PC del estudio. Sin internet, sin límites de caracteres y sin costo.`;
       cuerpoHtml = `
-        <div style="background:#f1f5f9;padding:10px 14px;border-radius:8px;font-size:12.5px;color:#334155;margin-bottom:8px">
-          💡 Para instalarla en Mac: ejecuta en la terminal <code>./INSTALAR-VOZ-LOCAL.command</code> en la carpeta del estudio.
+        <div style="background:#f3f3f3;padding:10px 14px;border-radius:8px;font-size:13px;color:#232323;margin-bottom:8px">
+          Para instalarla en Mac ejecuta <code>./INSTALAR-VOZ-LOCAL.command</code> (en Windows: <code>INSTALAR-VOZ-LOCAL.bat</code>) en la carpeta del estudio.
         </div>
         ${campo('PIPER_VOZ', 'Modelo de voz de Piper', 'Vacío = es_MX-claude-high. Otras: es_MX-ald-medium, es_AR-daniela-high.', { mono: true, ph: 'es_MX-claude-high' })}
         ${campo('VOZ_LOCAL_URL', 'Servidor alternativo (Docker / OpenAI TTS)', 'Opcional. Ej: http://localhost:8880/v1', { mono: true, ph: 'http://localhost:8880/v1' })}
         ${campo('VOZ_LOCAL_VOZ', 'Voz del servidor alternativo', 'Ej: ef_dora o em_alex.', { mono: true, ph: 'ef_dora' })}
       `;
     } else if (id === 'sistema') {
-      titulo = `${ico('texto', 18)} Voz del Sistema (macOS)`;
-      descripcion = `Utiliza el motor nativo de síntesis de voz de macOS ('say'). Es 100% gratuita, inmediata y funciona sin conexión. Su pronunciación es sintética estándar, recomendada para pruebas de emergencia o respaldo.`;
+      titulo = `${ico('volumen', 18)} Voz del sistema`;
+      descripcion = `Utiliza el motor nativo de síntesis de voz del sistema operativo. Es gratuita, inmediata y funciona sin conexión, pensada para pruebas de respaldo.`;
       cuerpoHtml = `
-        <div style="background:#f8fafc;border:1px solid var(--linea);padding:14px;border-radius:8px;font-size:13px;line-height:1.5">
-          <p style="margin:0 0 8px"><b>Estado:</b> Disponible de fábrica en tu Mac (no requiere clave ni instalación).</p>
-          <p style="margin:0;color:var(--gris)">Si deseas que sea la voz predeterminada para nuevas clases, selecciónala en la tarjeta <b>«Voz Predeterminada»</b>.</p>
+        <div style="background:#f8f8f7;border:1px solid var(--linea);padding:14px;border-radius:8px;font-size:13px;line-height:1.5">
+          <p style="margin:0 0 8px"><b>Estado:</b> Disponible de fábrica en la PC del estudio (no requiere clave ni instalación).</p>
+          <p style="margin:0;color:var(--gris)">Si deseas que sea la voz predeterminada para nuevas clases, selecciónala en la tarjeta <b>«Voz predeterminada»</b>.</p>
         </div>
       `;
     } else if (id === 'gemini') {
-      titulo = `${ico('imagen', 18)} Google Gemini · Visión de Láminas (Opción 1)`;
-      descripcion = `Motor multimodal de alta resolución para la <b>Opción 1 (Láminas con imágenes)</b>. Analiza las diapositivas generadas con Nano Banana, capturas de PowerPoint o Canva, y redacta la narración docente sincronizada.`;
+      titulo = `${marcaIco('gemini')} Google Gemini · Visión de láminas`;
+      descripcion = `Motor multimodal de alta resolución para la <b>Opción 1 (Láminas con imágenes)</b>. Analiza diapositivas de PowerPoint, Canva o Nano Banana y redacta la narración docente sincronizada.`;
       cuerpoHtml = `
         ${campo('IA_VISION_URL', 'Dirección del endpoint API', 'Gemini: https://generativelanguage.googleapis.com/v1beta/openai · Groq: https://api.groq.com/openai/v1', { mono: true, ph: 'https://generativelanguage.googleapis.com/v1beta/openai' })}
         ${campo('IA_VISION_KEY', 'API Key de Gemini (Google AI Studio)', 'aistudio.google.com › Get API Key (gratis hasta 1.500 clases diarias con cuenta Google).', { secreto: true })}
         ${campo('IA_VISION_MODELO', 'Modelo Multimodal', 'Gemini: gemini-2.0-flash o gemini-1.5-flash · Groq: qwen/qwen3.8-27b', { mono: true, ph: estado.ia.modeloVision || 'gemini-2.0-flash' })}
       `;
     } else if (id === 'groq') {
-      titulo = `${ico('chispas', 18)} Groq · IA Ultrarrápida (Texto y Guion)`;
-      descripcion = `Acelerador LPU que redacta guiones docentes y genera diapositivas interactivas en HTML en 2 a 3 segundos a costo cero.`;
+      titulo = `${marcaIco('groq')} Groq · Guion y diapositivas HTML`;
+      descripcion = `Inferencia rápida para redactar guiones docentes y generar diapositivas animadas en HTML sin costo.`;
       cuerpoHtml = `
         ${campo('IA_GRATIS_URL', 'Dirección de la API', 'Groq: https://api.groq.com/openai/v1 · Ollama: http://localhost:11434/v1', { mono: true, ph: 'https://api.groq.com/openai/v1' })}
         ${campo('IA_GRATIS_KEY', 'API Key de Groq', 'console.groq.com › API Keys (gratis).', { secreto: true })}
         ${campo('IA_GRATIS_MODELO', 'Modelo de Lenguaje', 'Recomendado: openai/gpt-oss-120b o qwen/qwen3.8-27b', { mono: true, ph: 'openai/gpt-oss-120b' })}
       `;
     } else if (id === 'claude') {
-      titulo = `${ico('rayo', 18)} Anthropic Claude`;
-      descripcion = `Modelo de lenguaje con máxima calidad y pedagogía universitaria. Ideal para asignaturas complejas, análisis profundo y explicaciones estructuradas.`;
+      titulo = `${marcaIco('claude')} Anthropic Claude`;
+      descripcion = `Modelo de lenguaje con redacción docente estructurada para asignaturas técnicas y guiones extensos.`;
       cuerpoHtml = `
         ${campo('ANTHROPIC_API_KEY', 'API Key de Anthropic', 'platform.claude.com › API Keys.', { secreto: true })}
         ${campo('CLAUDE_MODELO', 'Modelo de Claude', 'Vacío = claude-opus-5-5 (máxima calidad). Otras opciones: claude-3-5-sonnet-20241022.', { mono: true, ph: 'claude-opus-5-5' })}
       `;
     } else if (id === 'ollama') {
-      titulo = `${ico('candado', 18)} Ollama (Modelos Locales en Mac)`;
-      descripcion = `Ejecuta modelos LLM abiertos (Llama 3, Mistral, Qwen) 100% de manera local y privada en tu Mac, sin consumir datos en la nube.`;
+      titulo = `${marcaIco('ollama')} Ollama · Modelos locales`;
+      descripcion = `Ejecuta modelos LLM abiertos (Llama 3, Mistral, Qwen) de forma local y privada sin enviar datos a la nube.`;
       cuerpoHtml = `
-        <div style="background:#f1f5f9;padding:10px 14px;border-radius:8px;font-size:12.5px;color:#334155;margin-bottom:8px">
-          💡 Requiere tener instalada la aplicación <b>Ollama</b> (<a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a>) en tu Mac.
+        <div style="background:#f3f3f3;padding:10px 14px;border-radius:8px;font-size:13px;color:#232323;margin-bottom:8px">
+          Requiere tener instalada la aplicación <b>Ollama</b> (<a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a>) en la PC del estudio.
         </div>
         ${campo('IA_GRATIS_URL', 'Dirección del servidor local de Ollama', 'Por defecto: http://localhost:11434/v1', { mono: true, ph: 'http://localhost:11434/v1' })}
         ${campo('IA_GRATIS_MODELO', 'Nombre del modelo en Ollama', 'Ej: llama3.2, qwen2.5, mistral', { mono: true, ph: 'llama3.2' })}
       `;
     } else if (id === 'voz_defecto') {
-      titulo = `${ico('volumen', 18)} Voz Predeterminada de las Clases`;
+      titulo = `${marcaIco('audio')} Voz predeterminada de las clases`;
       descripcion = `Elige el motor de voz con el que se generarán por defecto los videos de las nuevas clases creadas en el estudio.`;
       cuerpoHtml = `
         <label for="modal-VOZ">Voz por defecto para nuevas clases</label>
-        <select id="modal-VOZ" name="VOZ" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--linea);font-size:14px;background:var(--panel);color:var(--tinta)">
+        <select id="modal-VOZ" name="VOZ">
           <option value="auto">Automática (Grabación › ElevenLabs › Azure › Local › Sistema)</option>
           <option value="elevenlabs">ElevenLabs (Voz humana clonada o George / Sarah)</option>
           <option value="azure">Azure Speech (Voces peruanas Camila / Alex)</option>
-          <option value="local">Voz local gratis (Piper offline en tu Mac)</option>
-          <option value="sistema">Voz del sistema (macOS)</option>
+          <option value="local">Voz local gratis (Piper sin conexión)</option>
+          <option value="sistema">Voz del sistema</option>
         </select>
       `;
       onRender = () => {
@@ -1852,7 +2968,7 @@ async function vistaAjustes() {
         if (sel) sel.value = a.VOZ || 'auto';
       };
     } else if (id === 'drive') {
-      titulo = `${ico('subir', 18)} Google Drive USS · Almacenamiento`;
+      titulo = `${marcaIco('google-drive')} Google Drive USS · Almacenamiento`;
       descripcion = `Sube y organiza automáticamente los videos finales (.mp4) y las láminas interactivas (.html) directamente en la carpeta institucional compartida de Google Drive.`;
       cuerpoHtml = `
         ${campo('DRIVE_CARPETA_ID', 'Enlace de la carpeta compartida en Drive', 'Pega el enlace de la carpeta compartida de Google Drive (debes ser Editor).', { mono: true, ph: 'https://drive.google.com/drive/folders/…' })}

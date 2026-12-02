@@ -333,7 +333,7 @@ async function prepararVoz(clase) {
   ff('-i', crudo, '-af', filtro, '-ar', '48000', '-ac', '1', '-t', String(total), final);
   ff('-i', final, '-c:a', 'libmp3lame', '-b:a', '192k', path.join(SAL, 'voz-completa.mp3'));
 
-  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, bloques };
+  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, bloques, textos: textosDe(clase) };
   fs.writeFileSync(path.join(SAL, 'tiempos.json'), JSON.stringify(tiempos, null, 2));
   fs.writeFileSync(path.join(SAL, 'boca.json'), JSON.stringify(envolvente(final)));
   return { tiempos, proveedor };
@@ -447,6 +447,9 @@ function cortarGrabacion(clase, archivo, dirVoz) {
   return archivos;
 }
 
+// textos con los que se hizo la voz: el editor de la web los compara para saber si la voz sigue al dia
+function textosDe(clase) { return Object.fromEntries(clase.bloques.map(b => [b.id, b.texto])); }
+
 function vozDeCamara(clase, archivo, dirVoz) {
   console.log(`   tu video de camara: ${path.basename(archivo)} (tu imagen + tu voz; los bloques salen de las pausas)`);
   const base = path.join(dirVoz, 'completa.wav');
@@ -459,7 +462,7 @@ function vozDeCamara(clase, archivo, dirVoz) {
   ff('-i', base, '-af', `${LIMPIAR_GRABACION},loudnorm=I=-16:TP=-1.5:LRA=11`, '-ar', '48000', '-ac', '1', '-t', String(total), final);
   ff('-i', final, '-c:a', 'libmp3lame', '-b:a', '192k', path.join(SAL, 'voz-completa.mp3'));
   const proveedor = 'tu video de camara';
-  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, camara: path.basename(archivo), bloques };
+  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, camara: path.basename(archivo), bloques, textos: textosDe(clase) };
   fs.writeFileSync(path.join(SAL, 'tiempos.json'), JSON.stringify(tiempos, null, 2));
   fs.writeFileSync(path.join(SAL, 'boca.json'), JSON.stringify(envolvente(final)));
   return { tiempos, proveedor };
