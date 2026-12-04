@@ -1,7 +1,7 @@
 // Arma el marco de la clase, carga diapositivas.js de la clase y expone window.__ir(t)
 // para que el motor dibuje cada cuadro (modo=render) o para reproducir con sonido (modo=vista).
 import { crearUtil } from './util.js';
-import { crearRobot } from './robot.js';
+import { crearRobot, resolverAvatar } from './robot.js';
 
 // Clase embebida en un solo archivo HTML (motor/exportar-html.mjs): datos, voz y laminas vienen dentro de la pagina.
 const EMB = window.__CLASE || null;
@@ -36,8 +36,10 @@ try {
   ]);
 
   await armarMarco(clase, tiempos);
-  const robot = crearRobot($('#robot'));
+  const av = resolverAvatar(clase, { base, marca: '/marca', embebido: EMB && EMB.archivos.avatarFoto });
+  const robot = crearRobot($('#robot'), { tipo: av.tipo, foto: archivoAvatar ? '' : av.url });
   if (archivoAvatar) document.body.classList.add('con-avatar');
+  else if (robot.listo) await robot.listo;
 
   // ----- linea de tiempo de las diapositivas
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });

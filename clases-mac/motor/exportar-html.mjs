@@ -61,6 +61,13 @@ export function exportarHtml(slug) {
   const archivos = { voz: datoUrl(path.join(sal, 'voz-completa.mp3')) };
   const logo = path.join(RAIZ, 'marca', 'logo.png');
   if (fs.existsSync(logo)) archivos.logo = datoUrl(logo);
+  const tipoAv = clase.avatar_tipo || 'docente-anim-hombre';
+  if (tipoAv === 'foto' || tipoAv === 'docente-hombre' || tipoAv === 'docente-mujer') {
+    const rutaAv = tipoAv === 'foto' && clase.avatar_foto
+      ? path.join(dir, ...String(clase.avatar_foto).split('/'))
+      : path.join(RAIZ, 'marca', 'avatares', `${tipoAv === 'docente-mujer' ? 'docente-mujer' : 'docente-hombre'}.jpg`);
+    if (fs.existsSync(rutaAv)) archivos.avatarFoto = datoUrl(rutaAv);
+  }
   for (const d of clase.diapositivas || []) {
     if (d.tipo === 'imagen' && d.imagen && !archivos[d.imagen]) archivos[d.imagen] = datoUrl(path.join(dir, ...d.imagen.split('/')));
   }

@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="es" data-type="software" data-radius="soft" data-ground="sky" data-buttons="solid" data-motion="" class="m-enter mo-js m-enter-done mo-safe" data-mode="light" style="--g-kl: 0.986; --g-k: 0.986; --g-kp: 0.128; --g-kd: 1.000;" data-tone="light" data-placeholders="3" data-moments-ready="1" data-ready="1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estudio de clases USS: clases en video con IA para docentes</title>
+<meta name="description" content="Guion, láminas, voz y avatar en MP4 1920×1080 y HTML sin internet desde el navegador de la red USS.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Estudio de clases USS: clases en video con IA para docentes">
+<meta property="og:description" content="Produce sesiones de 2 a 3 minutos con láminas propias o HTML animadas, voz local Piper y respaldo en Google Drive.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!-- <link rel="canonical" href="https://estudio.uss.edu.pe/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&amp;family=JetBrains+Mono:wght@400..500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/pipeline-board/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="estilos.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
+  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
+  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
+  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-text: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<link rel="stylesheet" href="http://127.0.0.1:5200/assets/moments/iris-opens/moment.css"></head>
+<body>
+<!-- type: software
+     deal: palette white-mint-tiles, type manrope (2nd pairing: epilogue failed hero-lines at 33 chars on triptych), hero triptych, nav nav-cards, close close-type, footer footer-columns, rhythm surface-pairs, buttons solid, mark client-logo (USS Centro de Informática), ground sky, grounds hero=bg-field closing=bg-halo
+     moments: iris-opens on #estandar (from surface) -->
+
+<header class="nav" id="portada-nav" data-m-nav="1">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Ir al contenido</a>
+    <a class="nav__logo" href="#top"><img src="img/logo-uss.png" alt="Estudio de clases USS" width="118" height="30"></a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item">
+        <a class="nav__link" href="#flujos">Flujos <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><button class="nav__expand" type="button" aria-label="Show Flujos links" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <a class="menu-card span-4" href="#estudio">
+              <div class="panel"><img class="frame__img" src="img/clase-gmail.jpg" srcset="img/clase-gmail-sm.jpg 560w, img/clase-gmail.jpg 960w" sizes="380px" alt="Portada de clase animada de Gmail en 1920 por 1080"></div>
+              <span class="t-card">Estudio de video HTML</span>
+              <span class="t-small muted">Diapositivas generadas por IA y editables en la web</span>
+            </a>
+            <a class="menu-card span-4" href="#flujos">
+              <div class="panel"><img class="frame__img" src="img/editor-web.jpg" srcset="img/editor-web-sm.jpg 480w, img/editor-web.jpg 800w" sizes="380px" alt="Editor de láminas y prompts del Estudio de clases USS"></div>
+              <span class="t-card">Flujos con PDF o PNG</span>
+              <span class="t-small muted">La IA lee tus diapositivas y sincroniza la narración</span>
+            </a>
+            <a class="menu-card span-4" href="#estandar">
+              <div class="panel"><img class="frame__img" src="img/avatar-clips.jpg" srcset="img/avatar-clips-sm.jpg 480w, img/avatar-clips.jpg 800w" sizes="380px" alt="Clips de avatar por lámina en Hyperframes"></div>
+              <span class="t-card">Estándar Hyperframes</span>
+              <span class="t-small muted">Láminas animadas y avatar con medidas únicas USS</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#estudio">Estudio</a></div>
+      <div class="nav__item"><a class="nav__link" href="#estandar">Estándar</a></div>
+      <div class="nav__item"><a class="nav__link" href="#acceso">Acceso</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#acceso">Entrar al estudio</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- PANTALLA 1: HERO TRIPTYCH -->
+  <section class="hero hero--triptych bg-field is-still is-entered" data-enter="" aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="span-3">
+        <h1 id="hero-h">Clases en video para la USS</h1>
+        <p class="hero__lead">Guion, láminas, voz y avatar en MP4 1920×1080 y HTML sin internet, en 2 a 3 minutos.</p>
+      </div>
+      <div class="ly-collage span-6 start-4" role="img" aria-label="Composición de salidas del Estudio de clases USS: lámina de Gmail en 1080p, bloques de guion, selector de voz local y respaldo automático en Google Drive" data-ui-pause-host="">
+        <div class="ly-collage__set is-on" aria-hidden="false">
+          <div class="ly-piece" style="left: 48%; top: 48%; width: 48%; height: 48%">
+            <img src="img/estudio-aula.jpg" srcset="img/estudio-aula-sm.jpg 560w, img/estudio-aula.jpg 960w" sizes="(max-width: 639px) 170px, 310px" alt="" style="object-position: 62% 50%">
+          </div>
+          <div class="ly-piece pc-guion" style="left: 4%; top: 5%; width: 47%">
+            <span class="pc-kicker">Sesión 01 · Gmail</span>
+            <div class="pc-row is-on"><b>01 Portada</b><span>0:18</span></div>
+            <div class="pc-row"><b>02 Bandeja</b><span>0:34</span></div>
+            <div class="pc-row"><b>03 Etiquetas</b><span>0:42</span></div>
+            <div class="pc-row"><b>04 Reto</b><span>0:26</span></div>
+          </div>
+          <div class="ly-piece pc-salida" style="left: 53%; top: 8%; width: 43%">
+            <span class="pc-kicker">Exportación</span>
+            <div class="pc-field"><span>Video MP4</span><b>1080p</b></div>
+            <div class="pc-toggle"><span>HTML sin red</span><i></i></div>
+          </div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true" inert="">
+          <div class="ly-piece" style="left: 4%; top: 8%; width: 68%; height: 39%">
+            <img src="img/clase-gmail.jpg" srcset="img/clase-gmail-sm.jpg 560w, img/clase-gmail.jpg 960w" sizes="(max-width: 639px) 342px, 430px" alt="" loading="eager" style="object-position: 50% 50%">
+          </div>
+          <div class="ly-piece" style="left: 34%; top: 52%; width: 62%; height: 44%">
+            <img src="img/lamina-gmail.jpg" srcset="img/lamina-gmail-sm.jpg 560w, img/lamina-gmail.jpg 960w" sizes="(max-width: 639px) 342px, 400px" alt="" loading="eager" style="object-position: 0% 20%">
+          </div>
+          <div class="ly-piece pc-salida" style="left: 4%; top: 56%; width: 44%">
+            <div class="pc-field"><span>Piper local</span><b>US$ 0</b></div>
+            <div class="pc-row"><b>Azure Perú</b><span>240/mes</span></div>
+          </div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true" inert="">
+          <div class="ly-piece" style="left: 4%; top: 6%; width: 56%; height: 54%">
+            <img src="img/editor-web.jpg" srcset="img/editor-web-sm.jpg 480w, img/editor-web.jpg 800w" sizes="(max-width: 639px) 342px, 360px" alt="" loading="eager" style="object-position: 50% 10%">
+          </div>
+          <div class="ly-piece" style="left: 44%; top: 46%; width: 52%; height: 50%">
+            <img src="img/avatar-clips.jpg" srcset="img/avatar-clips-sm.jpg 480w, img/avatar-clips.jpg 800w" sizes="(max-width: 639px) 342px, 340px" alt="" loading="eager" style="object-position: 50% 25%">
+          </div>
+          <div class="ly-piece pc-salida" style="left: 6%; top: 64%; width: 44%">
+            <span class="pc-kicker">Google Drive USS</span>
+            <div class="pc-row"><b>Carpeta</b><span>Mes / Curso</span></div>
+            <div class="pc-row"><b>Archivos</b><span>MP4 + HTML</span></div>
+          </div>
+        </div>
+      <button type="button" class="ui-pause loop-pause" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.25" width="2.75" height="9.5" rx="0.9"></rect><rect x="9" y="3.25" width="2.75" height="9.5" rx="0.9"></rect></svg></button></div>
+      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#acceso">Entrar al estudio<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a></div>
+    </div></div>
+  </section>
+
+  <!-- PANTALLA 2: APP-FRAME -->
+  <section class="section" id="estudio" aria-labelledby="estudio-h">
+    <div class="wrap">
+      <div class="grid studio-head">
+        <div class="span-5">
+          <h2 id="estudio-h">Estudio de video en el navegador</h2>
+        </div>
+        <div class="span-6 start-7 stack-4">
+          <p>Cada docente revisa el guion por bloques, comprueba la voz y lanza el video final desde la red local, sin abrir la terminal.</p>
+          <a class="link" href="#flujos">Ver flujos de video</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Ventana del Estudio de clases USS con la lista de clases del equipo a la izquierda y la cola de renderizado a MP4, HTML y Google Drive a la derecha" data-ui-pause-host="">
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win is-ui-held" data-ui="window" data-open="En edición" data-work="Renderizando" data-done="Video listo" data-ui-still="">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Estudio USS <i>/</i> <b>Clases</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3 3"></path></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on">Clases<em>9</em></span>
+                <span class="ui-win__nav">Nueva</span>
+                <span class="ui-win__nav">Ajustes</span>
+                <span class="ui-win__label">Cursos</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Workspace</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>DiseñoWeb</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Curso</span><span>Sesión</span><span>Estado</span><span>Duración</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="1">GW</span><span class="ui-win__who">Google Workspace</span><span class="ui-win__sub">Gestión profesional con Gmail</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:53</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="3">DW</span><span class="ui-win__who">Diseño Web</span><span class="ui-win__sub">Estructura semántica HTML</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:26</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="4">DW</span><span class="ui-win__who">Diseño Web</span><span class="ui-win__sub">Flexbox: alinear elementos</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:40</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="2">IA</span><span class="ui-win__who">Productividad IA</span><span class="ui-win__sub">Láminas con Nano Banana</span><span class="ui-win__st is-you" data-st="">En cola</span><span class="ui-win__age">2:18</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="5">GW</span><span class="ui-win__who">Google Workspace</span><span class="ui-win__sub">Carpetas y permisos en Drive</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:35</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="3">IA</span><span class="ui-win__who">Productividad IA</span><span class="ui-win__sub">Prompts estructurados USS</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:45</span></li>
+                  <li class="ui-win__row is-sel" data-row=""><span class="ui-avatar" data-tone="1">OF</span><span class="ui-win__who">Ofimática</span><span class="ui-win__sub">Tablas dinámicas en Sheets</span><span class="ui-win__st is-work" data-st="">Renderizando</span><span class="ui-win__age">2:50</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="4">CS</span><span class="ui-win__who">Ciberseguridad</span><span class="ui-win__sub">Verificación en dos pasos</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:12</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar" data-tone="2">DW</span><span class="ui-win__who">Diseño Web</span><span class="ui-win__sub">Cómo funciona la web y el DNS</span><span class="ui-win__st is-done" data-st="">Video listo</span><span class="ui-win__age">2:30</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop="">
+          <div class="ui ui-panel ui-pipe" data-ui="pipeline-board">
+            <div class="ui-pipe__head">
+              <svg class="ui-icon ui-pipe__branch" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.5"></circle><circle cx="4.5" cy="12.5" r="1.5"></circle><circle cx="11.5" cy="5" r="1.5"></circle><path d="M4.5 5v6M11.5 6.5c0 2.6-2.2 3.6-5.6 4.6"></path></svg>
+              <span class="ui-pipe__repo">estudio-uss</span><i class="ui-pipe__slash">/</i><code class="ui-pipe__ref">gmail-s1</code>
+              <span class="ui-pipe__run">#15 bloques</span>
+              <span class="ui-spacer"></span>
+              <span class="ui-pipe__total"><svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.5"></circle><path d="M8 5.5v3l2 1.25M6.5 1.75h3"></path></svg><span data-pipe-total="">4m 18s</span></span>
+              <span class="ui-chip ui-chip--ink ui-chip--live ui-pipe__chip" data-pipe-chip="" data-done="Publicado">En curso</span>
+            </div>
+            <div class="ui-pipe__commit">
+              <span class="ui-avatar" data-tone="4">US</span>
+              <span class="ui-pipe__msg">Gmail · 1920×1080</span>
+              <code class="ui-pipe__sha">2:53</code>
+              <button class="ui-btn ui-btn--ghost ui-btn--sm ui-pipe__btn" type="button" tabindex="-1" data-pipe-btn="" data-done="Volver a crear">Pausar</button>
+            </div>
+            <ol class="ui-pipe__steps">
+              <li class="ui-pipe__step is-done" data-step="checkout" style="--k: 1;"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"></path></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/icons/claude.svg" alt=""></span><span class="ui-pipe__nm">Guion</span></span><code class="ui-pipe__cmd">15 bloques</code><span class="ui-pipe__time" data-time="">18s</span><span class="ui-pipe__bar"><i></i></span></li>
+              <li class="ui-pipe__step is-done" data-step="install" style="--k: 1;"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"></path></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/icons/audio.svg" alt=""></span><span class="ui-pipe__nm">Voz</span></span><code class="ui-pipe__cmd">Piper local</code><span class="ui-pipe__time" data-time="">26s</span><span class="ui-pipe__bar"><i></i></span></li>
+              <li class="ui-pipe__step is-run" data-step="test" style="--k: 0.650;"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"></path></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/icons/playwright.svg" alt=""></span><span class="ui-pipe__nm">Video</span></span><code class="ui-pipe__cmd">1920x1080</code><span class="ui-pipe__time" data-time="2m 44s">1m 52s</span><span class="ui-pipe__bar"><i></i></span></li>
+              <li class="ui-pipe__step" data-step="build" style="--k: 0;"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"></path></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/icons/html.svg" alt=""></span><span class="ui-pipe__nm">HTML</span></span><code class="ui-pipe__cmd">Sin internet</code><span class="ui-pipe__time" data-time="12s">En cola</span><span class="ui-pipe__bar"><i></i></span></li>
+              <li class="ui-pipe__step" data-step="deploy" style="--k: 0;"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"></path></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/icons/google-drive.svg" alt=""></span><span class="ui-pipe__nm">Drive</span></span><code class="ui-pipe__cmd">Carpeta USS</code><span class="ui-pipe__time" data-time="24s">En cola</span><span class="ui-pipe__bar"><i></i></span></li>
+            </ol>
+            <div class="ui-pipe__log" aria-hidden="true">
+              <span class="ui-pipe__line" data-step="checkout"><b>$</b>node motor/crear-video.mjs google-workspace-s1-gmail --voz=local</span>
+              <span class="ui-pipe__line" data-step="checkout" data-placeholder="">[OK] Guion validado: 15 bloques, agenda 5 puntos</span>
+              <span class="ui-pipe__line" data-step="install" data-placeholder="">[OK] Voz: Piper local (US$ 0) · total 173.4 s</span>
+              <span class="ui-pipe__line is-on" data-step="test"><svg class="ui-icon" viewBox="0 0 16 16" style="margin-right:6px;vertical-align:-2px"><path d="m4 5 3 3-3 3M8.5 11H12"></path></svg>playwright 1920x1080 · GSAP timeline</span>
+              <span class="ui-pipe__line is-on" data-step="test">bloque 08/15 · Etiquetas y filtros en Gmail</span>
+              <span class="ui-pipe__line is-on" data-step="test">cuadro 3380/5202 · sincronía labial activa</span>
+              <span class="ui-pipe__line is-on" data-step="test">ffmpeg libx264 yuv420p 1920x1080 crf 18</span>
+              <span class="ui-pipe__line is-on" data-step="test">audio AAC 192 kbps · normalizado -16 LUFS</span>
+              <span class="ui-pipe__line is-on" data-step="test">salida: salidas/google-workspace-s1-gmail.mp4</span>
+              <span class="ui-pipe__line" data-step="build" data-placeholder="">[OK] salidas/google-workspace-s1-gmail.html listo sin red</span>
+              <span class="ui-pipe__line" data-step="deploy">drive: Videos de clases IA / 2026-11 / Workspace / Módulo 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 3: FLUJOS Y MOTORES (GROUND-SURFACE) -->
+  <section class="section ground-surface" id="flujos" aria-labelledby="flujos-h">
+    <div class="wrap">
+      <div class="section-head section-head--row">
+        <div><h2 id="flujos-h">Flujos de video e IA. <span class="muted">De la lámina al archivo en Drive.</span></h2></div>
+        <a class="link" href="#estandar">Ver medidas</a>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-6 m-nolift">
+          <h3>Del tema al MP4 y HTML único</h3>
+          <p>Sube un PDF de PowerPoint o escribe el tema; el motor genera voz, video 1080p, archivo HTML sin internet y copia en Drive.</p>
+          <div class="panel">
+            <div class="dg is-still" data-diagram="" data-dg-still="" data-icon-base="assets/icons" data-layout="bowtie" role="img" aria-label="Láminas en PDF, presentaciones PPTX y guion entran al motor USS y salen como video MP4 1080p, archivo HTML sin red y respaldo en Google Drive." data-tier="l" data-orient="h" data-ground="light" data-dg-ground="none" style="--dg-cx: 281.5px; --dg-cy: 170px;"><svg class="dg-svg" width="562" height="340" viewBox="0 0 562 340" aria-hidden="true" focusable="false"><defs><radialGradient id="dgh50"><stop offset="0" class="dg-halo__in"></stop><stop offset="1" class="dg-halo__out"></stop></radialGradient><linearGradient id="dgc51" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc52" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc53" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc54" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc55" gradientUnits="userSpaceOnUse" x1="315" y1="170" x2="348.3" y2="170"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc56" gradientUnits="userSpaceOnUse" x1="329.8" y1="171.5" x2="373.6" y2="200.2"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient></defs><circle class="dg-halo" cx="281.5" cy="170" r="102" fill="url(#dgh50)"></circle><g class="dg-edges"><g class="dg-e"><path class="dg-line" d="M133 112C190.5 112 190.5 170 248 170"></path><path class="dg-lit" d="M133 112C190.5 112 190.5 170 248 170" style="opacity: 0;"></path><path class="dg-glow" d="M133 112C190.5 112 190.5 170 248 170" stroke="url(#dgc51)" stroke-dasharray="29.3 279.7" stroke-dashoffset="279.7"></path><path class="dg-comet" d="M133 112C190.5 112 190.5 170 248 170" stroke="url(#dgc51)" stroke-dasharray="53.3 279.7" stroke-dashoffset="279.7"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M133 170L248 170"></path><path class="dg-lit" d="M133 170L248 170" stroke-dasharray="none" style="opacity: 0.794;"></path><path class="dg-glow" d="M133 170L248 170" stroke="url(#dgc52)" stroke-dasharray="25.3 247" stroke-dashoffset="247"></path><path class="dg-comet" d="M133 170L248 170" stroke="url(#dgc52)" stroke-dasharray="46 247" stroke-dashoffset="247"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M133 228C190.5 228 190.5 170 248 170"></path><path class="dg-lit" d="M133 228C190.5 228 190.5 170 248 170" style="opacity: 0;"></path><path class="dg-glow" d="M133 228C190.5 228 190.5 170 248 170" stroke="url(#dgc53)" stroke-dasharray="29.3 279.7" stroke-dashoffset="279.7"></path><path class="dg-comet" d="M133 228C190.5 228 190.5 170 248 170" stroke="url(#dgc53)" stroke-dasharray="53.3 279.7" stroke-dashoffset="279.7"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M315 170C372.5 170 372.5 112 430 112"></path><path class="dg-lit" d="M315 170C372.5 170 372.5 112 430 112" stroke-dasharray="none" style="opacity: 0.301;"></path><path class="dg-glow" d="M315 170C372.5 170 372.5 112 430 112" stroke="url(#dgc54)" stroke-dasharray="29.3 279.7" stroke-dashoffset="279.7"></path><path class="dg-comet" d="M315 170C372.5 170 372.5 112 430 112" stroke="url(#dgc54)" stroke-dasharray="53.3 279.7" stroke-dashoffset="279.7"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g><g class="dg-e is-run"><path class="dg-line" d="M315 170L430 170"></path><path class="dg-lit" d="M315 170L430 170" stroke-dasharray="33.3 117" style="opacity: 1;"></path><path class="dg-glow" d="M315 170L430 170" stroke="url(#dgc55)" stroke-dasharray="25.3 247" stroke-dashoffset="-8"></path><path class="dg-comet" d="M315 170L430 170" stroke="url(#dgc55)" stroke-dasharray="46 247" stroke-dashoffset="12.7"></path><circle class="dg-spark-halo" r="6" cx="348.3" cy="170" style="opacity: 1;"></circle><circle class="dg-spark" r="2.4" cx="348.3" cy="170" style="opacity: 1;"></circle></g><g class="dg-e is-run"><path class="dg-line" d="M315 170C372.5 170 372.5 228 430 228"></path><path class="dg-lit" d="M315 170C372.5 170 372.5 228 430 228" stroke-dasharray="68.2 135.2" style="opacity: 1;"></path><path class="dg-glow" d="M315 170C372.5 170 372.5 228 430 228" stroke="url(#dgc56)" stroke-dasharray="29.3 279.7" stroke-dashoffset="-38.9"></path><path class="dg-comet" d="M315 170C372.5 170 372.5 228 430 228" stroke="url(#dgc56)" stroke-dasharray="53.3 279.7" stroke-dashoffset="-14.9"></path><circle class="dg-spark-halo" r="6" cx="373.6" cy="200.2" style="opacity: 1;"></circle><circle class="dg-spark" r="2.4" cx="373.6" cy="200.2" style="opacity: 1;"></circle></g></g><g class="dg-ports"><circle class="dg-port" cx="133" cy="112" r="2"></circle><circle class="dg-port" cx="248" cy="170" r="2"></circle><circle class="dg-port" cx="133" cy="170" r="2"></circle><circle class="dg-port" cx="248" cy="170" r="2"></circle><circle class="dg-port" cx="133" cy="228" r="2"></circle><circle class="dg-port" cx="248" cy="170" r="2"></circle><circle class="dg-port" cx="315" cy="170" r="2"></circle><circle class="dg-port" cx="430" cy="112" r="2"></circle><circle class="dg-port" cx="315" cy="170" r="2"></circle><circle class="dg-port" cx="430" cy="170" r="2"></circle><circle class="dg-port" cx="315" cy="170" r="2"></circle><circle class="dg-port" cx="430" cy="228" r="2"></circle></g></svg><div class="dg-nodes" aria-hidden="true"><div class="dg-node dg-node--pill" data-id="pdf" style="left: 53px; top: 93px;"><span class="dg-ic" data-icon="pdf"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#909090" d="m24.1 2.072l5.564 5.8v22.056H8.879V30h20.856V7.945z"></path><path fill="#f4f4f4" d="M24.031 2H8.808v27.928h20.856V7.873z"></path><path fill="#7a7b7c" d="M8.655 3.5h-6.39v6.827h20.1V3.5z"></path><path fill="#dd2025" d="M22.472 10.211H2.395V3.379h20.077z"></path><path fill="#464648" d="M9.052 4.534H7.745v4.8h1.028V7.715L9 7.728a2 2 0 0 0 .647-.117a1.4 1.4 0 0 0 .493-.291a1.2 1.2 0 0 0 .335-.454a2.1 2.1 0 0 0 .105-.908a2.2 2.2 0 0 0-.114-.644a1.17 1.17 0 0 0-.687-.65a2 2 0 0 0-.409-.104a2 2 0 0 0-.319-.026m-.189 2.294h-.089v-1.48h.193a.57.57 0 0 1 .459.181a.92.92 0 0 1 .183.558c0 .246 0 .469-.222.626a.94.94 0 0 1-.524.114m3.671-2.306c-.111 0-.219.008-.295.011L12 4.538h-.78v4.8h.918a2.7 2.7 0 0 0 1.028-.175a1.7 1.7 0 0 0 .68-.491a1.9 1.9 0 0 0 .373-.749a3.7 3.7 0 0 0 .114-.949a4.4 4.4 0 0 0-.087-1.127a1.8 1.8 0 0 0-.4-.733a1.6 1.6 0 0 0-.535-.4a2.4 2.4 0 0 0-.549-.178a1.3 1.3 0 0 0-.228-.017m-.182 3.937h-.1V5.392h.013a1.06 1.06 0 0 1 .6.107a1.2 1.2 0 0 1 .324.4a1.3 1.3 0 0 1 .142.526c.009.22 0 .4 0 .549a3 3 0 0 1-.033.513a1.8 1.8 0 0 1-.169.5a1.1 1.1 0 0 1-.363.36a.67.67 0 0 1-.416.106m5.08-3.915H15v4.8h1.028V7.434h1.3v-.892h-1.3V5.43h1.4v-.892"></path><path fill="#dd2025" d="M21.781 20.255s3.188-.578 3.188.511s-1.975.646-3.188-.511m-2.357.083a7.5 7.5 0 0 0-1.473.489l.4-.9c.4-.9.815-2.127.815-2.127a14 14 0 0 0 1.658 2.252a13 13 0 0 0-1.4.288Zm-1.262-6.5c0-.949.307-1.208.546-1.208s.508.115.517.939a10.8 10.8 0 0 1-.517 2.434a4.4 4.4 0 0 1-.547-2.162Zm-4.649 10.516c-.978-.585 2.051-2.386 2.6-2.444c-.003.001-1.576 3.056-2.6 2.444M25.9 20.895c-.01-.1-.1-1.207-2.07-1.16a14 14 0 0 0-2.453.173a12.5 12.5 0 0 1-2.012-2.655a11.8 11.8 0 0 0 .623-3.1c-.029-1.2-.316-1.888-1.236-1.878s-1.054.815-.933 2.013a9.3 9.3 0 0 0 .665 2.338s-.425 1.323-.987 2.639s-.946 2.006-.946 2.006a9.6 9.6 0 0 0-2.725 1.4c-.824.767-1.159 1.356-.725 1.945c.374.508 1.683.623 2.853-.91a23 23 0 0 0 1.7-2.492s1.784-.489 2.339-.623s1.226-.24 1.226-.24s1.629 1.639 3.2 1.581s1.495-.939 1.485-1.035"></path><path fill="#909090" d="M23.954 2.077V7.95h5.633z"></path><path fill="#f4f4f4" d="M24.031 2v5.873h5.633z"></path><path fill="#fff" d="M8.975 4.457H7.668v4.8H8.7V7.639l.228.013a2 2 0 0 0 .647-.117a1.4 1.4 0 0 0 .493-.291a1.2 1.2 0 0 0 .332-.454a2.1 2.1 0 0 0 .105-.908a2.2 2.2 0 0 0-.114-.644a1.17 1.17 0 0 0-.687-.65a2 2 0 0 0-.411-.105a2 2 0 0 0-.319-.026m-.189 2.294h-.089v-1.48h.194a.57.57 0 0 1 .459.181a.92.92 0 0 1 .183.558c0 .246 0 .469-.222.626a.94.94 0 0 1-.524.114m3.67-2.306c-.111 0-.219.008-.295.011l-.235.006h-.78v4.8h.918a2.7 2.7 0 0 0 1.028-.175a1.7 1.7 0 0 0 .68-.491a1.9 1.9 0 0 0 .373-.749a3.7 3.7 0 0 0 .114-.949a4.4 4.4 0 0 0-.087-1.127a1.8 1.8 0 0 0-.4-.733a1.6 1.6 0 0 0-.535-.4a2.4 2.4 0 0 0-.549-.178a1.3 1.3 0 0 0-.228-.017m-.182 3.937h-.1V5.315h.013a1.06 1.06 0 0 1 .6.107a1.2 1.2 0 0 1 .324.4a1.3 1.3 0 0 1 .142.526c.009.22 0 .4 0 .549a3 3 0 0 1-.033.513a1.8 1.8 0 0 1-.169.5a1.1 1.1 0 0 1-.363.36a.67.67 0 0 1-.416.106m5.077-3.915h-2.43v4.8h1.028V7.357h1.3v-.892h-1.3V5.353h1.4v-.892"></path></svg></span><span class="dg-label">PDF</span></div><div class="dg-node dg-node--pill" data-id="pptx" style="left: 44px; top: 151px;"><span class="dg-ic" data-icon="pptx"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="SVGPDcrYcRQ-dgi72" x1="4.494" x2="13.832" y1="-1748.086" y2="-1731.914" gradientTransform="translate(0 1756)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ca4c28"></stop><stop offset=".5" stop-color="#c5401e"></stop><stop offset="1" stop-color="#b62f14"></stop></linearGradient></defs><path fill="#ed6c47" d="M18.93 17.3L16.977 3h-.146A12.9 12.9 0 0 0 3.953 15.854V16Z"></path><path fill="#ff8f6b" d="M17.123 3h-.146v13l6.511 2.6L30 16v-.146A12.9 12.9 0 0 0 17.123 3"></path><path fill="#d35230" d="M30 16v.143A12.905 12.905 0 0 1 17.12 29h-.287a12.907 12.907 0 0 1-12.88-12.857V16Z"></path><path d="M17.628 9.389V23.26a1.2 1.2 0 0 1-.742 1.1a1.2 1.2 0 0 1-.45.091H7.027a10 10 0 0 1-.521-.65a12.74 12.74 0 0 1-2.553-7.657v-.286A12.7 12.7 0 0 1 6.05 8.85a9 9 0 0 1 .456-.65h9.93a1.2 1.2 0 0 1 1.192 1.189" opacity=".1"></path><path d="M16.977 10.04v13.871a1.2 1.2 0 0 1-.091.448a1.2 1.2 0 0 1-1.1.741H7.62q-.309-.314-.593-.65a10 10 0 0 1-.521-.65a12.74 12.74 0 0 1-2.553-7.657v-.286A12.7 12.7 0 0 1 6.05 8.85h9.735a1.2 1.2 0 0 1 1.192 1.19" opacity=".2"></path><path d="M16.977 10.04v12.571a1.2 1.2 0 0 1-1.192 1.189H6.506a12.74 12.74 0 0 1-2.553-7.657v-.286A12.7 12.7 0 0 1 6.05 8.85h9.735a1.2 1.2 0 0 1 1.192 1.19" opacity=".2"></path><path d="M16.326 10.04v12.571a1.2 1.2 0 0 1-1.192 1.189H6.506a12.74 12.74 0 0 1-2.553-7.657v-.286A12.7 12.7 0 0 1 6.05 8.85h9.084a1.2 1.2 0 0 1 1.192 1.19" opacity=".2"></path><path fill="url(#SVGPDcrYcRQ-dgi72)" d="M3.194 8.85h11.938a1.193 1.193 0 0 1 1.194 1.191v11.918a1.193 1.193 0 0 1-1.194 1.191H3.194A1.19 1.19 0 0 1 2 21.959V10.041A1.19 1.19 0 0 1 3.194 8.85"></path><path fill="#fff" d="M9.293 12.028a3.3 3.3 0 0 1 2.174.636a2.27 2.27 0 0 1 .756 1.841a2.56 2.56 0 0 1-.373 1.376a2.5 2.5 0 0 1-1.059.935a3.6 3.6 0 0 1-1.591.334H7.687v2.8H6.141v-7.922ZM7.686 15.94h1.331a1.74 1.74 0 0 0 1.177-.351a1.3 1.3 0 0 0 .4-1.025q0-1.309-1.525-1.31H7.686z"></path></svg></span><span class="dg-label">PPTX</span></div><div class="dg-node dg-node--pill" data-id="guion" style="left: 40px; top: 209px;"><span class="dg-ic" data-icon="docx"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="SVGCSIZcbiK-dgi73" x1="4.494" x2="13.832" y1="-1712.086" y2="-1695.914" gradientTransform="translate(0 1720)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2368c4"></stop><stop offset=".5" stop-color="#1a5dbe"></stop><stop offset="1" stop-color="#1146ac"></stop></linearGradient></defs><path fill="#41a5ee" d="M28.806 3H9.705a1.19 1.19 0 0 0-1.193 1.191V9.5l11.069 3.25L30 9.5V4.191A1.19 1.19 0 0 0 28.806 3"></path><path fill="#2b7cd3" d="M30 9.5H8.512V16l11.069 1.95L30 16Z"></path><path fill="#185abd" d="M8.512 16v6.5l10.418 1.3L30 22.5V16Z"></path><path fill="#103f91" d="M9.705 29h19.1A1.19 1.19 0 0 0 30 27.809V22.5H8.512v5.309A1.19 1.19 0 0 0 9.705 29"></path><path d="M16.434 8.2H8.512v16.25h7.922a1.2 1.2 0 0 0 1.194-1.191V9.391A1.2 1.2 0 0 0 16.434 8.2" opacity=".1"></path><path d="M15.783 8.85H8.512V25.1h7.271a1.2 1.2 0 0 0 1.194-1.191V10.041a1.2 1.2 0 0 0-1.194-1.191" opacity=".2"></path><path d="M15.783 8.85H8.512V23.8h7.271a1.2 1.2 0 0 0 1.194-1.191V10.041a1.2 1.2 0 0 0-1.194-1.191" opacity=".2"></path><path d="M15.132 8.85h-6.62V23.8h6.62a1.2 1.2 0 0 0 1.194-1.191V10.041a1.2 1.2 0 0 0-1.194-1.191" opacity=".2"></path><path fill="url(#SVGCSIZcbiK-dgi73)" d="M3.194 8.85h11.938a1.193 1.193 0 0 1 1.194 1.191v11.918a1.193 1.193 0 0 1-1.194 1.191H3.194A1.19 1.19 0 0 1 2 21.959V10.041A1.19 1.19 0 0 1 3.194 8.85"></path><path fill="#fff" d="M6.9 17.988q.035.276.046.481h.028q.015-.195.065-.47c.05-.275.062-.338.089-.465l1.255-5.407h1.624l1.3 5.326a8 8 0 0 1 .162 1h.022a8 8 0 0 1 .135-.975l1.039-5.358h1.477l-1.824 7.748h-1.727l-1.237-5.126q-.054-.222-.122-.578t-.084-.52h-.021q-.021.189-.084.561t-.1.552L7.78 19.871H6.024L4.19 12.127h1.5l1.131 5.418a5 5 0 0 1 .079.443"></path></svg></span><span class="dg-label">Guion</span></div><div class="dg-node dg-node--core is-ink is-hit" data-id="motor" style="left: 248px; top: 132px;"><span class="dg-ic" data-icon="nodejs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 289" aria-hidden="true" focusable="false"><g>
+        <path d="M127.999999,288.463771 C124.024844,288.463771 120.314699,287.403728 116.869564,285.548656 L81.6231884,264.612838 C76.32298,261.697724 78.9730854,260.637682 80.5631458,260.107661 C87.7184259,257.72257 89.0434775,257.192547 96.4637688,252.952381 C97.2587979,252.422361 98.3188405,252.687372 99.1138718,253.217392 L126.144927,269.383024 C127.20497,269.913045 128.530021,269.913045 129.325053,269.383024 L235.064182,208.165634 C236.124225,207.635611 236.654245,206.575571 236.654245,205.250519 L236.654245,83.0807467 C236.654245,81.7556929 236.124225,80.6956526 235.064182,80.1656324 L129.325053,19.2132506 C128.26501,18.6832305 126.939959,18.6832305 126.144927,19.2132506 L20.4057954,80.1656324 C19.3457551,80.6956526 18.8157349,82.0207041 18.8157349,83.0807467 L18.8157349,205.250519 C18.8157349,206.31056 19.3457551,207.635611 20.4057954,208.165634 L49.2919247,224.861286 C64.9275364,232.811595 74.7329196,223.536234 74.7329196,214.260871 L74.7329196,93.681159 C74.7329196,92.0910985 76.0579711,90.5010358 77.9130428,90.5010358 L91.4285716,90.5010358 C93.0186343,90.5010358 94.6086948,91.8260873 94.6086948,93.681159 L94.6086948,214.260871 C94.6086948,235.196689 83.2132512,247.387164 63.3374737,247.387164 C57.2422362,247.387164 52.4720502,247.387164 38.9565214,240.761906 L11.1304347,224.861286 C4.24016581,220.886129 5.68434189e-14,213.46584 5.68434189e-14,205.515528 L5.68434189e-14,83.3457557 C5.68434189e-14,75.3954465 4.24016581,67.9751552 11.1304347,64.0000006 L116.869564,2.78260752 C123.494824,-0.927535841 132.505176,-0.927535841 139.130436,2.78260752 L244.869565,64.0000006 C251.759834,67.9751552 256,75.3954465 256,83.3457557 L256,205.515528 C256,213.46584 251.759834,220.886129 244.869565,224.861286 L139.130436,286.078676 C135.685299,287.668739 131.710145,288.463771 127.999999,288.463771 L127.999999,288.463771 Z M160.596274,204.455488 C114.219461,204.455488 104.679089,183.254659 104.679089,165.233955 C104.679089,163.643893 106.004141,162.053832 107.859212,162.053832 L121.639752,162.053832 C123.229813,162.053832 124.554864,163.113872 124.554864,164.703935 C126.674947,178.749484 132.770187,185.639753 160.861283,185.639753 C183.122154,185.639753 192.662526,180.604556 192.662526,168.67909 C192.662526,161.788821 190.012423,156.753624 155.296065,153.308489 C126.409938,150.393375 108.389235,144.033126 108.389235,120.977226 C108.389235,99.5113875 126.409938,86.7908901 156.621119,86.7908901 C190.542443,86.7908901 207.238095,98.4513472 209.358178,123.89234 C209.358178,124.687371 209.093167,125.482403 208.563147,126.277434 C208.033127,126.807454 207.238095,127.337474 206.443064,127.337474 L192.662526,127.337474 C191.337475,127.337474 190.012423,126.277434 189.747412,124.952382 C186.567289,110.376813 178.351966,105.606625 156.621119,105.606625 C132.240165,105.606625 129.325053,114.086957 129.325053,120.447205 C129.325053,128.132506 132.770187,130.5176 165.631471,134.757766 C198.227744,138.997931 213.598344,145.093169 213.598344,167.884058 C213.333333,191.20497 194.252589,204.455488 160.596274,204.455488 L160.596274,204.455488 Z" fill="#539E43"></path>
+    </g></svg></span><span class="dg-cap dg-cap--in"><span class="dg-cap__l">Motor</span></span></div><div class="dg-node dg-node--pill is-hit" data-id="mp4" style="left: 430px; top: 93px;"><span class="dg-ic" data-icon="video"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#e75749" d="M4.5 2.375A2.56 2.56 0 0 1 5.861 2h20.366a2.545 2.545 0 0 1 2.423 1.951a3.4 3.4 0 0 1 .072.862v11.176h-1.573a2 2 0 0 0-.22.022a5 5 0 0 0-.581-.011c-.3.007-.61-.014-.914.014a2.3 2.3 0 0 0-.4-.02h-4.739c-.2 0-.392.008-.587-.01l.1-.065l-6.353-3.813v3.889c-2.213-.005-4.427 0-6.64 0a2 2 0 0 0-.251.021c-.212-.032-.427-.016-.642-.016c-.284.006-.57-.015-.853.015a2 2 0 0 0-.253-.022H3.275c.006-3.635 0-7.27 0-10.9a4.8 4.8 0 0 1 .071-1.131A2.54 2.54 0 0 1 4.5 2.375m.54 2.188a.64.64 0 0 0-.489.606v1.316a.64.64 0 0 0 .627.6h1.309a.64.64 0 0 0 .6-.608c.005-.426 0-.853 0-1.279a.64.64 0 0 0-.329-.575a.7.7 0 0 0-.358-.078H5.264a1 1 0 0 0-.224.018m20.341 0a.64.64 0 0 0-.474.607v1.306a.64.64 0 0 0 .6.608c.436.005.872 0 1.308 0a.64.64 0 0 0 .627-.606c.006-.438 0-.876 0-1.314a.64.64 0 0 0-.594-.621c-.348-.009-.7 0-1.045 0a2 2 0 0 0-.422.024ZM5.042 8.38a.64.64 0 0 0-.452.4a1.1 1.1 0 0 0-.041.386v1.135a.637.637 0 0 0 .6.6c.4.008.795 0 1.192 0a.8.8 0 0 0 .395-.065a.64.64 0 0 0 .36-.574V8.983a.64.64 0 0 0-.6-.624c-.338-.008-.677 0-1.016 0a2.4 2.4 0 0 0-.438.021m20.338 0a.64.64 0 0 0-.433.4a1.1 1.1 0 0 0-.041.387v1.131a.64.64 0 0 0 .608.607c.406.006.812 0 1.218 0a.74.74 0 0 0 .38-.078a.64.64 0 0 0 .335-.558V8.985a.637.637 0 0 0-.593-.622c-.349-.009-.7 0-1.047 0a2 2 0 0 0-.428.022ZM5.041 12.2a.64.64 0 0 0-.491.608c0 .438-.005.877 0 1.315a.64.64 0 0 0 .627.6h1.3a.64.64 0 0 0 .608-.607v-1.307a.64.64 0 0 0-.605-.626c-.348-.007-.7 0-1.045 0a2 2 0 0 0-.394.017m20.335.006a.64.64 0 0 0-.43.394a1.1 1.1 0 0 0-.041.386v1.131a.64.64 0 0 0 .607.608c.435.005.87 0 1.306 0a.64.64 0 0 0 .628-.605c.006-.438 0-.876 0-1.313a.637.637 0 0 0-.592-.622c-.349-.01-.7 0-1.046 0a2 2 0 0 0-.431.015Z"></path><path fill="#fff" d="M13.458 12.1q3.176 1.908 6.353 3.813l-.1.065q-3.127 1.872-6.251 3.748V15.99q-.003-1.941-.002-3.89"></path><path fill="#c0392b" d="M3.275 15.988h1.541a2 2 0 0 1 .253.022a.65.65 0 0 0-.409.273a.9.9 0 0 0-.111.518v1.045a.686.686 0 0 0 .685.689h1.192a.68.68 0 0 0 .657-.569c.008-.447 0-.9 0-1.343a.63.63 0 0 0-.521-.613a2 2 0 0 1 .251-.021h6.64v3.736q3.127-1.871 6.251-3.748c.2.018.391.007.587.01h4.741a2.3 2.3 0 0 1 .4.02a.64.64 0 0 0-.475.385a1 1 0 0 0-.045.407v1.014a.677.677 0 0 0 .691.719h1.16a.684.684 0 0 0 .686-.658v-.984a1.07 1.07 0 0 0-.1-.589a.64.64 0 0 0-.42-.292a2 2 0 0 1 .22-.022h1.573c.011 1.721 0 3.443 0 5.165v6.293a2.57 2.57 0 0 1-.612 1.651a2.54 2.54 0 0 1-1.563.868a8 8 0 0 1-.981.033H6.724a9 9 0 0 1-1.368-.048a2.56 2.56 0 0 1-2-1.846a2.8 2.8 0 0 1-.09-.746V16.891c.007-.3-.002-.602.009-.903m1.795 3.843a.6.6 0 0 0-.386.234a.76.76 0 0 0-.134.464v1.162a.685.685 0 0 0 .686.658h1.283a.687.687 0 0 0 .568-.716v-1.191a.62.62 0 0 0-.2-.458a.7.7 0 0 0-.487-.17H5.264a1 1 0 0 0-.194.017m20.366 0a.62.62 0 0 0-.522.58v1.222a.676.676 0 0 0 .69.718c.428 0 .857.005 1.285 0a.7.7 0 0 0 .562-.684v-1.013a.9.9 0 0 0-.123-.568a.66.66 0 0 0-.532-.267h-.954a2.3 2.3 0 0 0-.406.011ZM5.071 23.648a.6.6 0 0 0-.4.249a.77.77 0 0 0-.124.448v1.132a.7.7 0 0 0 .6.688h1.376a.687.687 0 0 0 .567-.717v-1.189a.62.62 0 0 0-.2-.459a.7.7 0 0 0-.484-.17H5.265a1 1 0 0 0-.194.018m20.362 0a.62.62 0 0 0-.492.427a1 1 0 0 0-.029.33V25.6a.68.68 0 0 0 .656.567h1.193a.69.69 0 0 0 .686-.719v-1.164a.66.66 0 0 0-.286-.545a1.46 1.46 0 0 0-.787-.11c-.312.01-.629-.02-.94.018Z"></path></svg></span><span class="dg-label">MP4</span></div><div class="dg-node dg-node--pill" data-id="html" style="left: 430px; top: 151px;"><span class="dg-ic" data-icon="html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#e44f26" d="M5.902 27.201L3.655 2h24.69l-2.25 25.197L15.985 30z"></path><path fill="#f1662a" d="m16 27.858l8.17-2.265l1.922-21.532H16z"></path><path fill="#ebebeb" d="M16 13.407h-4.09l-.282-3.165H16V7.151H8.25l.074.83l.759 8.517H16zm0 8.027l-.014.004l-3.442-.929l-.22-2.465H9.221l.433 4.852l6.332 1.758l.014-.004z"></path><path fill="#fff" d="M15.989 13.407v3.091h3.806l-.358 4.009l-3.448.93v3.216l6.337-1.757l.046-.522l.726-8.137l.076-.83zm0-6.256v3.091h7.466l.062-.694l.141-1.567l.074-.83z"></path></svg></span><span class="dg-label">HTML</span></div><div class="dg-node dg-node--pill is-hit" data-id="drive" style="left: 430px; top: 209px;"><span class="dg-ic" data-icon="google-drive"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 238" aria-hidden="true" focusable="false"><defs>
+        <path d="M77.303013,29.2696361 C99.8343226,-9.75577512 156.165677,-9.75731561 178.696987,29.2696361 L248.07019,149.428404 C270.601499,188.455356 242.436592,237.238275 197.372432,237.238275 L58.6275676,237.238275 C13.563408,237.238275 -14.6014992,188.455356 7.92981036,149.428404 L77.303013,29.2696361 Z" id="path-1-dgi77"></path>
+        <linearGradient x1="86.9238621%" y1="94.293942%" x2="7.62952552%" y2="45.9524317%" id="linearGradient-3-dgi77">
+            <stop stop-color="#FFE921" offset="9%"></stop>
+            <stop stop-color="#FEC700" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="99.5381738%" y1="93.9010829%" x2="23.4369107%" y2="54.0328204%" id="linearGradient-4-dgi77">
+            <stop stop-color="#A9A8FF" offset="15%"></stop>
+            <stop stop-color="#6D97FF" offset="33%"></stop>
+            <stop stop-color="#3186FF" offset="48%"></stop>
+        </linearGradient>
+        <linearGradient x1="87.1278959%" y1="51.5184912%" x2="-0.638984139%" y2="93.0781332%" id="linearGradient-5-dgi77">
+            <stop stop-color="#0EBC5F" offset="55%"></stop>
+            <stop stop-color="#78C9FF" offset="85%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <mask id="mask-2-dgi77" fill="white">
+            <use xlink:href="#path-1-dgi77"></use>
+        </mask>
+        <g mask="url(#mask-2-dgi77)">
+            <g transform="translate(-42.8696, -58.6696)">
+                <polygon fill="url(#linearGradient-3-dgi77)" points="341.719213 295.937182 200.166022 295.937182 170.873471 245.202453 241.650066 122.61278"></polygon>
+                <polygon fill="url(#linearGradient-4-dgi77)" points="0 295.915615 100.069146 122.591213 100.069146 122.594294 70.787379 173.316699 129.357076 173.316699 200.139833 295.912534 0.00154049703 295.914074"></polygon>
+                <polygon fill="url(#linearGradient-5-dgi77)" points="170.881173 0 241.66239 122.600456 212.376001 173.325942 70.8120269 173.325942"></polygon>
+            </g>
+        </g>
+    </g></svg></span><span class="dg-label">Drive</span></div></div></div>
+          </div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>Motores de IA y voz conectados</h3>
+          <p>Combina Gemini, Claude o Groq para redactar guiones con Piper local gratis, Azure Perú o ElevenLabs para la locución.</p>
+          <div class="panel">
+            <div class="dg is-still" data-diagram="" data-dg-still="" data-icon-base="assets/icons" data-layout="hub" role="img" aria-label="Estudio USS conecta Gemini, Claude, Ollama, Azure, ElevenLabs y Google Drive." data-tier="n" data-orient="h" data-ground="light" data-dg-ground="none" style="--dg-cx: 281px; --dg-cy: 182px;"><svg class="dg-svg" width="562" height="364" viewBox="0 0 562 364" aria-hidden="true" focusable="false"><defs><radialGradient id="dgh57"><stop offset="0" class="dg-halo__in"></stop><stop offset="1" class="dg-halo__out"></stop></radialGradient><linearGradient id="dgc58" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc59" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc60" gradientUnits="userSpaceOnUse" x1="367.6" y1="289" x2="353.4" y2="271.5"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc61" gradientUnits="userSpaceOnUse" x1="203.2" y1="278.1" x2="194.4" y2="289"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc62" gradientUnits="userSpaceOnUse" x1="208.6" y1="182" x2="178.6" y2="182"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc63" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient></defs><circle class="dg-halo" cx="281" cy="182" r="109.2" fill="url(#dgh57)"></circle><g class="dg-edges"><g class="dg-e"><path class="dg-line" d="M299.6 159L367.6 75"></path><path class="dg-lit" d="M299.6 159L367.6 75" stroke-dasharray="none" style="opacity: 0.319;"></path><path class="dg-glow" d="M299.6 159L367.6 75" stroke="url(#dgc58)" stroke-dasharray="23.8 234.5" stroke-dashoffset="234.5"></path><path class="dg-comet" d="M299.6 159L367.6 75" stroke="url(#dgc58)" stroke-dasharray="43.2 234.5" stroke-dashoffset="234.5"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.1" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M352.5 182L434.5 182"></path><path class="dg-lit" d="M352.5 182L434.5 182" stroke-dasharray="none" style="opacity: 0.688;"></path><path class="dg-glow" d="M352.5 182L434.5 182" stroke="url(#dgc59)" stroke-dasharray="18 187.6" stroke-dashoffset="187.6"></path><path class="dg-comet" d="M352.5 182L434.5 182" stroke="url(#dgc59)" stroke-dasharray="32.8 187.6" stroke-dashoffset="187.6"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.1" cx="-50" cy="-50"></circle></g><g class="dg-e is-run"><path class="dg-line" d="M299.6 205L367.6 289"></path><path class="dg-lit" d="M299.6 205L367.6 289" stroke-dasharray="0 85.6 22.5 110.1" style="opacity: 1;"></path><path class="dg-glow" d="M299.6 205L367.6 289" stroke="url(#dgc60)" stroke-dasharray="23.8 234.5" stroke-dashoffset="-85.6"></path><path class="dg-comet" d="M299.6 205L367.6 289" stroke="url(#dgc60)" stroke-dasharray="43.2 234.5" stroke-dashoffset="-85.6"></path><circle class="dg-spark-halo" r="6" cx="353.4" cy="271.5" style="opacity: 1;"></circle><circle class="dg-spark" r="2.1" cx="353.4" cy="271.5" style="opacity: 1;"></circle></g><g class="dg-e is-run"><path class="dg-line" d="M262.4 205L194.4 289"></path><path class="dg-lit" d="M262.4 205L194.4 289" stroke-dasharray="108.1 110.1" style="opacity: 1;"></path><path class="dg-glow" d="M262.4 205L194.4 289" stroke="url(#dgc61)" stroke-dasharray="23.8 234.5" stroke-dashoffset="-113.6"></path><path class="dg-comet" d="M262.4 205L194.4 289" stroke="url(#dgc61)" stroke-dasharray="43.2 234.5" stroke-dashoffset="-94.1"></path><circle class="dg-spark-halo" r="6" cx="194.4" cy="289" style="opacity: 0;"></circle><circle class="dg-spark" r="2.1" cx="194.4" cy="289" style="opacity: 0;"></circle></g><g class="dg-e is-run"><path class="dg-line" d="M209.5 182L140 182"></path><path class="dg-lit" d="M209.5 182L140 182" stroke-dasharray="30.9 71.5" style="opacity: 1;"></path><path class="dg-glow" d="M209.5 182L140 182" stroke="url(#dgc62)" stroke-dasharray="16.5 169.5" stroke-dashoffset="-14.4"></path><path class="dg-comet" d="M209.5 182L140 182" stroke="url(#dgc62)" stroke-dasharray="30 169.5" stroke-dashoffset="-0.9"></path><circle class="dg-spark-halo" r="6" cx="178.6" cy="182" style="opacity: 1;"></circle><circle class="dg-spark" r="2.1" cx="178.6" cy="182" style="opacity: 1;"></circle></g><g class="dg-e"><path class="dg-line" d="M262.4 159L194.4 75"></path><path class="dg-lit" d="M262.4 159L194.4 75" style="opacity: 0;"></path><path class="dg-glow" d="M262.4 159L194.4 75" stroke="url(#dgc63)" stroke-dasharray="23.8 234.5" stroke-dashoffset="234.5"></path><path class="dg-comet" d="M262.4 159L194.4 75" stroke="url(#dgc63)" stroke-dasharray="43.2 234.5" stroke-dashoffset="234.5"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.1" cx="-50" cy="-50"></circle></g></g><g class="dg-ports"><circle class="dg-port" cx="299.6" cy="159" r="2"></circle><circle class="dg-port" cx="367.6" cy="75" r="2"></circle><circle class="dg-port" cx="352.5" cy="182" r="2"></circle><circle class="dg-port" cx="434.5" cy="182" r="2"></circle><circle class="dg-port" cx="299.6" cy="205" r="2"></circle><circle class="dg-port" cx="367.6" cy="289" r="2"></circle><circle class="dg-port" cx="262.4" cy="205" r="2"></circle><circle class="dg-port" cx="194.4" cy="289" r="2"></circle><circle class="dg-port" cx="209.5" cy="182" r="2"></circle><circle class="dg-port" cx="140" cy="182" r="2"></circle><circle class="dg-port" cx="262.4" cy="159" r="2"></circle><circle class="dg-port" cx="194.4" cy="75" r="2"></circle></g></svg><div class="dg-nodes" aria-hidden="true"><div class="dg-node dg-node--core-pill is-ink is-hit" data-id="estudio-uss" style="left: 212px; top: 161px;"><span class="dg-ic" data-icon="playwright"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 192" aria-hidden="true" focusable="false"><g>
+        <path d="M84.380258,108.351608 C74.8238495,111.063682 68.554264,115.818897 64.4242284,120.570403 C68.3799853,117.108559 73.678801,113.931495 80.8264547,111.905411 C88.1372629,109.833348 94.3742174,109.848181 99.5276772,110.842682 L99.5276772,106.812764 C95.131403,106.41081 90.0914098,106.731187 84.380258,108.351608 Z M63.9874191,74.4747851 L28.4964782,83.8250256 C28.4964782,83.8250256 29.1433119,84.7386912 30.3410148,85.9579009 L60.4328742,78.0285884 C60.4328742,78.0285884 60.0064474,83.5231896 56.3033577,88.4385921 C63.3081028,83.1390348 63.9874191,74.4747851 63.9874191,74.4747851 Z M93.6956427,157.884596 C43.750467,171.336691 17.3261001,113.45538 9.32588954,83.4126895 C5.62969676,69.5452921 4.01617216,59.042587 3.58611152,52.2649975 C3.53990911,51.561208 3.56126753,50.9679186 3.61102968,50.4243173 C1.020135,50.5807973 -0.220284754,51.9275642 0.0320857117,55.8195425 C0.462146344,62.5934239 2.07567095,73.0953873 5.77186373,86.9672344 C13.7685145,117.005475 40.1964412,174.886786 90.1418394,161.434691 C101.013125,158.506067 109.180495,153.171654 115.311399,146.362175 C109.660318,151.465947 102.587567,155.485482 93.6956427,157.884596 Z M103.081481,39.05096 L103.081481,42.605505 L122.671896,42.605505 C122.269942,41.3469899 121.865022,40.2130656 121.463068,39.05096 L103.081481,39.05096 Z" fill="#2D4552"></path>
+        <path d="M127.050371,68.3253408 C135.860718,70.8275387 140.520265,77.0044227 142.983157,82.4708426 L152.806546,85.2607859 C152.806546,85.2607859 151.466454,66.1294285 134.161686,61.2140261 C117.973044,56.6145502 108.010974,70.2090345 106.79918,71.9681375 C111.508414,68.6130861 118.38538,65.8661563 127.050371,68.3253408 Z M205.246652,82.5590944 C189.043177,77.9388534 179.084815,91.561519 177.890821,93.2961488 C182.603763,89.9448054 189.47702,87.1971341 198.138304,89.6674427 C206.93456,92.1733486 211.590398,98.3428165 214.060707,103.812944 L223.898186,106.61327 C223.898186,106.61327 222.536587,87.4782049 205.246652,82.5590944 Z M195.487042,133.00204 L113.768847,110.156691 C113.768847,110.156691 114.65359,114.641959 118.047947,120.44952 L186.850973,139.683961 C192.515403,136.406779 195.487042,133.00204 195.487042,133.00204 Z M138.831615,182.176088 C74.1267345,164.828307 81.9492548,82.3855573 92.419329,43.3189354 C96.7303179,27.2192868 101.162189,15.2528626 104.837617,7.23136786 C102.644671,6.77994881 100.828464,7.93508322 99.0337638,11.5850736 C95.131403,19.4998504 90.1410978,32.3868372 85.3117223,50.4272837 C74.8446146,89.4931639 67.0220942,171.932947 131.724008,189.280728 C162.221307,197.451064 185.979579,185.033518 203.690009,165.532096 C186.879154,180.758126 165.41617,189.294819 138.831615,182.176088 Z" fill="#2D4552"></path>
+        <path d="M103.081481,138.564869 L103.081481,121.928294 L56.8578607,135.035539 C56.8578607,135.035539 60.2734277,115.19001 84.380258,108.351608 C91.6910663,106.279545 97.9287624,106.293636 103.081481,107.288879 L103.081481,39.05096 L126.225699,39.05096 C123.705702,31.264037 121.268025,25.2688479 119.220435,21.103215 C115.833494,14.2084509 112.361268,18.7790038 104.478677,25.371932 C98.9269718,30.0099716 84.8956781,39.9045551 63.7812511,45.5942002 C42.6665273,51.2875533 25.5964056,49.7776318 18.474115,48.5443316 C8.37699735,46.8022856 3.0956837,44.5848666 3.58974542,52.2649975 C4.01973189,59.0388789 5.63333066,69.541584 9.32952344,83.4126895 C17.3261001,113.451672 43.7540267,171.332983 93.6993508,157.880888 C106.745784,154.365649 115.954377,147.417488 122.337429,138.561161 L103.081481,138.561161 L103.081481,138.564869 Z M28.4929926,83.8250256 L63.9874191,74.4747851 C63.9874191,74.4747851 62.9528708,88.12934 49.6466509,91.6371634 C36.336723,95.1412787 28.4929926,83.8250256 28.4929926,83.8250256 Z" fill="#E2574C"></path>
+        <path d="M236.66429,39.8400349 C227.437899,41.45749 205.303014,43.4724491 177.947925,36.140134 C150.585419,28.8122687 132.430764,15.9960317 125.237872,9.97191979 C115.041453,1.4315193 110.556185,-4.50374756 106.142112,4.47383303 C102.239751,12.3922438 97.2494461,25.2792305 92.419329,43.319677 C81.9529629,82.3855573 74.1304425,164.82534 138.831615,182.173121 C203.519438,199.50607 237.957661,124.195401 248.424769,85.1258125 C253.254886,67.0890741 255.372929,53.4308111 255.955836,44.624172 C256.62032,34.6480113 249.767828,37.544005 236.66429,39.8400349 Z M106.667915,72.1609566 C106.667915,72.1609566 116.864334,56.3023317 134.157978,61.2177341 C151.462746,66.1331366 152.802838,85.2644939 152.802838,85.2644939 L106.667915,72.1609566 Z M148.882678,143.323792 C118.463991,134.413327 113.772555,110.156691 113.772555,110.156691 L195.487042,133.002782 C195.487042,132.999073 178.992856,152.123015 148.882678,143.323792 Z M177.773646,93.4741356 C177.773646,93.4741356 187.955975,77.6266349 205.246652,82.556128 C222.536587,87.4789465 223.898186,106.610304 223.898186,106.610304 L177.773646,93.4741356 Z" fill="#2EAD33"></path>
+        <path d="M86.9284358,126.509229 L56.8578607,135.031831 C56.8578607,135.031831 60.1243637,116.42331 82.2763056,109.048723 L65.2489006,45.1470083 L63.777543,45.5942002 C42.6629676,51.2882949 25.5928458,49.7776318 18.4705553,48.5443316 C8.37351178,46.8030273 3.09219812,44.5848666 3.58618569,52.2657391 C4.01624632,59.0396205 5.62977092,69.541584 9.3259637,83.4134311 C17.3226145,113.451672 43.7505412,171.332983 93.6956427,157.880888 L95.1670004,157.418864 L86.9284358,126.509229 Z M28.4929926,83.8257672 L63.9874191,74.4747851 C63.9874191,74.4747851 62.9528708,88.12934 49.6466509,91.6371634 C36.3367972,95.1412787 28.4929926,83.8257672 28.4929926,83.8257672 Z" fill="#D65348"></path>
+        <path d="M150.25466,143.657517 L148.87897,143.32305 C118.460283,134.413327 113.768847,110.156691 113.768847,110.156691 L155.905741,121.934968 L178.214163,36.2113288 L177.944217,36.140134 C150.581711,28.8122687 132.427798,15.9960317 125.234164,9.97191979 C115.037745,1.4315193 110.552477,-4.50374756 106.138404,4.47383303 C102.239751,12.3922438 97.2494461,25.2792305 92.419329,43.319677 C81.9529629,82.3855573 74.1304425,164.82534 138.831615,182.17238 L140.157617,182.471249 L150.25466,143.657517 Z M106.667915,72.1609566 C106.667915,72.1609566 116.864334,56.3023317 134.157978,61.2177341 C151.462746,66.1331366 152.802838,85.2644939 152.802838,85.2644939 L106.667915,72.1609566 Z" fill="#1D8D22"></path>
+        <path d="M88.4606056,126.07242 L80.3963199,128.361034 C82.3015204,139.101055 85.6595382,149.407974 90.9301726,158.513483 C91.8475463,158.311023 92.7575039,158.136744 93.6919347,157.880888 C96.1407365,157.220112 98.4115516,156.402114 100.597823,155.509955 C94.7086843,146.770803 90.812998,136.705649 88.4606056,126.07242 Z M85.3117223,50.4280253 C81.1675961,65.8950792 77.4602791,88.1575212 78.4807368,110.48745 C80.3073265,109.694667 82.2370001,108.956022 84.380258,108.3479 L85.8731224,108.014175 C84.0532072,84.1624589 87.9874574,59.8568766 92.419329,43.319677 C93.5428707,39.1362454 94.6693789,35.2450087 95.792179,31.6163026 C93.9833881,32.767284 92.0359157,33.9471882 89.8177551,35.1626898 C88.3219243,39.7799643 86.8112612,44.826632 85.3117223,50.4280253 Z" fill="#C04B41"></path>
+    </g></svg></span><span class="dg-label">Estudio USS</span></div><div class="dg-node dg-node--pill" data-id="gemini" style="left: 336px; top: 43px;"><span class="dg-ic" data-icon="gemini"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><defs>
+        <filter id="filter0_f_10859_4895-dgi79" x="-19.8236" y="13.1523" width="39.2739" height="43.2171" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="2.45965" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter1_f_10859_4895-dgi79" x="-15.001" y="-40.257" width="84.8677" height="85.6878" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="11.8911" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter2_f_10859_4895-dgi79" x="-20.7758" y="11.9273" width="79.454" height="90.9166" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="10.1086" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter3_f_10859_4895-dgi79" x="-20.7758" y="11.9273" width="79.454" height="90.9166" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="10.1086" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter4_f_10859_4895-dgi79" x="-19.8449" y="15.459" width="79.7306" height="81.5048" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="10.1086" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter5_f_10859_4895-dgi79" x="29.8324" y="-11.5524" width="75.1172" height="73.7582" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="9.60613" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter6_f_10859_4895-dgi79" x="-38.5827" y="-16.2526" width="78.1352" height="78.7578" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="8.70591" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter7_f_10859_4895-dgi79" x="8.1068" y="-5.96578" width="78.877" height="77.5394" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="7.77473" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter8_f_10859_4895-dgi79" x="13.5873" y="-18.4881" width="56.2718" height="51.8102" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="6.95694" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter9_f_10859_4895-dgi79" x="-15.5259" y="-31.297" width="70.8565" height="69.3059" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="5.87598" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <filter id="filter10_f_10859_4895-dgi79" x="-14.1676" y="20.9644" width="55.5015" height="51.5714" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend>
+          <feGaussianBlur stdDeviation="7.27253" result="effect1_foregroundBlur_10859_4895"></feGaussianBlur>
+        </filter>
+        <linearGradient id="paint0_linear_10859_4895-dgi79" x1="18.4474" y1="43.4202" x2="52.1528" y2="15.0035" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#4893FC"></stop>
+          <stop offset="0.27" stop-color="#4893FC"></stop>
+          <stop offset="0.777" stop-color="#969DFF"></stop>
+          <stop offset="1" stop-color="#BD99FE"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <path d="M 228.265 114.441 C 208.544 105.951 191.291 94.307 176.489 79.514 C 161.697 64.725 150.053 47.458 141.559 27.735 C 138.302 20.174 135.684 12.411 133.675 4.44 C 133.02 1.836 130.686 0 127.999 0 C 125.318 0 122.978 1.836 122.325 4.44 C 120.318 12.411 117.7 20.17 114.443 27.735 C 105.949 47.458 94.302 64.725 79.514 79.514 C 64.72 94.307 47.456 105.951 27.735 114.441 C 20.172 117.7 12.406 120.318 4.438 122.33 C 1.834 122.982 0 125.32 0 127.999 C 0 130.689 1.834 133.022 4.438 133.677 C 12.406 135.684 20.169 138.306 27.735 141.563 C 47.456 150.053 64.713 161.702 79.514 176.493 C 94.309 191.282 105.949 208.548 114.443 228.267 C 117.7 235.828 120.318 243.598 122.325 251.564 C 122.978 254.171 125.318 256 127.999 256 C 130.686 256 133.02 254.171 133.675 251.564 C 135.684 243.598 138.302 235.836 141.559 228.267 C 150.053 208.548 161.697 191.289 176.489 176.493 C 191.282 161.702 208.544 150.053 228.265 141.563 C 235.828 138.306 243.596 135.684 251.562 133.677 C 254.166 133.022 256 130.689 256 127.999 C 256 125.32 254.166 122.982 251.562 122.33 C 243.596 120.318 235.836 117.7 228.265 114.441 Z" fill="white" style=""></path>
+        <g filter="url(#filter0_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="14.4072" cy="16.9504" rx="14.4072" ry="16.9504" transform="matrix(0.942341 0.334654 -0.334652 0.942342 -8.09058 13.9664)" fill="#FFE432"></ellipse>
+        </g>
+        <g filter="url(#filter1_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="27.4329" cy="2.5869" rx="18.6516" ry="19.0617" fill="#FC413D"></ellipse>
+        </g>
+        <g filter="url(#filter2_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="18.9512" cy="57.3856" rx="19.4934" ry="25.2529" transform="rotate(-2.79865 18.9512 57.3856)" fill="#00B95C"></ellipse>
+        </g>
+        <g filter="url(#filter3_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="18.9512" cy="57.3856" rx="19.4934" ry="25.2529" transform="rotate(-2.79865 18.9512 57.3856)" fill="#00B95C"></ellipse>
+        </g>
+        <g filter="url(#filter4_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="20.0204" cy="56.2114" rx="19.1065" ry="21.0345" transform="rotate(-31.3178 20.0204 56.2114)" fill="#00B95C"></ellipse>
+        </g>
+        <g filter="url(#filter5_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="67.391" cy="25.3267" rx="18.3463" ry="17.6668" fill="#3186FF"></ellipse>
+        </g>
+        <g filter="url(#filter6_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="21.222" cy="22.3842" rx="21.222" ry="22.3842" transform="matrix(0.795985 0.605316 -0.605314 0.795987 -2.85815 -7.53723)" fill="#FBBC04"></ellipse>
+        </g>
+        <g filter="url(#filter7_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="24.4687" cy="22.6039" rx="24.4687" ry="22.6039" transform="matrix(0.824033 0.566542 -0.566539 0.824035 40.1882 0.315002)" fill="#3186FF"></ellipse>
+        </g>
+        <g filter="url(#filter8_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <path d="M54.9838 -2.33625C57.8168 1.51558 54.1765 9.00477 46.8529 14.3913C39.5293 19.7779 31.2957 21.022 28.4627 17.1702C25.6296 13.3184 29.27 5.82919 36.5935 0.442635C43.9171 -4.94392 52.1507 -6.18807 54.9838 -2.33625Z" fill="#749BFF"></path>
+        </g>
+        <g filter="url(#filter9_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="19.9023" cy="3.35597" rx="27.9712" ry="17.3877" transform="rotate(-42.848 19.9023 3.35597)" fill="#FC413D"></ellipse>
+        </g>
+        <g filter="url(#filter10_f_10859_4895-dgi79)" transform="matrix(3.9436, 0, 0, 3.9436, -0.101332, -0.048709)" mask="url(#mask0_10859_4895-dgi79)">
+          <ellipse cx="13.5831" cy="46.7501" rx="14.9887" ry="8.71667" transform="rotate(35.592 13.5831 46.7501)" fill="#FFEE48"></ellipse>
+        </g>
+        <mask id="mask0_10859_4895-dgi79" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="65" height="65">
+          <path d="M32.4473 0C33.1278 0 33.7197 0.464783 33.8857 1.125C34.3947 3.14441 35.0586 5.11414 35.8848 7.03027C38.0369 12.0299 40.99 16.406 44.7393 20.1553C48.4903 23.9045 52.8647 26.8576 57.8643 29.0098C59.7821 29.8359 61.7502 30.4998 63.7695 31.0088C64.4297 31.1748 64.8944 31.7668 64.8945 32.4473C64.8945 33.1278 64.4298 33.7198 63.7695 33.8857C61.7502 34.3947 59.7803 35.0586 57.8643 35.8848C52.8646 38.037 48.4885 40.99 44.7393 44.7393C40.99 48.4904 38.037 52.8646 35.8848 57.8643C35.0586 59.7822 34.3947 61.7502 33.8857 63.7695C33.7198 64.4298 33.1278 64.8945 32.4473 64.8945C31.7668 64.8944 31.1748 64.4297 31.0088 63.7695C30.4998 61.7502 29.8359 59.7803 29.0098 57.8643C26.8576 52.8647 23.9063 48.4885 20.1553 44.7393C16.4041 40.99 12.0299 38.0369 7.03027 35.8848C5.1123 35.0586 3.14441 34.3947 1.125 33.8857C0.464783 33.7197 0 33.1278 0 32.4473C8.67651e-05 31.7668 0.464826 31.1748 1.125 31.0088C3.14442 30.4998 5.11413 29.836 7.03027 29.0098C12.03 26.8575 16.406 23.9046 20.1553 20.1553C23.9046 16.406 26.8575 12.03 29.0098 7.03027C29.836 5.11229 30.4998 3.14442 31.0088 1.125C31.1748 0.464826 31.7668 8.67651e-05 32.4473 0Z" fill="black"></path>
+          <path d="M32.4473 0C33.1278 0 33.7197 0.464783 33.8857 1.125C34.3947 3.14441 35.0586 5.11414 35.8848 7.03027C38.0369 12.0299 40.99 16.406 44.7393 20.1553C48.4903 23.9045 52.8647 26.8576 57.8643 29.0098C59.7821 29.8359 61.7502 30.4998 63.7695 31.0088C64.4297 31.1748 64.8944 31.7668 64.8945 32.4473C64.8945 33.1278 64.4298 33.7198 63.7695 33.8857C61.7502 34.3947 59.7803 35.0586 57.8643 35.8848C52.8646 38.037 48.4885 40.99 44.7393 44.7393C40.99 48.4904 38.037 52.8646 35.8848 57.8643C35.0586 59.7822 34.3947 61.7502 33.8857 63.7695C33.7198 64.4298 33.1278 64.8945 32.4473 64.8945C31.7668 64.8944 31.1748 64.4297 31.0088 63.7695C30.4998 61.7502 29.8359 59.7803 29.0098 57.8643C26.8576 52.8647 23.9063 48.4885 20.1553 44.7393C16.4041 40.99 12.0299 38.0369 7.03027 35.8848C5.1123 35.0586 3.14441 34.3947 1.125 33.8857C0.464783 33.7197 0 33.1278 0 32.4473C8.67651e-05 31.7668 0.464826 31.1748 1.125 31.0088C3.14442 30.4998 5.11413 29.836 7.03027 29.0098C12.03 26.8575 16.406 23.9046 20.1553 20.1553C23.9046 16.406 26.8575 12.03 29.0098 7.03027C29.836 5.11229 30.4998 3.14442 31.0088 1.125C31.1748 0.464826 31.7668 8.67651e-05 32.4473 0Z" fill="url(#paint0_linear_10859_4895-dgi79)"></path>
+        </mask>
+    </g></svg></span><span class="dg-label">Gemini</span></div><div class="dg-node dg-node--pill" data-id="claude" style="left: 435px; top: 166px;"><span class="dg-ic" data-icon="claude"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 257" aria-hidden="true" focusable="false"><g>
+        <path d="M50.2278481,170.321013 L100.585316,142.063797 L101.427848,139.601013 L100.585316,138.24 L98.1225316,138.24 L89.6972152,137.721519 L60.921519,136.943797 L35.9696203,135.906835 L11.795443,134.610633 L5.70329114,133.31443 L0,125.796456 L0.583291139,122.037468 L5.70329114,118.602532 L13.0268354,119.250633 L29.2293671,120.352405 L53.5331646,122.037468 L71.161519,123.07443 L97.28,125.796456 L101.427848,125.796456 L102.011139,124.111392 L100.585316,123.07443 L99.4835443,122.037468 L74.3372152,104.992405 L47.116962,86.9751899 L32.8587342,76.6055696 L25.1463291,71.3559494 L21.2577215,66.4303797 L19.5726582,55.6718987 L26.5721519,47.9594937 L35.9696203,48.6075949 L38.3675949,49.2556962 L47.8946835,56.5792405 L68.2450633,72.3281013 L94.8172152,91.9007595 L98.7058228,95.1412658 L100.261266,94.0394937 L100.455696,93.2617722 L98.7058228,90.3453165 L84.2531646,64.2268354 L68.8283544,37.6546835 L61.958481,26.636962 L60.1437975,20.0263291 C59.4956962,17.3043038 59.0420253,15.0359494 59.0420253,12.2491139 L67.0136709,1.42582278 L71.4207595,-1.42108547e-14 L82.0496203,1.42582278 L86.521519,5.31443038 L93.1321519,20.4151899 L103.825823,44.2005063 L120.417215,76.5407595 L125.277975,86.1326582 L127.87038,95.0116456 L128.842532,97.7336709 L130.527595,97.7336709 L130.527595,96.1782278 L131.888608,77.9665823 L134.416203,55.6070886 L136.878987,26.8313924 L137.721519,18.7301266 L141.739747,9.00860759 L149.711392,3.75898734 L155.933165,6.74025316 L161.053165,14.0637975 L160.340253,18.7949367 L157.294177,38.5620253 L151.331646,69.5412658 L147.443038,90.2805063 L149.711392,90.2805063 L152.303797,87.6881013 L162.803038,73.7539241 L180.431392,51.718481 L188.208608,42.9691139 L197.282025,33.3124051 L203.114937,28.7108861 L214.132658,28.7108861 L222.233924,40.7655696 L218.604557,53.2091139 L207.262785,67.596962 L197.865316,79.7812658 L184.38481,97.9281013 L175.959494,112.44557 L176.737215,113.612152 L178.746329,113.417722 L209.207089,106.936709 L225.668861,103.955443 L245.306329,100.585316 L254.185316,104.733165 L255.157468,108.945823 L251.657722,117.56557 L230.659241,122.75038 L206.031392,127.675949 L169.348861,136.360506 L168.89519,136.684557 L169.413671,137.332658 L185.940253,138.888101 L193.004557,139.276962 L210.308861,139.276962 L242.519494,141.674937 L250.94481,147.248608 L256,154.053671 L255.157468,159.238481 L242.195443,165.849114 L224.696709,161.701266 L183.866329,151.979747 L169.867342,148.48 L167.923038,148.48 L167.923038,149.646582 L179.588861,161.053165 L200.976203,180.366582 L227.742785,205.253671 L229.103797,211.410633 L225.668861,216.271392 L222.039494,215.752911 L198.513418,198.059747 L189.44,190.088101 L168.89519,172.783797 L167.534177,172.783797 L167.534177,174.598481 L172.265316,181.533165 L197.282025,219.123038 L198.578228,230.659241 L196.763544,234.418228 L190.282532,236.686582 L183.153418,235.39038 L168.506329,214.84557 L153.40557,191.708354 L141.221266,170.969114 L139.730633,171.811646 L132.536709,249.259747 L129.166582,253.213165 L121.389367,256.19443 L114.908354,251.268861 L111.473418,243.297215 L114.908354,227.548354 L119.056203,207.003544 L122.426329,190.671392 L125.472405,170.385823 L127.287089,163.64557 L127.157468,163.191899 L125.666835,163.386329 L110.371646,184.38481 L87.1048101,215.817722 L68.6987342,235.52 L64.2916456,237.269873 L56.6440506,233.316456 L57.356962,226.252152 L61.6344304,219.96557 L87.1048101,187.560506 L102.46481,167.469367 L112.380759,155.868354 L112.315949,154.183291 L111.732658,154.183291 L44.0708861,198.124557 L32.0162025,199.68 L26.8313924,194.819241 L27.4794937,186.847595 L29.9422785,184.25519 L50.2926582,170.256203 L50.2278481,170.321013 Z" fill="#D97757"></path>
+    </g></svg></span><span class="dg-label">Claude</span></div><div class="dg-node dg-node--pill" data-id="ollama" style="left: 336px; top: 289px;"><span class="dg-ic" data-icon="ollama"><svg data-ic="ink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 339" aria-hidden="true" focusable="false"><g>
+        <path d="M189.485253,144.651167 C186.040033,145.640751 183.179141,148.050463 181.618403,151.277367 L180.603325,153.363915 L180.617423,156.282263 C180.617423,159.003235 180.673817,159.341594 181.449223,161.258963 C182.520694,163.979934 183.592164,165.657632 185.551828,167.575 C188.93542,170.930395 192.74196,171.80449 197.845544,170.465151 C201.012651,169.497587 203.646166,167.276673 205.134365,164.318293 C206.307366,162.177602 206.705742,159.697713 206.262228,157.297341 C205.359937,150.910811 201.60979,146.272471 196.05506,144.651167 C193.892236,144.163835 191.648077,144.163835 189.485253,144.651167 L189.485253,144.651167 Z M59.7386121,144.721658 C55.4386311,146.075095 52.224219,149.233114 50.5747181,153.730471 C49.7507324,156.080784 49.4617404,158.585381 49.7288202,161.061586 C50.5324232,165.417961 54.0992927,169.379582 58.1596027,170.465151 C63.2631867,171.80449 67.0697273,170.930395 70.453319,167.575 C72.4270808,165.657632 73.4844531,163.979934 74.5559238,161.258963 C75.3313302,159.341594 75.3877234,159.003235 75.3877234,156.282263 L75.4018217,153.363915 L74.3867442,151.277367 C72.8105008,148.018164 69.9088652,145.594143 66.4212056,144.62297 C64.2168359,144.130597 61.927481,144.164406 59.7386121,144.721658 L59.7386121,144.721658 Z M118.725893,172.918255 C116.879016,173.919235 115.581972,176.44283 115.976725,178.317904 C116.413772,180.33396 118.190158,182.378214 120.953424,184.055911 C122.433746,184.944104 122.532434,185.070989 122.602925,185.97328 C122.659318,186.509015 122.461942,188.031631 122.194074,189.399166 C121.912108,190.724406 121.686536,192.134236 121.686536,192.528989 C121.714732,193.572263 122.673417,195.278157 123.702592,196.095858 C124.604884,196.82897 124.774063,196.857166 127.297659,196.927658 C129.609779,196.998149 130.089122,196.941756 131.019609,196.504709 C133.402222,195.348648 134.008449,193.205707 133.134354,189.103102 C132.401243,185.677216 132.542226,185.155578 134.360906,184.098206 C136.292373,182.970342 138.322528,181.010679 138.928755,179.67134 C140.085287,177.120083 138.988734,174.112394 136.461553,172.904157 C135.659591,172.549867 134.785154,172.390439 133.909761,172.438913 C132.133375,172.438913 130.991413,172.861862 128.904865,174.187102 L127.706509,174.934312 L126.959299,174.483167 C123.871772,172.650388 123.30784,172.438913 121.446865,172.46711 C120.516417,172.38756 119.580879,172.542675 118.725893,172.918255 L118.725893,172.918255 Z M124.224229,141.97249 C118.965564,142.480029 117.527538,142.677405 115.003942,143.184944 C110.901337,144.030842 105.417099,145.934112 101.59646,147.809186 C88.3440598,154.294403 79.194264,165.0937 76.4028009,177.612989 C75.838869,180.094289 75.7683775,180.911991 75.7683775,185.085087 C75.7683775,189.229987 75.838869,190.11818 76.3746043,192.472595 C80.0965551,208.826622 95.1535379,220.908863 114.637386,223.108198 C118.866876,223.573442 137.138271,223.573442 141.36776,223.108198 C157.016872,221.345911 170.466649,212.858735 176.514819,200.959771 C178.122025,197.773556 178.897431,195.715204 179.616444,192.472595 C180.166278,190.11818 180.236769,189.229987 180.236769,185.099185 C180.236769,180.911991 180.166278,180.094289 179.602346,177.612989 C175.542036,159.426184 157.905065,145.130509 136.292373,142.409537 C132.287333,142.013669 128.26152,141.867704 124.238328,141.97249 L124.224229,141.97249 Z M133.317632,155.182596 C140.560826,155.966644 147.516637,158.449482 153.619182,162.429121 C156.763102,164.515669 161.189968,168.886142 163.07914,171.762195 C165.419458,175.300868 166.744698,178.924131 167.350925,183.3228 C167.632891,185.338856 167.491908,186.861473 166.744698,190.11818 C165.616834,194.982093 162.064063,200.05748 157.270641,203.610251 C154.248665,205.642057 150.98571,207.29011 147.556913,208.516459 C142.171363,210.236452 138.646789,210.546614 126.057008,210.462024 C117.851799,210.377435 116.385575,210.321041 114.03116,209.869896 C105.995129,208.361378 99.6226986,205.161064 94.9984567,200.283053 C91.2765059,196.335529 89.5706117,192.740463 88.6542223,186.946062 C88.2312734,184.239189 89.0066798,179.770028 90.5856892,176.005783 C92.5030578,171.409737 97.4656589,165.714025 102.371867,162.429121 C108.053481,158.636679 115.539678,155.943904 122.419647,155.210792 C125.056029,154.928827 130.68125,154.928827 133.317632,155.182596 L133.317632,155.182596 Z M55.7346953,0.101312352 C52.2470459,0.750582118 48.9536572,2.18752185 46.1055574,4.30260531 C38.0131341,10.4353652 31.7534896,23.4903896 29.1030095,39.7457277 C28.1161286,45.8925859 27.4253119,54.4079582 27.4253119,60.9354704 C27.4253119,68.6049448 28.327603,78.4173605 29.6105482,85.1986421 C29.8925142,86.70716 30.0475955,88.0464984 29.9348091,88.1310882 C29.0666637,88.8584037 28.187773,89.5727961 27.2984272,90.2740296 C22.2280329,94.4607184 17.7297665,99.2955252 13.919142,104.654294 C7.00374491,114.469576 2.46668664,125.759129 0.666741378,137.630214 C-0.0959911738,143.979429 -0.20464814,150.39019 0.342480512,156.761605 C1.62542568,167.758278 4.92442753,177.034959 10.5919435,185.522134 L12.4247223,188.271302 L11.9030853,189.173594 C8.11064299,195.546024 4.88213263,204.752213 3.37361469,213.591847 C2.18935762,220.584603 2.03427633,222.459676 2.03427633,231.835045 C2.03427633,241.280905 2.16116102,243.155979 3.2749266,249.683491 C4.61426496,257.508046 7.33523657,265.797846 10.3663707,271.310281 C11.3673499,273.114863 13.7922573,276.850912 14.0883216,277.048288 C14.1870096,277.090583 13.8909454,277.992874 13.4397998,279.036148 C9.71086013,287.458809 7.11301674,296.337934 5.71393224,305.442261 C4.83983773,311.321252 4.71295305,313.224522 4.71295305,319.413675 C4.71295305,327.308722 5.1500003,331.143459 6.79950123,337.445399 L7.0391723,338.361788 L27.8764575,338.361788 L27.1715426,337.078843 C22.9843479,329.296582 22.5895955,314.874023 26.2128583,300.465562 C27.8623592,293.811165 29.7374329,288.919055 33.2338109,282.194167 L35.3203591,278.105661 L35.3203591,275.610262 C35.3203591,273.284042 35.2780642,273.016175 34.5167561,271.47946 C33.8166828,270.154673 32.8911549,268.961982 31.7816862,267.954886 C29.4966203,265.776166 27.6536216,263.17682 26.3538412,260.29951 C20.3761627,247.329075 19.2201022,228.070799 23.4213952,211.646281 C25.1695842,204.794508 28.0597354,198.704043 31.0908695,195.376845 C33.0470618,193.368302 34.1703179,190.693643 34.2347901,187.890648 C34.2347901,185.14148 33.2479092,182.885752 31.0767712,180.531337 C24.7931717,173.803356 20.766464,165.281718 19.5584614,156.155378 C17.5846996,142.621012 21.1656674,127.88829 29.2862873,116.200801 C37.2236294,104.724786 48.3612852,97.3654737 60.8241811,95.4058102 C63.6297425,94.9405664 68.8602112,95.0110579 71.7644607,95.5467932 C74.9506762,96.1107252 76.9385363,95.9415456 78.9827896,94.968763 C81.506385,93.7704076 82.7611336,92.2900863 84.2555532,88.8923963 C85.566695,85.8612621 86.5817724,84.1976629 89.3309407,80.7717764 C92.6299425,76.6832698 95.816158,73.8777084 100.919742,70.4941168 C106.742339,66.6875762 113.382638,63.9102114 119.980642,62.5849713 C122.377352,62.0915309 123.505216,62.0210394 128.002573,62.0210394 C132.499931,62.0210394 133.613696,62.0915309 136.024505,62.5849713 C146.120169,64.7567922 155.442628,69.6128481 163.008649,76.6409749 C164.65815,78.1776895 168.619771,83.0838973 169.888618,85.1281506 C170.36796,85.9317536 171.227957,87.6235495 171.749594,88.8923963 C173.229915,92.2900863 174.498762,93.7704076 177.022357,94.9546647 C178.996119,95.913349 181.054471,96.1107252 184.113801,95.5890881 C188.949518,94.7713868 192.671469,94.8418783 197.408497,95.8146609 C213.53695,99.0572695 227.578856,112.351965 233.796205,130.172214 C239.22405,145.793129 237.687336,162.133057 229.623109,174.62415 C228.255574,176.738894 226.902137,178.43069 224.928376,180.531337 C220.684788,185.070989 220.684788,190.710308 224.914277,195.376845 C231.864739,202.975828 236.207014,221.68427 234.895873,238.179279 C234.021778,249.063166 231.230315,258.80509 227.38148,264.317525 C226.429547,265.6139 225.373366,266.830394 224.223461,267.954886 C223.114204,268.962178 222.188706,270.154829 221.488391,271.47946 C220.727083,273.016175 220.684788,273.284042 220.684788,275.610262 L220.684788,278.119759 L222.771336,282.208265 C226.267714,288.919055 228.128689,293.811165 229.792289,300.465562 C233.359158,314.676647 233.048996,328.803142 228.960489,336.85327 C228.724619,337.300192 228.517426,337.761668 228.340164,338.234904 C228.340164,338.319493 232.978504,338.361788 238.660118,338.361788 L248.951876,338.361788 L249.233842,337.318514 L249.741381,335.429342 C250.009249,334.357872 250.544984,331.199853 250.982031,328.15462 C251.390882,325.095289 251.390882,313.830749 250.982031,310.418961 C249.431218,298.082949 246.823033,288.284632 242.565347,279.036148 C242.114202,277.992874 241.818137,277.090583 241.916825,277.048288 C242.029612,276.977797 242.720428,276.005014 243.439442,274.905347 C248.740402,266.883415 251.997109,256.803131 253.64661,243.494338 C254.083657,239.82878 254.083657,224.066882 253.64661,220.542308 C252.476451,211.448905 251.080719,205.287949 248.740402,199.042403 C247.405204,195.657736 245.85596,192.361471 244.102062,189.173594 L243.566326,188.271302 L245.413203,185.536233 C251.080719,177.02086 254.379721,167.74418 255.662666,156.775704 C256.206085,150.399135 256.092703,143.983599 255.324307,137.630214 C253.517617,125.763325 248.986399,114.476297 242.086005,104.654294 C238.270904,99.2947421 233.767875,94.45991 228.692621,90.2740296 C227.807979,89.5727214 226.933788,88.858329 226.070338,88.1310882 C226.029145,87.1428202 226.138482,86.1540345 226.394599,85.1986421 C229.327045,69.8737916 229.228357,50.7564989 226.154928,35.8123025 C223.476251,22.7854746 218.612338,12.4373235 212.338595,6.45964498 C207.347797,1.69442008 202.244213,-0.335734902 196.125552,0.0449191578 C182.083647,0.876718769 170.748615,17.0333689 166.293552,42.4807976 C165.654292,45.8655619 165.197786,49.282298 164.926017,52.7161624 C164.926017,53.2237011 164.827329,53.6466501 164.714543,53.6466501 C163.983505,53.3422533 163.280593,52.9742858 162.613896,52.5469828 C152.158955,46.244864 140.20934,42.8522442 128.002573,42.7204687 C116.272789,42.7204687 104.218744,46.1463553 93.3771523,52.5610811 C92.7150342,52.9877809 92.0168567,53.3557393 91.2906041,53.6607484 C91.1778178,53.6607484 91.0791297,53.2377994 91.0791297,52.7302607 C90.809466,49.3008417 90.3529429,45.8886844 89.7115947,42.5089942 C85.665383,19.6274558 76.360506,4.49998148 63.9962982,0.67934259 C61.2878013,0.101125878 58.5114656,-0.0934549157 55.7487936,0.101312352 L55.7346953,0.101312352 Z M59.8654968,19.8671269 C63.3618748,22.6444917 67.2389069,30.5677354 69.4805364,39.4355652 C69.9034853,41.0286729 70.3264343,42.87555 70.453319,43.5522683 C70.5520071,44.2148884 70.8198747,45.6952097 71.0313492,46.8371719 C71.9759352,51.9830508 72.4129825,57.5518787 72.4693756,64.319062 L72.4975722,71.0157538 L70.8057764,73.4829561 L69.1421772,75.9924532 L65.2228502,75.9924532 C60.6550015,75.9924532 56.1153494,76.5704834 51.7730734,77.7406422 L48.4176784,78.5865401 C47.9524346,78.6852282 47.8819431,78.5442452 47.6140754,76.5563851 C46.1789769,65.6814134 46.254887,54.6602097 47.8396482,43.8060377 C49.5878372,32.6965785 53.6622454,22.6444917 57.6520639,19.683849 C58.5966499,18.978934 58.7658295,18.9930323 59.8654968,19.8671269 L59.8654968,19.8671269 Z M198.38128,19.6979473 C200.77799,21.4743329 203.42847,26.1831646 205.402232,32.2172363 C209.349756,44.2571833 210.47762,60.8085857 208.391072,76.5563851 C208.123204,78.5301469 208.052712,78.6852282 207.587468,78.5865401 L204.232073,77.7406422 C199.844217,76.5739638 195.322603,75.9862487 190.782297,75.9924532 L186.86297,75.9924532 L185.185272,73.4829561 L183.507575,71.0157538 L183.535771,64.3331603 C183.592164,54.9013986 184.466259,47.5561851 186.552807,39.3509754 C188.76624,30.5677354 192.671469,22.6444917 196.13965,19.8671269 C197.239317,18.9930323 197.408497,18.978934 198.38128,19.6979473 L198.38128,19.6979473 Z" fill="currentColor"></path>
+    </g></svg></span><span class="dg-label">Ollama</span></div><div class="dg-node dg-node--pill is-hit" data-id="azure" style="left: 140px; top: 289px;"><span class="dg-ic" data-icon="azure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 242" aria-hidden="true" focusable="false"><defs>
+        <linearGradient x1="58.9717389%" y1="7.4114724%" x2="37.1905196%" y2="103.76182%" id="Azure-linearGradient-1-dgi82">
+            <stop stop-color="#114A8B" offset="0%"></stop>
+            <stop stop-color="#0669BC" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="59.7188447%" y1="52.3127289%" x2="52.6914332%" y2="54.8636556%" id="Azure-linearGradient-2-dgi82">
+            <stop stop-color="#000000" stop-opacity="0.3" offset="0%"></stop>
+            <stop stop-color="#000000" stop-opacity="0.2" offset="7.1%"></stop>
+            <stop stop-color="#000000" stop-opacity="0.1" offset="32.1%"></stop>
+            <stop stop-color="#000000" stop-opacity="0.05" offset="62.3%"></stop>
+            <stop stop-color="#000000" stop-opacity="0" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="37.2789399%" y1="4.60005789%" x2="62.4733904%" y2="99.9794963%" id="Azure-linearGradient-3-dgi82">
+            <stop stop-color="#3CCBF4" offset="0%"></stop>
+            <stop stop-color="#2892DF" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+				<path d="M85.3432536,0.00290931225 L161.095926,0.00290931225 L82.4572158,233.000999 C80.7999506,237.910266 76.1963409,241.216897 71.0148908,241.216897 L12.0605874,241.216897 C8.17631708,241.216897 4.52963465,239.346777 2.26398956,236.191716 C-0.00165554136,233.036655 -0.608845705,228.983428 0.632808896,225.302959 L73.8980192,8.2188071 C75.5546242,3.30737742 80.1599649,0 85.3432536,0 L85.3432536,0.00290931225 Z" fill="url(#Azure-linearGradient-1-dgi82)"></path>
+				<path d="M195.422901,156.282432 L75.2973984,156.282432 C73.0119231,156.279908 70.9577304,157.676287 70.1192383,159.802395 C69.2807461,161.928503 69.8287946,164.351151 71.5007459,165.909349 L148.690618,237.955558 C150.937998,240.051977 153.897138,241.216897 156.970521,241.216897 L224.990241,241.216897 L195.422901,156.282432 Z" fill="#0078D4"></path>
+				<path d="M85.3432536,0.00282026831 C80.0982223,-0.017218565 75.4499031,3.37677358 73.8718354,8.37881927 L0.722997576,225.105126 C-0.602635687,228.800183 -0.0443562611,232.909431 2.21904685,236.116884 C4.48244996,239.324337 8.16695154,241.227505 12.0925898,241.216941 L72.5684635,241.216941 C77.154039,240.397586 80.9441027,237.174364 82.4892183,232.779891 L97.0765099,189.788984 L149.182292,238.389046 C151.365814,240.195147 154.104928,241.193803 156.938519,241.216941 L224.705129,241.216941 L194.983595,156.282435 L108.341367,156.3028 L161.369401,0.00282026831 L85.3432536,0.00282026831 Z" fill="url(#Azure-linearGradient-2-dgi82)"></path>
+				<path d="M182.098251,8.20716985 C180.443985,3.30365177 175.845517,0.00290931225 170.670472,0.00290931225 L86.2451404,0.00290931225 C91.4198966,0.00290931225 96.0178956,3.30421162 97.6729189,8.20716985 L170.941039,225.30005 C172.18363,228.981191 171.576996,233.035501 169.311351,236.191716 C167.045705,239.34793 163.398467,241.219806 159.51326,241.219806 L243.941501,241.219806 C247.826196,241.219806 251.472566,239.346605 253.737531,236.190534 C256.002496,233.034464 256.608798,228.980705 255.366371,225.30005 L182.098251,8.20716985 Z" fill="url(#Azure-linearGradient-3-dgi82)"></path>
+		</g></svg></span><span class="dg-label">Azure</span></div><div class="dg-node dg-node--pill" data-id="elevenlabs" style="left: 24px; top: 166px;"><span class="dg-ic" data-icon="elevenlabs"><svg data-ic="ink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 416" aria-hidden="true" focusable="false"><g>
+        <path d="M170.666667,0 L256,0 L256,415.288889 L170.666667,415.288889 L170.666667,0 Z M0,0 L85.3333333,0 L85.3333333,415.288889 L0,415.288889 L0,0 Z" fill="currentColor"></path>
+    </g></svg></span><span class="dg-label">ElevenLabs</span></div><div class="dg-node dg-node--pill" data-id="drive" style="left: 142px; top: 43px;"><span class="dg-ic" data-icon="google-drive"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 238" aria-hidden="true" focusable="false"><defs>
+        <path d="M77.303013,29.2696361 C99.8343226,-9.75577512 156.165677,-9.75731561 178.696987,29.2696361 L248.07019,149.428404 C270.601499,188.455356 242.436592,237.238275 197.372432,237.238275 L58.6275676,237.238275 C13.563408,237.238275 -14.6014992,188.455356 7.92981036,149.428404 L77.303013,29.2696361 Z" id="path-1-dgi84"></path>
+        <linearGradient x1="86.9238621%" y1="94.293942%" x2="7.62952552%" y2="45.9524317%" id="linearGradient-3-dgi84">
+            <stop stop-color="#FFE921" offset="9%"></stop>
+            <stop stop-color="#FEC700" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="99.5381738%" y1="93.9010829%" x2="23.4369107%" y2="54.0328204%" id="linearGradient-4-dgi84">
+            <stop stop-color="#A9A8FF" offset="15%"></stop>
+            <stop stop-color="#6D97FF" offset="33%"></stop>
+            <stop stop-color="#3186FF" offset="48%"></stop>
+        </linearGradient>
+        <linearGradient x1="87.1278959%" y1="51.5184912%" x2="-0.638984139%" y2="93.0781332%" id="linearGradient-5-dgi84">
+            <stop stop-color="#0EBC5F" offset="55%"></stop>
+            <stop stop-color="#78C9FF" offset="85%"></stop>
+        </linearGradient>
+    </defs>
+    <g>
+        <mask id="mask-2-dgi84" fill="white">
+            <use xlink:href="#path-1-dgi84"></use>
+        </mask>
+        <g mask="url(#mask-2-dgi84)">
+            <g transform="translate(-42.8696, -58.6696)">
+                <polygon fill="url(#linearGradient-3-dgi84)" points="341.719213 295.937182 200.166022 295.937182 170.873471 245.202453 241.650066 122.61278"></polygon>
+                <polygon fill="url(#linearGradient-4-dgi84)" points="0 295.915615 100.069146 122.591213 100.069146 122.594294 70.787379 173.316699 129.357076 173.316699 200.139833 295.912534 0.00154049703 295.914074"></polygon>
+                <polygon fill="url(#linearGradient-5-dgi84)" points="170.881173 0 241.66239 122.600456 212.376001 173.325942 70.8120269 173.325942"></polygon>
+            </g>
+        </g>
+    </g></svg></span><span class="dg-label">Drive</span></div></div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 4: ESTÁNDAR VISUAL + MOMENTO DEALT IRIS-OPENS -->
+  <section class="section ground-inverse mo-io is-live mo-io--surface is-open" id="estandar" data-moment="iris-opens" data-moment-opts="{&quot;from&quot;:&quot;surface&quot;}" aria-labelledby="estandar-h" data-moment-mounted="1" style="--mo-cx: 0.0px; --mo-cy: 0.0px; --mo-r: 2.0px;">
+    <div class="wrap">
+      <div class="grid studio-split">
+        <div class="span-5 stack-5">
+          <h2 id="estandar-h" style="">Estándar de video en 1920×1080</h2>
+          <p style="">Los cuatro flujos de video mantienen exactamente el mismo encuadre de lámina, logo institucional y posición del avatar, con voz local Piper a costo cero.</p>
+          <ul class="rows">
+            <li style=""><span>Lámina de fondo</span><span class="rows__value mono">1920 × 1080 · X 0 Y 0</span></li>
+            <li style=""><span>Avatar docente</span><span class="rows__value mono">600 × 337.5 · X 1320 Y 371</span></li>
+            <li style=""><span>Logo USS</span><span class="rows__value mono">300 × 76.2 · X 1600 Y 20</span></li>
+            <li style=""><span>Voz local / Azure</span><span class="rows__value mono">US$ 0 · 240 clases/mes</span></li>
+          </ul>
+        </div>
+        <div class="span-6 start-7">
+          <div class="frame spec-frame" data-visual="" role="img" aria-label="Plano técnico 16 a 9 de 1920 por 1080 píxeles mostrando la zona de contenido, el logo USS en X 1600 Y 20 y el avatar docente en X 1320 Y 371" style="">
+            <div class="spec-canvas">
+              <div class="spec-bar">
+                <span class="mono">1920 × 1080 · 0°</span>
+                <span class="spec-pill">Guía F16 · Medidas únicas</span>
+              </div>
+              <div class="spec-stage">
+                <div class="spec-slide">
+                  <span class="mono spec-tag">Área de lámina · 1920 × 1080</span>
+                  <div class="spec-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+                </div>
+                <div class="spec-logo-box">
+                  <img src="img/logo-uss.png" alt="" width="110" height="28">
+                  <span class="mono">X 1600 · Y 20</span>
+                </div>
+                <div class="spec-avatar-box">
+                  <span class="spec-dot" aria-hidden="true"></span>
+                  <strong>Avatar docente</strong>
+                  <span class="mono">X 1320 · Y 371</span>
+                </div>
+              </div>
+              <div class="spec-foot">
+                <span class="spec-chip"><img src="assets/icons/pdf.svg" alt="">PDF / PNG</span>
+                <span class="spec-chip"><img src="assets/icons/html.svg" alt="">HTML GSAP</span>
+                <span class="spec-chip"><img src="assets/icons/video.svg" alt="">Hyperframes</span>
+                <span class="spec-chip"><img src="assets/icons/google-slides.svg" alt="">Google Vids</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <div class="mo-io__stage" aria-hidden="true"><div class="mo-io__cover"></div><div class="mo-io__ring"></div></div></section>
+
+  <!-- PANTALLA 5: ACCESO DEL EQUIPO -->
+  <section class="section" id="acceso" aria-labelledby="acceso-h">
+    <div class="wrap">
+      <div class="grid studio-split">
+        <div class="span-5 stack-5">
+          <h2 id="acceso-h">Acceso al estudio de video USS</h2>
+          <p>Ingresa la clave configurada en la PC del estudio para administrar clases, editar bloques y lanzar videos finales.</p>
+          <form id="f-login" class="acceso-form" action="/api/login" method="post" novalidate="" data-enlazado="1">
+            <div class="field">
+              <label for="clave">Clave del equipo</label>
+              <input type="password" id="clave" name="clave" autocomplete="current-password" required="" aria-describedby="clave-err">
+              <p class="field__error" id="clave-err" hidden="">Escribe la clave del equipo.</p>
+            </div>
+            <button type="submit" class="btn btn--secondary" id="b-entrar">Validar clave y entrar</button>
+            <p class="form__status" role="status" data-form-status="" id="login-estado"></p>
+          </form>
+          <p class="t-small">La clave se define en el archivo <code>.env</code> de la PC del estudio (<code>WEB_CLAVE</code>) y se actualiza desde Ajustes.</p>
+        </div>
+        <div class="span-6 start-7">
+          <div class="frame frame--photo acceso-media" data-visual="">
+            <img class="frame__img" src="img/video-avatar.jpg" srcset="img/video-avatar-sm.jpg 480w, img/video-avatar.jpg 800w" sizes="(max-width: 639px) 342px, 628px" alt="Editor del Estudio de clases USS reproduciendo una clase animada con avatar docente y barra de avance">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- PANTALLA 6: CLOSE-TYPE + FOOTER-COLUMNS -->
+<footer class="footer closing bg-halo" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Produce tu próxima clase en video</h2>
+        <p class="t-small muted">Voz local Piper sin costo · respaldo automático en Google Drive USS.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#acceso">Entrar al estudio<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="img/logo-uss.png" alt="Estudio de clases USS" width="118" height="30"></a>
+          <p class="footer__lede">Clases en video para docentes USS.</p>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Estudio</h3>
+          <ul>
+            <li><a href="#estudio">Editor de clases</a></li>
+            <li><a href="#acceso">Acceso docente</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Flujos</h3>
+          <ul>
+            <li><a href="#flujos">Flujos de video e IA</a></li>
+            <li><a href="#estudio">Cola de render</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Estándar</h3>
+          <ul>
+            <li><a href="#estandar">Medidas 1920×1080</a></li>
+            <li><a href="#estandar">Voces y costos</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Acceso</h3>
+          <ul>
+            <li><a href="#acceso">Entrar al estudio</a></li>
+            <li><a href="#top">Volver al inicio</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 Centro de Informática · Universidad Señor de Sipán</span>
+        <div class="socials"></div>
+        <details class="credits">
+          <summary>Product names and logos are trademarks of their owners</summary>
+          <p>Google Drive, Gmail, Google Slides, Gemini, Claude, Groq, Ollama, ElevenLabs, Microsoft Azure, Node.js y Playwright son marcas registradas de sus respectivos propietarios. Capturas de interfaz y fotografía de aula del Estudio de clases USS.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Acceso rápido" data-bar="hidden" inert="">
+  <a class="btn btn--primary" href="#acceso">Entrar al estudio</a>
+</nav>
+
+<!-- PLANTILLA DEL ESPACIO DE TRABAJO AUTENTICADO (se monta al iniciar sesión) -->
+<template id="tpl-workspace">
+  <a class="saltar" href="#app">Ir al contenido</a>
+  <aside id="barra" class="lateral">
+    <a href="#/" class="marca"><span class="marca-u" aria-hidden="true">U</span><span>Estudio de clases<small>Centro de Informática USS</small></span></a>
+    <nav class="menu" id="menu" aria-label="Principal"></nav>
+    <div class="lateral-pie">
+      <p class="lateral-tit">Servicios</p>
+      <ul class="servicios" id="servicios"></ul>
+      <button id="salir" class="menu-item" type="button"></button>
+    </div>
+  </aside>
+  <main id="app" tabindex="-1"><div class="pantalla-carga"><span class="anillo-carga"></span></div></main>
+  <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+</template>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="app.js"></script>
+
+
+</body></html>

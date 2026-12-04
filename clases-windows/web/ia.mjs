@@ -202,8 +202,8 @@ function fichaTexto(ficha, { extension = true } = {}) {
   const objetivo = palabrasObjetivo(ficha);
   return [
     'FICHA DE LA CLASE',
-    `Nombre del avatar: ${f('avatar') || 'SIPANCITOBOT'}`,
-    `Rol del avatar: ${f('rol_avatar') || 'Asistente docente IA'}`,
+    `Nombre del avatar: ${f('avatar') || 'Docente USS'}`,
+    `Rol del avatar: ${f('rol_avatar') || 'Centro de Informática USS'}`,
     `Universidad: ${f('institucion') || 'Universidad Señor de Sipán'}`,
     `Curso: ${f('curso')}`,
     `Módulo: ${f('modulo')}`,
@@ -414,13 +414,15 @@ export async function completarPartes(pedir, ficha, bloques) {
 async function revisarGuion(pedir, ficha, bloques) {
   const n = t => String(t).split(/\s+/).filter(Boolean).length;
   try {
-    const { datos } = await pedir(`${INTRO()}\n\n${skill('revision')}\n\n${FORMATO_SIGUE}`, [
-      fichaTexto(ficha, { extension: false }), '', 'GUION:', JSON.stringify(bloques.map(b => ({ id: b.id, parte: b.parte, texto: b.texto })))].join('\n'));
+    const req = [`${INTRO()}\n\n${skill('revision')}\n\n${FORMATO_SIGUE}`, [
+      fichaTexto(ficha, { extension: false }), '', 'GUION:', JSON.stringify(bloques.map(b => ({ id: b.id, parte: b.parte, texto: b.texto })))].join('\n')];
+    let { datos, cortada } = await pedir(...req, { pensar: true });
+    if (cortada && !Array.isArray(datos.bloques)) ({ datos } = await pedir(...req));
     const nuevos = Object.fromEntries((Array.isArray(datos.bloques) ? datos.bloques : []).filter(b => b && b.texto)
       .map(b => [dosDigitos(parseInt(b.id, 10) || 0), String(b.texto).replace(/\s+/g, ' ').trim()]));
     return bloques.map(b => {
       const t = nuevos[b.id];
-      return t && n(t) >= n(b.texto) * 0.7 && n(t) <= n(b.texto) * 1.4 + 3 ? { ...b, texto: t } : b;
+      return t && n(t) >= n(b.texto) * 0.65 && n(t) <= n(b.texto) * 1.45 + 4 ? { ...b, texto: t } : b;
     });
   } catch (e) {
     console.warn(`[!] No se pudo revisar el guion (${texto(e).slice(0, 120)}): queda como vino.`);
@@ -456,7 +458,7 @@ async function corregirOrtografia(pedir, bloques, diapositivas, conGuion) {
     const errores = (Array.isArray(datos.errores) ? datos.errores : [])
       .map(e => ({ mal: String((e && e.mal) || '').trim(), bien: String((e && e.bien) || '').trim() }))
       .filter(e => e.mal && e.bien && e.mal !== e.bien && e.mal.length <= 60 && e.mal.split(/\s+/).length <= 8 && todo.includes(e.mal)
-        && !/[.:/]\w/.test(e.mal)); // nunca direcciones ni comandos
+        && !/(?:https?:\/\/|\.(?:com|pe|edu|org|net|io|dev|html|css|js|mjs|json)\b)/i.test(e.mal)); // nunca direcciones ni archivos
     if (!errores.length) return;
     const arreglar = t => errores.reduce((s, e) => s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escRe(e.mal)}(?![\\p{L}\\p{N}])`, 'gu'), e.bien), String(t));
     if (conGuion) for (const b of bloques) b.texto = arreglar(b.texto);
@@ -489,17 +491,22 @@ async function diapositivasPorPartes(pedir, ficha, bloques) {
   const ultimo = ids[ids.length - 1];
   const tipoPedido = b => (TIPO_DE_PARTE[b.parte] ? `${b.id} ${TIPO_DE_PARTE[b.parte]} (${b.parte})` : `${b.id} ${b.parte || 'libre'}`);
   const hechas = {};
+  const reintentoRep = new Set();
   let sinAvance = 0;
   let porParte = ids.length; // si una respuesta se corta, las siguientes piden menos diapositivas a la vez
   for (let parte = 0; parte < 12; parte++) {
     const faltan = ids.filter(id => !hechas[id]).slice(0, porParte);
     if (!faltan.length) break;
     const listas = ids.filter(id => hechas[id]).map(id => `${id} (${hechas[id].tipo})`);
+    const bloqueAntesDe = id => { const k = ids.indexOf(id); return k > 0 ? hechas[ids[k - 1]] : null; };
+    const prohibidos = faltan.map(id => { const ant = bloqueAntesDe(id); return ant ? `bloque ${id} ≠ ${ant.tipo}` : ''; }).filter(Boolean);
     const usuario = [
       fichaTexto(ficha, { extension: false }), '',
       'GUION COMPLETO (cada diapositiva acompaña a su bloque):', JSON.stringify(bloques), '',
       listas.length ? `Ya están hechas las diapositivas de los bloques ${listas.join(', ')}: no las repitas y varía los tipos.` : '',
       `Crea las diapositivas SOLO para estos bloques, una por bloque y en orden: ${faltan.join(', ')}.`,
+      'REGLA ESTRICTA: nunca pongas dos diapositivas seguidas con el mismo "tipo" (ej. nunca dos "codigo" ni dos "lista" seguidas).',
+      prohibidos.length ? `Restricción de variedad: ${prohibidos.join(' · ')}.` : '',
       conPartes ? `Tipo de cada bloque (los de "desarrollo" los eliges tú): ${bloques.filter(b => faltan.includes(b.id)).map(tipoPedido).join(' · ')}.`
         : faltan.includes(ultimo) ? `La del bloque ${ultimo} es de tipo cierre.` : '',
     ].filter(Boolean).join('\n');
@@ -510,7 +517,15 @@ async function diapositivasPorPartes(pedir, ficha, bloques) {
     lista.forEach((d, k) => {
       const v = String(d.bloque == null ? '' : d.bloque).trim();
       const id = /^\d+$/.test(v) ? dosDigitos(+v) : d.bloque == null ? faltan[k] : null;
-      if (id && faltan.includes(id) && !hechas[id] && diapositivaCompleta(d)) { hechas[id] = { ...d, bloque: id }; nuevas++; }
+      if (!id || !faltan.includes(id) || hechas[id] || !diapositivaCompleta(d)) return;
+      const bObj = bloques.find(x => x.id === id);
+      const ant = bloqueAntesDe(id);
+      if ((!bObj || !TIPO_DE_PARTE[bObj.parte]) && ant && ant.tipo === d.tipo && !reintentoRep.has(id)) {
+        reintentoRep.add(id); // pide una alternativa variada para no repetir tipo consecutivo
+        return;
+      }
+      hechas[id] = { ...d, bloque: id };
+      nuevas++;
     });
     if (cortada) porParte = Math.max(2, nuevas + 1);
     if (!nuevas && ++sinAvance >= 2) break;
@@ -954,16 +969,23 @@ export function normalizar(datos, ficha, base = {}) {
     .map(a => ({ titulo: corto(a && a.titulo, 30), desde: idOk(a && a.desde) }))
     .filter(a => a.titulo && a.desde).slice(0, 6);
 
+  const SIGLAS_TEMA = { css: 'CSS', html: 'HTML', html5: 'HTML5', sql: 'SQL', php: 'PHP', js: 'JavaScript', javascript: 'JavaScript', ia: 'IA', ux: 'UX', ui: 'UI', seo: 'SEO', api: 'API', excel: 'Excel', word: 'Word', powerpoint: 'PowerPoint', gmail: 'Gmail', python: 'Python', canva: 'Canva' };
+  const temaCrudo = corto(ficha.tema || datos.tema || base.tema, 120);
+  const temaLimpio = temaCrudo && temaCrudo === temaCrudo.toLowerCase()
+    ? (SIGLAS_TEMA[temaCrudo] || temaCrudo.replace(/\b([a-z0-9]+)\b/gi, w => SIGLAS_TEMA[w.toLowerCase()] || w).replace(/^./, c => c.toUpperCase()))
+    : temaCrudo;
+
   return {
     ...base,
-    avatar: ficha.avatar || base.avatar || 'SIPANCITOBOT',
-    rol_avatar: ficha.rol_avatar || base.rol_avatar || 'Asistente docente IA',
+    avatar: ficha.avatar || base.avatar || 'Docente USS',
+    rol_avatar: ficha.rol_avatar || base.rol_avatar || 'Centro de Informática USS',
+    avatar_tipo: ficha.avatar_tipo || base.avatar_tipo || 'docente-anim-hombre',
     docente: ficha.docente || base.docente || '',
     institucion: ficha.institucion || base.institucion || 'Universidad Señor de Sipán',
     curso: ficha.curso || base.curso || '',
     modulo: corto(ficha.modulo != null ? ficha.modulo : base.modulo, 60),
-    banda: ficha.banda || ficha.curso || base.banda || '',
-    tema: corto(ficha.tema || datos.tema || base.tema, 120),
+    banda: ficha.banda || ficha.curso || base.banda || temaLimpio,
+    tema: temaLimpio,
     nivel: ficha.nivel || base.nivel || 'Básico',
     duracion_objetivo: segundos(ficha.duracion) || base.duracion_objetivo || 150,
     voz: base.voz || { proveedor: 'auto', elevenlabs_voz: '' },

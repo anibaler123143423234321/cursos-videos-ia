@@ -1,0 +1,11 @@
+{
+ "page": "clases-mac/web/publico/index.html",
+ "url": null,
+ "root": "clases-mac/web/publico",
+ "kind": "software",
+ "category": "clases en video con IA",
+ "primary": "Entrar al estudio",
+ "rounds": 3,
+ "start": "2026-12-02T16:17:45.153Z",
+ "by": "gate.mjs --start"
+}

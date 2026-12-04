@@ -1,0 +1,191 @@
+{
+ "start": "2026-12-02T16:17:45.153Z",
+ "round": 1,
+ "idle": 0,
+ "errors": 0,
+ "status": "pass",
+ "history": [
+  {
+   "at": "2026-12-02T17:15:24.361Z",
+   "mode": "manual",
+   "status": "error",
+   "fails": 0,
+   "round": 0,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-02T17:18:19.366Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 1,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-02T17:20:54.472Z",
+   "mode": "manual",
+   "status": "pass",
+   "fails": 0,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "clases-mac/web/publico/index.html",
+  "url": null,
+  "root": "clases-mac/web/publico",
+  "kind": "software",
+  "category": "clases en video con IA",
+  "primary": "Entrar al estudio",
+  "rounds": 3,
+  "start": "2026-12-02T16:17:45.153Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "fp": "a8e5f0d9b4e83d0a",
+ "page": "clases-mac/web/publico/index.html",
+ "found": {
+  "fails": [],
+  "warns": [
+   {
+    "check": "assets",
+    "where": "(the page)",
+    "msg": "the data file api/estado did not load (404)",
+    "fix": "fix the path, or remove the reference",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "flush",
+    "where": "section#estandar > div.mo-io__stage > div.mo-io__cover",
+    "msg": "its first line sits 24px under the top edge of section#estandar, where the ground changes",
+    "fix": "give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-buttons",
+    "where": "header#portada-nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary \"Entrar al estudio\"",
+    "msg": "\"Entrar al estudio\" does not start with a verb (book, buy, try, start, get, see...)",
+    "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "text-contrast",
+    "where": "div.app__pane.app__pane--open > div.ui.ui-panel > div.ui-pipe__head > span.ui-pipe__run \"#15 bloques\"",
+    "msg": "1 line of text in drawn mocks read under 4.5:1 (1 colour pair), the worst \"#15 bloques\" in #848484 on #ffffff at 3.74:1",
+    "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "busy-ground",
+    "where": "h1#hero-h \"Clases en video para la USS\"",
+    "msg": "text over a detailed part of a picture (its ground changes by 1.5 L* from one pixel to the next under the words) (and 1 more like it: \"Guion, láminas, voz y av\")",
+    "fix": "move the text to a calm part of the picture, or put it on a panel",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#flujos / section#estandar",
+    "msg": "139px between these sections, -29% against the median 196px of gaps at a change of ground",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#estudio / section#flujos",
+    "msg": "uneven space at the edge of a band: 72px outside its edge, 113px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-current",
+    "where": "header#portada-nav",
+    "msg": "the nav stays on screen with 4 links to the page's sections, but never marks the one you are in (no link changes as the page scrolls)",
+    "fix": "mark the link of the section on screen (a colour, a weight or a line under it) as the visitor scrolls",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "action-repeat",
+    "where": "header#portada-nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary \"entrar al estudio\"",
+    "msg": "\"entrar al estudio\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
+    "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav",
+    "where": "header#portada-nav > div.wrap.nav__bar > button.nav__toggle",
+    "msg": "the nav is lopsided: its last item ends 13px inside the content's edge (366px), while its first starts on the other edge",
+    "fix": "start the nav's first item and end its last on the content's two edges",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#top > section.hero.hero--triptych / section#estudio",
+    "msg": "116px between these sections, -43% against the median 204px of gaps at a change of ground",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "visual-caption",
+    "where": "div.ly-collage__set:nth-of-type(2) > div.ly-piece.pc-salida > div.pc-field > span \"Piper local\"",
+    "msg": "a muted 13px line of 2 rows sits 2px under the picture editor-web-sm.jpg: it reads as a caption: \"Piper local\"; no caption or description under any image, render or visual (house rule)",
+    "fix": "take the line away: no caption or description under, over or on any image, render or visual; a licence credit goes in one footer line",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 90,
+   "layout": 4
+  }
+ },
+ "open": [],
+ "waived": [],
+ "warnCount": 12,
+ "note": "consistency.mjs gave no report (exit 1: Error: Chrome exited early (null)); check.mjs could not run (exit 2: check: Chrome did not start)",
+ "at": "2026-12-02T17:20:54.473Z",
+ "roundKey": "ffae00e541aca825:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null
+}

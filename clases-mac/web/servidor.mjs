@@ -136,11 +136,13 @@ function guardarClase(slug, clase) {
 }
 const EXT_AUDIO = ['m4a', 'mp3', 'wav', 'ogg', 'opus', 'aac', 'flac', 'webm', 'mp4', 'mov', 'aiff'];
 const EXT_VIDEO = ['mp4', 'mov', 'webm', 'm4v'];
+const EXT_IMG = ['jpg', 'jpeg', 'png', 'webp'];
 function archivosDe(slug) {
   const d = dirClase(slug);
   const lista = [];
   const agregar = (rel) => { const f = path.join(d, rel); if (fs.existsSync(f)) lista.push({ nombre: rel.replace(/\\/g, '/'), tam: fs.statSync(f).size }); };
   for (const e of EXT_VIDEO) { agregar(`camara.${e}`); agregar(`avatar.${e}`); }
+  for (const e of EXT_IMG) agregar(`avatar-foto.${e}`);
   const voz = path.join(d, 'voz');
   if (fs.existsSync(voz)) for (const f of fs.readdirSync(voz)) if (EXT_AUDIO.includes(path.extname(f).slice(1).toLowerCase())) agregar(path.join('voz', f));
   return lista;
@@ -377,9 +379,9 @@ async function rutaApi(req, res, url) {
       return json(res, 200, { ok: true, clase: limpia });
     }
     if (req.method === 'DELETE') {
-      const papelera = path.join(RAIZ, 'papelera');
-      fs.mkdirSync(papelera, { recursive: true });
-      fs.renameSync(dirClase(slug), path.join(papelera, `${slug}-${Date.now()}`));
+      fs.rmSync(dirClase(slug), { recursive: true, force: true });
+      fs.rmSync(path.join(RAIZ, 'salidas', `${slug}.mp4`), { force: true });
+      fs.rmSync(path.join(RAIZ, 'salidas', `${slug}.html`), { force: true });
       return json(res, 200, { ok: true });
     }
   }
@@ -402,7 +404,7 @@ async function rutaApi(req, res, url) {
     if (!leerClase(slug)) return json(res, 404, { error: 'No existe esa clase' });
     const nombre = String(url.searchParams.get('nombre') || '');
     const lamina = /^laminas\/\d{2}\.jpg$/.test(nombre); // reemplazar una lamina (el navegador la manda en JPG)
-    const valido = lamina || /^hyperframes\/assets\/l\d{2}\.(jpg|jpeg|png|webp)$/i.test(nombre) || /^hyperframes\/assets\/(avatar|l\d{2}-avatar)\.(mp4|webm)$/.test(nombre) || /^(voz\/(completa|\d{2})\.(m4a|mp3|wav|ogg|opus|aac|flac|webm|mp4|mov|aiff)|(camara|avatar)\.(mp4|mov|webm|m4v))$/i.test(nombre);
+    const valido = lamina || /^hyperframes\/assets\/l\d{2}\.(jpg|jpeg|png|webp)$/i.test(nombre) || /^hyperframes\/assets\/(avatar|l\d{2}-avatar)\.(mp4|webm)$/.test(nombre) || /^(voz\/(completa|\d{2})\.(m4a|mp3|wav|ogg|opus|aac|flac|webm|mp4|mov|aiff)|(camara|avatar)\.(mp4|mov|webm|m4v)|avatar-foto\.(jpg|jpeg|png|webp))$/i.test(nombre);
     if (!valido) return json(res, 400, { error: 'Nombre de archivo no permitido' });
     const destino = path.join(dirClase(slug), ...nombre.split('/'));
     if (req.method === 'DELETE') {
