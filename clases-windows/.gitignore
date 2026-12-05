@@ -17,3 +17,7 @@ drive-token.json
 clases/*/drive.json
 # sesiones abiertas de la web (se crean solas)
 .sesiones.json
+# redes sociales: permisos y cola de publicaciones (solo en la PC del estudio)
+youtube-token.json
+tiktok-token.json
+publicaciones/

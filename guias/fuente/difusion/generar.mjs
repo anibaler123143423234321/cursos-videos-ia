@@ -140,7 +140,8 @@ const comparativa = `<section class="comparativa">
 const pagina = cuerpo => `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Piezas de LinkedIn</title><style>${CSS}</style></head><body>${cuerpo}</body></html>`;
 
 const { chromium } = await import(pathToFileURL(path.join(REPO, kit, 'node_modules', 'playwright', 'index.mjs')).href);
-const navegador = await chromium.launch();
+// si Playwright no tiene su navegador descargado, usa el Google Chrome de la PC
+const navegador = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
 try {
   fs.mkdirSync(path.join(SALIDA, 'carrusel'), { recursive: true });
   const p = await navegador.newPage({ viewport: { width: 1200, height: 1350 } });

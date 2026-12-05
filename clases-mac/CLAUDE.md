@@ -37,7 +37,9 @@ El motor ya está hecho (`motor/`). Tú solo escribes el contenido de cada clase
    ```
    node motor/crear-video.mjs <nombre-corto>
    ```
-   Tarda unos minutos (Mac M4 o PC). Deja que termine sin interrumpirlo.
+   Tarda unos minutos (Mac M4 o PC). Deja que termine sin interrumpirlo. Dibuja varios cuadros a la vez
+   (`VIDEO_PESTANAS`; por defecto 4 en un Mac M4 o una PC de 8 núcleos o más: ~1,5 min por cada 3 min de clase,
+   más la voz si es nueva).
 6. Reporta la duración real, la voz usada y la ruta del MP4 (`salidas/<nombre-corto>.mp4`).
    El motor también deja la clase en un solo HTML (`salidas/<nombre-corto>.html`, con la voz incluida).
    Si Google Drive está conectado, sube solo el video, el HTML y el código de la clase a la carpeta
@@ -200,10 +202,24 @@ plantilla, para que las clases no se vean todas iguales. La web la pone al crear
 (lista completa en `VARIANTES` de `motor/diapos-auto.js`; por ejemplo, la portada puede ser `icono`, `panel`, `centrada`
 o `tipografica`). Una clase sin semilla se ve como siempre: estilo vibrante y la primera variante de cada tipo.
 
+**Transiciones y sonidos.** Cada cambio de diapositiva usa una transición tipo CapCut (`TRANSICIONES` de
+`motor/diapos-auto.js`: `deslizar`, `zoom`, `barrido`, `empuje`, `destello`, `circulo`, `glitch`, `giro`). Con semilla,
+el motor elige una para toda la clase; `"transicion"` en `clase.json` la fija, y `"transicion"` en una diapositiva cambia
+solo esa. Cada cambio suena con un efecto sintetizado en `motor/efectos-sonido.mjs` (sin archivos ni licencias), mezclado
+bajo la voz en `salida/audio-video.wav`; `"sonidos": false` los quita. El docente los elige en el editor › Diseño.
+
 Todos aceptan `kicker`, `titulo` (la palabra clave va entre `*asteriscos*`), `sub` y `nota`. Para el
 campo `cuando`, usa una palabra que aparezca tal cual en el texto de ese bloque. Si la clase tiene
 `"diapositivas"`, el motor ignora `diapositivas.js`. Usa `diapositivas.js` (código) solo si necesitas
 algo que las plantillas no ofrecen (maquetas o diagramas especiales).
+
+## Publicar en redes
+
+`motor/redes.mjs` publica el MP4 final en YouTube, Facebook, Instagram y TikTok, ahora o programado (web: Exportar ›
+Publicar o programar; conexiones en Ajustes › Redes sociales). YouTube (`publishAt`) y Facebook (`scheduled_publish_time`)
+guardan la hora ellos mismos; Instagram y TikTok los publica el estudio a la hora (cola en `publicaciones/cola.json`,
+revisada cada minuto por la web). Para Instagram y TikTok se hace `salidas/<clase>-vertical.mp4` (9:16). No publiques
+nada sin que el docente lo pida desde la web: publicar es público.
 
 ## Láminas propias del docente (imágenes)
 
@@ -237,21 +253,52 @@ El orden de prioridad es (modo `auto`):
    y le quita ruido.
 3. **`clases/<nombre-corto>/voz/01.m4a`, `02.m4a`…**: grabaciones por bloque. Reemplazan ese bloque
    de la grabación completa (sirven para corregir un bloque).
-4. **ElevenLabs**, si `.env` tiene `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Los audios se guardan en
+4. **Tu voz en esta PC** (Ajustes › Tu voz en esta PC): tu voz clonada con la app VoiceStudio instalada en la PC
+   (AGPL-3.0, no se copia su código: `motor/voz-voicestudio.mjs` le habla por su API local `http://127.0.0.1:3900`,
+   compatible con OpenAI). Motor `VOICESTUDIO_MOTOR`, por defecto `moss-tts-nano` (Apache-2.0, español, rápido en el procesador de Mac y Windows;
+   `voxcpm2` se quitó por lento);
+   **no** uses `omnivoice` para la USS (pesos CC-BY-NC). Usa `voces/referencia.wav`; la web crea el perfil y guarda
+   `VOICESTUDIO_PERFIL`. Si la app está cerrada, el estudio la abre (Mac y Windows). Sin cuota ni internet; si falla, la clase
+   entera sale con la voz local.
+5. **Voz gratis de Hugging Face** (Ajustes › Voz Hugging Face). `VOZ_CLONADA_VOZ` elige cuál: `avatar` (por defecto:
+   voz de hombre si el avatar es docente hombre, si no de mujer), `mujer` (la que trae el Space), `hombre` (la otra
+   del Space) o `propia` (tu voz clonada desde `voces/referencia.wav`, que se graba o sube en la web; si falta, se salta este paso).
+   El texto va a un Space de Hugging Face (Chatterbox de español latino, licencia MIT) por su API de Gradio:
+   `motor/voz-clonada.mjs`. Parte cada bloque en trozos de hasta 300 caracteres y guarda caché por bloque.
+   Cuota diaria de GPU: 2 min sin cuenta, 5 min con `HF_TOKEN` de una cuenta gratis: medido, unos 6 bloques al día.
+   Úsala para videos cortos (hasta 6 bloques, ≈1 min). El estudio cuenta los pedidos del día en
+   `voces/uso-hugging-face.json` (límite `VOZ_CLONADA_LIMITE`, 6 por defecto) y antes de empezar revisa si la clase
+   entra: si no entra, la clase entera sale con la voz local. Con `"voz": { "por_partes": true }` («Avanzar por partes»
+   en la web) genera cada día los bloques que entren y, mientras faltan, la clase sale con la voz local.
+   Usa una sola cuenta: no rotes cuentas ni IPs.
+   Clona solo la voz de quien dio su permiso.
+6. **ElevenLabs**, si `.env` tiene `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Los audios se guardan en
    caché y solo se regenera el bloque cuyo texto cambió, así no se gastan créditos de más.
-5. **Azure**, si `.env` tiene `AZURE_SPEECH_KEY` y `AZURE_SPEECH_REGION` (voces de Perú: `es-PE-CamilaNeural`).
+7. **Azure**, si `.env` tiene `AZURE_SPEECH_KEY` y `AZURE_SPEECH_REGION` (voces de Perú: `es-PE-CamilaNeural`).
    También con caché.
-6. **Voz local gratis**: Piper (instalada con `INSTALAR-VOZ-LOCAL`, en `voces/`) o un servidor como Kokoro
+8. **Voz local gratis**: Piper (instalada con `INSTALAR-VOZ-LOCAL`, en `voces/`; voz según el avatar:
+   `PIPER_VOZ_HOMBRE`, por defecto `es_MX-ald-medium`, para docente hombre, y `PIPER_VOZ`, por defecto
+   `es_MX-claude-high`, para los demás; siempre con más energía que el modelo de fábrica: más rápida, tono +1 semitono
+   y más presencia, en `piperArgs()` y `piperFiltro()` de `motor/crear-video.mjs`) o un servidor como Kokoro
    en Docker (`VOZ_LOCAL_URL`). Sin internet ni límite.
-7. **Voz del sistema** (macOS `say` / Windows SAPI). Es el último recurso y suena sintética.
+9. **Voz del sistema** (macOS `say` / Windows SAPI). Es el último recurso y suena sintética.
 
-Con `--voz=local`, `--voz=azure`, `--voz=elevenlabs` o `--voz=sistema` se fuerza una. Si la elegida falla,
+Con `--voz=voicestudio`, `--voz=clonada`, `--voz=local`, `--voz=azure`, `--voz=elevenlabs` o `--voz=sistema` se fuerza una. Si la elegida falla,
 el motor usa la siguiente para TODA la clase (nunca mezcla voces).
 
 Si el docente graba su voz y el motor avisa que «las pausas no son muy claras» o que un bloque
 «dura raro», revisa con `--capturas` que cada diapositiva cambie a tiempo.
 Si no cambia a tiempo, pide al docente que regrabe ese bloque como `voz/NN.m4a`.
 Las carpetas `voz/`, `camara.*` y `avatar.*` tienen la voz y la cara del docente: nunca las subas a GitHub.
+
+## Mac y Windows
+
+`clases-mac` y `clases-windows` tienen el mismo motor, la misma web y los mismos textos; solo cambian los lanzadores
+(`.command` / `.bat`) y `LEEME-MAC.txt` / `LEEME-WINDOWS.txt`. El código ya distingue el sistema (`process.platform`).
+Programa en `clases-mac` y, al terminar, corre desde la raíz del repositorio `node sincronizar-windows.mjs --hacer`
+(sin `--hacer` muestra qué cambiaría; los textos se adaptan con sus `REGLAS`).
+Al entrar, la web avisa lo obligatorio que le falta a la PC (ffmpeg, navegador, IA gratis o voz local) con los pasos
+de ese sistema: `requisitos()` en `web/servidor.mjs` y `abrirRequisitos()` en `web/publico/app.js`.
 
 ## Prohibido
 

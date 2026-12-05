@@ -2,23 +2,181 @@
   "generatedBy": "design-taste-frontend icons",
   "note": "Product names and logos are trademarks of their owners.",
   "icons": [
-    { "id": "gemini", "name": "Google Gemini", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "claude", "name": "Claude", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "anthropic", "name": "Anthropic", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "groq", "name": "Groq", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "ollama", "name": "Ollama", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "elevenlabs", "name": "ElevenLabs", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "azure", "name": "Microsoft Azure", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "google-drive", "name": "Google Drive", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "gmail", "name": "Gmail", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "google-slides", "name": "Google Slides", "set": "si", "source": "simple-icons@16.30.0", "licence": "CC0", "trademark": true },
-    { "id": "nodejs", "name": "Node.js", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "playwright", "name": "Playwright", "set": "logos", "source": "gilbarbara/logos@d6960edc1b73", "licence": "CC0", "trademark": true },
-    { "id": "pdf", "name": "PDF", "set": "file", "source": "@iconify-json/vscode-icons@1.2.30", "licence": "MIT", "trademark": false },
-    { "id": "pptx", "name": "PowerPoint file", "set": "file", "source": "@iconify-json/vscode-icons@1.2.30", "licence": "MIT", "trademark": false },
-    { "id": "docx", "name": "Word file", "set": "file", "source": "@iconify-json/vscode-icons@1.2.30", "licence": "MIT", "trademark": false },
-    { "id": "html", "name": "HTML file", "set": "file", "source": "@iconify-json/vscode-icons@1.2.30", "licence": "MIT", "trademark": false },
-    { "id": "video", "name": "Video file", "set": "file", "source": "@iconify-json/vscode-icons@1.2.30", "licence": "MIT", "trademark": false },
-    { "id": "audio", "name": "Audio file", "set": "file", "source": "@iconify-json/vscode-icons@1.2.30", "licence": "MIT", "trademark": false }
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "azure",
+      "name": "Microsoft Azure",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "google-drive",
+      "name": "Google Drive",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "google-slides",
+      "name": "Google Slides",
+      "set": "si",
+      "source": "simple-icons@16.30.0",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "pdf",
+      "name": "PDF",
+      "set": "file",
+      "source": "@iconify-json/vscode-icons@1.2.30",
+      "licence": "MIT",
+      "trademark": false
+    },
+    {
+      "id": "pptx",
+      "name": "PowerPoint file",
+      "set": "file",
+      "source": "@iconify-json/vscode-icons@1.2.30",
+      "licence": "MIT",
+      "trademark": false
+    },
+    {
+      "id": "docx",
+      "name": "Word file",
+      "set": "file",
+      "source": "@iconify-json/vscode-icons@1.2.30",
+      "licence": "MIT",
+      "trademark": false
+    },
+    {
+      "id": "html",
+      "name": "HTML file",
+      "set": "file",
+      "source": "@iconify-json/vscode-icons@1.2.30",
+      "licence": "MIT",
+      "trademark": false
+    },
+    {
+      "id": "video",
+      "name": "Video file",
+      "set": "file",
+      "source": "@iconify-json/vscode-icons@1.2.30",
+      "licence": "MIT",
+      "trademark": false
+    },
+    {
+      "id": "audio",
+      "name": "Audio file",
+      "set": "file",
+      "source": "@iconify-json/vscode-icons@1.2.30",
+      "licence": "MIT",
+      "trademark": false
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "set": "logos",
+      "source": "gilbarbara/logos@d6960edc1b73",
+      "licence": "CC0",
+      "trademark": true
+    }
   ]
 }

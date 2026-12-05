@@ -37,7 +37,7 @@
   {
    "id": "05",
    "parte": "desarrollo",
-   "texto": "Empecemos. Gemini es el asistente de inteligencia artificial de Google. Responde preguntas, resume textos y redacta contenido, pero puede cometer errores. Por ello, siempre debes verificar sus respuestas con fuentes confiables antes de utilizarlas en tareas académicas o profesionales importantes."
+   "texto": "Empecemos. Piensa en Gemini como un compañero que leyó muchísimo, pero que a veces responde con demasiada seguridad. Es el asistente de inteligencia artificial de Google: responde preguntas, resume textos y redacta contenido. Por eso te ayuda a avanzar rápido, y tú verificas lo importante antes de entregarlo."
   },
   {
    "id": "06",
@@ -62,7 +62,7 @@
   {
    "id": "10",
    "parte": "desarrollo",
-   "texto": "El uso responsable es clave. No compartas contraseñas, números de identificación ni datos personales sensibles en el chat. Revisa cada dato que Gemini te propone y nunca entregues un texto generado como si fuera 100% tuyo sin haberlo corregido y revisado previamente."
+   "texto": "Ahora, el cuidado. Imagina que pegas en el chat tu número de documento o la contraseña del campus virtual: esa información ya no está solo contigo. No compartas contraseñas ni datos personales. Revisa cada dato que Gemini te propone y nunca entregues un texto generado como si fuera 100% tuyo: corrígelo y ponle tu criterio."
   },
   {
    "id": "11",
@@ -72,7 +72,7 @@
   {
    "id": "12",
    "parte": "conclusiones",
-   "texto": "Repasemos: aprendiste que Gemini es un asistente útil pero imperfecto. Accediste a la plataforma con tu cuenta. Redactaste una primera instrucción básica. Estructuraste pedidos con rol y formato. Aprendiste a usarlo en Gmail. Y ahora conoces las reglas de seguridad para un uso ético."
+   "texto": "Repasemos: Gemini es un asistente útil, pero la última palabra siempre es tuya. Si le das rol, tarea, contexto y formato, te entrega algo que sí sirve; y si revisas cada dato antes de usarlo, trabajas más rápido sin poner en riesgo tu nota ni tu información."
   },
   {
    "id": "13",
@@ -334,16 +334,16 @@
    "titulo": "Asistente útil, verificado y *seguro*",
    "items": [
     {
-     "texto": "Gemini responde, resume y redacta",
+     "texto": "Útil, pero decides tú",
      "cuando": "Gemini es un asistente"
     },
     {
-     "texto": "Instrucciones claras con rol y formato",
-     "cuando": "Estructuraste pedidos con rol"
+     "texto": "Rol, tarea, contexto y formato",
+     "cuando": "rol, tarea"
     },
     {
-     "texto": "Seguridad ética en Google Workspace",
-     "cuando": "reglas de seguridad"
+     "texto": "Revisa cada dato antes de usarlo",
+     "cuando": "revisas cada dato"
     }
    ]
   },

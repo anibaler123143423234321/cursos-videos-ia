@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TIPOS as TIPOS_MOTOR, NOMBRES_ICONOS } from '../motor/diapos-auto.js';
+import { abrirNavegador } from '../motor/navegador.mjs';
 
 export const TIPOS = TIPOS_MOTOR.filter(t => t !== 'imagen');
 const TIPOS_VALIDOS = TIPOS_MOTOR; // "imagen" = una lamina subida; la IA no la elige
@@ -107,10 +108,9 @@ async function ubicar(pedir, url, lista, w, h) {
 
 // Cada lamina dentro de un cuadrado blanco (arriba a la izquierda), de hasta 1280 px, para la IA con vision.
 // Sin esto, el modelo gratis mide el alto con la escala del ancho y las cajas caen corridas hacia arriba.
-// Lo dibuja el Chromium de Playwright, el mismo que usa el motor para los videos.
+// Lo dibuja el mismo navegador que usa el motor para los videos (motor/navegador.mjs).
 async function laminasCuadradas(dir, laminas) {
-  const { chromium } = await import('playwright');
-  const nav = await chromium.launch();
+  const nav = await abrirNavegador();
   try {
     const pag = await nav.newPage();
     const res = [];

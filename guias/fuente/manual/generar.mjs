@@ -36,7 +36,8 @@ if (!crearWord) console.log('[!] Sin Word: ejecuta npm install en guias/fuente/m
 const { crearPresentacion } = await import('./presentacion.mjs').catch(e => { console.log(`[!] Sin presentación: ${e.message}`); return {}; });
 
 const { chromium } = await playwright();
-const navegador = await chromium.launch();
+// si Playwright no tiene su navegador descargado, usa el Google Chrome de la PC
+const navegador = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
 try {
   const pagina = await navegador.newPage();
   for (const f of FLUJOS) {

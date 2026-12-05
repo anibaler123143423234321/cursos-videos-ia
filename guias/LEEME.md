@@ -17,7 +17,9 @@ guias/
 ├── presentaciones/       PowerPoint para capacitar al equipo
 ├── instalacion/          Instalar en otra PC y hoja de la PC del estudio
 ├── difusion/linkedin/    Publicación, carrusel, imágenes y prompt maestro para ChatGPT
+├── afiches/              Afiches A3 para imprimir o tener a mano (PDF y PNG)
 └── fuente/               Lo que se edita para regenerar todo
+    ├── afiches/          Textos del afiche y sus capturas reales de la web
     ├── difusion/         Piezas de LinkedIn: textos y cuadros reales
     ├── manual/
     │   ├── datos.mjs         Contenido de cada guía
@@ -89,4 +91,10 @@ Las imágenes de LinkedIn se generan aparte:
 
 ```
 node guias/fuente/difusion/generar.mjs
+```
+
+El afiche «¿Dónde elijo la voz de mis clases?» (`afiches/voz-de-las-clases.pdf` y `.png`) también va aparte. Si cambias la web, toma capturas nuevas en `fuente/afiches/capturas/` con los mismos nombres:
+
+```
+node guias/fuente/afiches/generar.mjs
 ```

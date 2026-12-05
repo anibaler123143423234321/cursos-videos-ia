@@ -223,7 +223,9 @@ y usa INICIAR-WEB.bat.
 PROBLEMAS FRECUENTES
 --------------------
 - "Node.js / ffmpeg se instalo pero Windows aun no lo ve": cierra la ventana y abre de nuevo.
-- "Executable doesn't exist ... chromium": en la carpeta ejecuta  npx playwright install chromium
+- La web dice "Faltan N pasos obligatorios": pulsa ese aviso y sigue sus pasos; al terminar, "Revisar otra vez".
+- "Executable doesn't exist ... chromium": el estudio usa solo Google Chrome o Microsoft Edge (Windows ya trae Edge).
+  Si falla igual, abre INSTALAR-TODO.bat (o en la carpeta: npx playwright install chromium).
 - La voz habla en ingles: agrega voces en espanol (PASO 3) o configura ElevenLabs (PASO 4).
 - ElevenLabs "HTTP 401": la API key esta mal copiada o no tiene permiso de Text to Speech.
 - ElevenLabs "HTTP 404": el Voice ID no es de tu cuenta.

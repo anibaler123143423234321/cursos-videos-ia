@@ -8,16 +8,18 @@
 //   node motor/crear-video.mjs <nombre-corto> --vista      vista previa con sonido en el navegador
 //   node motor/crear-video.mjs <nombre-corto> --solo-voz   solo genera la voz (voz-completa.mp3)
 //   node motor/crear-video.mjs <nombre-corto> --guion      escribe GUION-PARA-GRABAR.txt para grabar tu voz
-//   Opcional: --voz=elevenlabs | --voz=sistema   (por defecto: auto)
+//   Opcional: --voz=clonada | --voz=elevenlabs | --voz=sistema   (por defecto: auto)
 //
 // Voz, en este orden (modo auto):
 //   1. clases/<clase>/camara.mp4        tu video de camara: tu cara en el recuadro + tu voz
 //   2. clases/<clase>/voz/completa.m4a  una sola grabacion con pausas de 2 s entre bloques (se corta sola)
 //   3. clases/<clase>/voz/01.m4a ...    grabaciones por bloque (reemplazan al bloque de la grabacion completa)
-//   4. ElevenLabs (voz clonada) si .env tiene ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID
-//   5. Azure (voces neurales, p. ej. de Peru) si .env tiene AZURE_SPEECH_KEY y AZURE_SPEECH_REGION
-//   6. voz local gratis: Piper (instalada con INSTALAR-VOZ-LOCAL) o un servidor como Kokoro (VOZ_LOCAL_URL)
-//   7. voz del sistema (macOS / Windows)
+//   4. voz gratis de Hugging Face (Chatterbox): la del Space (mujer u hombre) o tu voz clonada (voces/referencia.wav),
+//      segun VOZ_CLONADA_VOZ: motor/voz-clonada.mjs
+//   5. ElevenLabs (voz clonada) si .env tiene ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID
+//   6. Azure (voces neurales, p. ej. de Peru) si .env tiene AZURE_SPEECH_KEY y AZURE_SPEECH_REGION
+//   7. voz local gratis: Piper (instalada con INSTALAR-VOZ-LOCAL) o un servidor como Kokoro (VOZ_LOCAL_URL)
+//   8. voz del sistema (macOS / Windows)
 //   Opcional: --voz=azure | --voz=local
 //
 // Despues del video final, si Google Drive esta conectado (CONECTAR-DRIVE), se sube solo: motor/drive.mjs
@@ -28,9 +30,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { once } from 'node:events';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { vozVSLista, hablarVS, firmaVS, motorVS } from './voz-voicestudio.mjs';
+import { pistaEfectos } from './efectos-sonido.mjs';
+import { abrirNavegador } from './navegador.mjs';
+import { momentosTransicion } from './diapos-auto.js';
+import { sesionClonada, vozLista, firmaClonada, nombreVoz, vozDeClase, planClonada, textoParaVoz, generoAvatar } from './voz-clonada.mjs';
 
 const MOTOR = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(MOTOR, '..');
@@ -129,21 +137,14 @@ async function principal() {
     return;
   }
 
-  const { chromium } = await import('playwright');
   const srv = await servidor();
   const base = `http://127.0.0.1:${srv.address().port}`;
-  const navegador = await chromium.launch();
+  const navegador = await abrirNavegador();
+  const otrosNavegadores = []; // ventanas extra de Chrome para dibujar en paralelo
   try {
-    const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: 1 });
     const erroresPagina = [];
-    pagina.on('pageerror', e => erroresPagina.push(texto(e)));
-    pagina.on('console', m => { if (m.type() === 'error') erroresPagina.push(m.text()); });
-    const q = `clase=${encodeURIComponent(slug)}&modo=render${paramAvatar(avatar)}`;
-    await pagina.goto(`${base}/motor/plantilla.html?${q}`);
-    await pagina.waitForFunction(() => window.__listo === true || !!window.__error, null, { timeout: 60000 });
-    const fallo = await pagina.evaluate(() => window.__error || null);
-    if (fallo) throw new Error(`Error en diapositivas.js / plantilla: ${fallo}`);
-    await pagina.evaluate(() => document.fonts.ready.then(() => true));
+    const url = `${base}/motor/plantilla.html?clase=${encodeURIComponent(slug)}&modo=render${paramAvatar(avatar)}`;
+    const pagina = await abrirPagina(navegador, url, erroresPagina);
 
     if (CAPTURAS) return await hacerCapturas(pagina, tiempos);
 
@@ -161,7 +162,14 @@ async function principal() {
       await pagina.evaluate(() => window.__capa(false));
     }
 
-    await renderizar(pagina, tiempos.total, fps, salidaMp4, avatar, camara, capa);
+    const audio = audioConEfectos(clase, tiempos);
+    // Cada cuadro depende solo de su segundo (__ir(t)), asi que varias pestañas dibujan a la vez y ffmpeg los recibe en orden.
+    // Van de a 2 por ventana de Chrome: una sola ventana no pasa de ~60 cuadros/s aunque tenga mas pestañas.
+    const P = pestanasVideo();
+    for (let k = 1; k < Math.ceil(P / 2); k++) otrosNavegadores.push(await abrirNavegador());
+    const ventanas = [navegador, ...otrosNavegadores];
+    const extra = await Promise.all(Array.from({ length: P - 1 }, (_, j) => abrirPagina(ventanas[Math.floor((j + 1) / 2)], url, erroresPagina)));
+    await renderizar([pagina, ...extra], tiempos.total, fps, salidaMp4, avatar, camara, capa, audio);
     if (erroresPagina.length) console.log('[!] Avisos de la pagina:\n    ' + [...new Set(erroresPagina)].slice(0, 5).join('\n    '));
     console.log(`\n==================================================\n  LISTO: salidas/${path.basename(salidaMp4)}\n==================================================`);
     if (!RAPIDO) {
@@ -183,7 +191,7 @@ async function principal() {
       }
     }
   } finally {
-    await navegador.close().catch(() => {});
+    for (const n of [navegador, ...otrosNavegadores]) await n.close().catch(() => {});
     srv.close();
   }
 }
@@ -228,7 +236,7 @@ async function prepararVoz(clase) {
   fs.mkdirSync(dirVoz, { recursive: true });
   // limpia lo temporal de corridas anteriores (se conserva la cache de las voces sinteticas)
   for (const f of fs.readdirSync(dirVoz)) {
-    if (!/\.(elevenlabs|azure|local)\.(mp3|wav)$|^firmas-(elevenlabs|azure|local)\.json$/.test(f)) fs.rmSync(path.join(dirVoz, f), { force: true });
+    if (!/\.(voicestudio|clonada|elevenlabs|azure|local)\.(mp3|wav)$|^firmas-(voicestudio|clonada|elevenlabs|azure|local)\.json$/.test(f)) fs.rmSync(path.join(dirVoz, f), { force: true });
   }
   // la voz se puede elegir por clase (desde la web): clase.voz = { proveedor, elevenlabs_voz }
   const vozClase = clase.voz || {};
@@ -237,16 +245,20 @@ async function prepararVoz(clase) {
   const usarGrabaciones = pref === 'auto' || pref === 'grabacion';
   // voces sinteticas configuradas, de mejor a peor (en auto se usa la primera que funcione)
   const sinteticas = [
+    { id: 'voicestudio', hay: vozVSLista(process.env), crear: vozVoiceStudio,
+      nombre: () => 'tu voz clonada (VoiceStudio en esta PC)', falta: 'crear tu voz en Ajustes › Tu voz en esta PC (VoiceStudio)' },
+    { id: 'clonada', hay: vozLista(RAIZ, process.env, clase), crear: vozClonada,
+      nombre: () => `${nombreVoz(process.env, clase)} (Hugging Face)`, falta: 'tu voz de referencia (Ajustes › Voz Hugging Face) o elegir una voz del Space' },
     { id: 'elevenlabs', hay: !!(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID), crear: vozElevenLabs,
       nombre: () => 'ElevenLabs (' + (process.env.ELEVENLABS_MODELO || 'eleven_multilingual_v2') + ')', falta: 'ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID' },
     { id: 'azure', hay: !!(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION), crear: vozAzure,
       nombre: () => `Azure (${process.env.AZURE_VOZ || 'es-PE-CamilaNeural'})`, falta: 'AZURE_SPEECH_KEY o AZURE_SPEECH_REGION' },
-    { id: 'local', hay: hayVozLocal(), crear: vozLocal,
-      nombre: () => (process.env.VOZ_LOCAL_URL ? `voz local (${process.env.VOZ_LOCAL_VOZ || 'ef_dora'})` : `Piper (${vozPiper()})`),
-      falta: `la voz local: instala Piper con INSTALAR-VOZ-LOCAL (voz ${vozPiper()}) o pon VOZ_LOCAL_URL` },
+    { id: 'local', hay: hayVozLocal(clase), crear: vozLocal,
+      nombre: () => (process.env.VOZ_LOCAL_URL ? `voz local (${process.env.VOZ_LOCAL_VOZ || 'ef_dora'})` : `Piper (${vozPiper(clase)})`),
+      falta: `la voz local: instala Piper con INSTALAR-VOZ-LOCAL (voz ${vozPiper(clase)}) o pon VOZ_LOCAL_URL` },
   ];
   const elegida = sinteticas.find(s => s.id === pref);
-  if (elegida && !elegida.hay) console.log(`[!] Pediste la voz "${pref}" pero falta ${elegida.falta} en .env`);
+  if (elegida && !elegida.hay) console.log(`[!] Pediste la voz "${pref}" pero falta ${elegida.falta}${elegida.id === 'clonada' ? '' : ' en .env'}`);
 
   // 1) tu video de camara: se respeta su linea de tiempo (imagen y voz quedan sincronizadas)
   const camara = ['camara.mp4', 'camara.mov', 'camara.m4v', 'camara.webm'].map(n => path.join(DIR, n)).find(f => fs.existsSync(f));
@@ -276,7 +288,8 @@ async function prepararVoz(clase) {
   let fuentes = { ...propias };
   if (faltan.length) {
     let usado = null;
-    const candidatas = sinteticas.filter(s => s.hay && (pref === 'auto' || pref === s.id));
+    // si la voz clonada falla (cuota de Hugging Face, sin internet), la clase entera sale con la voz local gratis
+    const candidatas = sinteticas.filter(s => s.hay && (pref === 'auto' || pref === s.id || ((pref === 'clonada' || pref === 'voicestudio') && s.id === 'local')));
     for (const s of candidatas) {
       try {
         Object.assign(fuentes, await s.crear(clase, faltan, dirVoz));
@@ -284,7 +297,8 @@ async function prepararVoz(clase) {
         break;
       } catch (e) {
         const otra = candidatas[candidatas.indexOf(s) + 1];
-        console.log(`[!] ${s.nombre()} fallo: ${texto(e)}\n    Uso ${otra ? otra.nombre() : 'la voz del sistema'} para TODA la clase (para que no se mezclen voces).`);
+        // e.aviso: no es un fallo, el estudio decidio no usar esa voz hoy (por ejemplo, el cupo de Hugging Face no alcanza)
+        console.log(`${e.aviso ? `[i] ${texto(e)}` : `[!] ${s.nombre()} fallo: ${texto(e)}`}\n    Uso ${otra ? otra.nombre() : 'la voz del sistema'} para TODA la clase (para que no se mezclen voces).`);
       }
     }
     if (!usado) {
@@ -513,15 +527,8 @@ function escribirGuion(clase) {
   console.log(`[OK] Guion listo: clases/${slug}/GUION-PARA-GRABAR.txt`);
 }
 
-function textoVoz(clase, t) {
-  let s = t;
-  const dic = clase.pronunciacion || {};
-  for (const k of Object.keys(dic).sort((a, b) => b.length - a.length)) {
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu');
-    s = s.replace(re, dic[k]);
-  }
-  return s;
-}
+// la pronunciacion de la clase aplicada al texto de la voz (compartida con motor/voz-clonada.mjs)
+function textoVoz(clase, t) { return textoParaVoz(clase, t); }
 
 async function vozElevenLabs(clase, bloques, dirVoz) {
   const clave = process.env.ELEVENLABS_API_KEY;
@@ -562,6 +569,49 @@ async function vozElevenLabs(clase, bloques, dirVoz) {
       return Buffer.from(await r.arrayBuffer());
     },
   });
+}
+
+// Voz gratis de Hugging Face (Chatterbox): la del Space o tu voz clonada. Ver motor/voz-clonada.mjs.
+// La voz se prepara una sola vez por corrida, y solo si algun bloque cambio.
+// Antes de empezar mira el cupo del dia: si la clase no puede terminar hoy, no gasta cuota y sale entera con la voz
+// local. Con clase.voz.por_partes avanza lo que entre hoy (queda en cache) y la clase sale con la voz local hasta completarse.
+async function vozClonada(clase, bloques, dirVoz) {
+  const plan = planClonada(RAIZ, clase, dirVoz, process.env, bloques);
+  const { cupo } = plan;
+  const vuelve = plan.horaVuelve ? ` (el cupo vuelve hacia las ${plan.horaVuelve})` : '';
+  const aviso = m => Object.assign(new Error(m), { aviso: true });
+  let lote = bloques;
+  let parcial = false;
+  if (!plan.alcanza) {
+    const porPartes = !!(clase.voz && clase.voz.por_partes);
+    const largos = plan.pedidos > plan.pendientes.length ? ` (${plan.pedidos} pedidos: los bloques largos van en dos)` : '';
+    const falta = `a esta clase le faltan ${plan.pendientes.length} de ${plan.total} bloques con Hugging Face${largos} y hoy quedan ${cupo.quedan} de ${cupo.limite}${vuelve}`;
+    if (!porPartes) throw aviso(`${falta}. Para que la clase termine bien, hoy sale entera con otra voz. Para usar Hugging Face: deja la clase en ${cupo.limite} bloques o menos, o activa «Avanzar por partes» en Voz.`);
+    const hoy = new Set();
+    let usados = 0;
+    for (const id of plan.pendientes) {
+      if (usados + plan.pedidosPorBloque[id] > cupo.quedan) break;
+      usados += plan.pedidosPorBloque[id];
+      hoy.add(id);
+    }
+    if (!hoy.size) throw aviso(`${falta}. Por partes: hoy no entra ningun bloque mas.`);
+    lote = bloques.filter(b => !plan.pendientes.includes(b.id) || hoy.has(b.id));
+    parcial = true;
+    console.log(`   por partes: hoy genero ${hoy.size} de ${plan.pendientes.length} bloques pendientes con Hugging Face`);
+  }
+  let hablar = null;
+  const salida = await conCache(clase, lote, dirVoz, {
+    nombre: 'clonada', ext: 'wav', etiqueta: `${nombreVoz(process.env, clase)} (Hugging Face)`, firma: firmaClonada(RAIZ, process.env, clase),
+    generar: async (b, t) => {
+      if (!hablar) hablar = await sesionClonada(RAIZ, process.env, vozDeClase(process.env, clase));
+      return hablar(t);
+    },
+  });
+  if (parcial) {
+    const faltan = planClonada(RAIZ, clase, dirVoz, process.env, bloques).pendientes.length;
+    throw aviso(`por partes: ya van ${bloques.length - faltan} de ${bloques.length} bloques con Hugging Face; faltan ${faltan}. Vuelve a «Generar la voz» cuando vuelva el cupo${vuelve}.`);
+  }
+  return salida;
 }
 
 // Voces "Default" (premade) de la cuenta, las unicas que el plan Free puede usar por la API: ": Sarah = EXAVITQu4..."
@@ -643,14 +693,39 @@ async function vozAzure(clase, bloques, dirVoz) {
 
 // Voz local gratis, sin cuenta: Piper (python -m piper, instalada por INSTALAR-VOZ-LOCAL en voces/) o un
 // servidor compatible con OpenAI en esta PC, como Kokoro-FastAPI en Docker (VOZ_LOCAL_URL=http://localhost:8880/v1).
-function vozPiper() { return process.env.PIPER_VOZ || 'es_MX-claude-high'; }
+// Piper usa la voz del genero del avatar: PIPER_VOZ_HOMBRE (es_MX-ald-medium) para un docente hombre, si esta
+// instalada; si no, PIPER_VOZ (es_MX-claude-high, mujer). El robot y la foto propia usan PIPER_VOZ.
+function vozPiper(clase = null) {
+  const hombre = process.env.PIPER_VOZ_HOMBRE || 'es_MX-ald-medium';
+  if (clase && generoAvatar(clase) === 'hombre' && fs.existsSync(path.join(DIR_VOCES, `${hombre}.onnx`))) return hombre;
+  return process.env.PIPER_VOZ || 'es_MX-claude-high';
+}
+// Piper con mas energia: los modelos vienen lentos y planos (la voz de hombre sonaba «floja», 2026-12-05).
+// Mas rapida y suelta, un tono un poco mas alto (+1 semitono, sin cambiar la velocidad) y mas presencia.
+// El docente la eligio de oido entre tres muestras (la «C»).
+// (funciones y no const: el motor arranca arriba del archivo, antes de llegar aqui)
+function piperArgs() {
+  return ['--length-scale', '0.86', '--noise-scale', '0.7', '--noise-w-scale', '0.8', '--sentence-silence', '0.1'];
+}
+function piperFiltro(sr) {
+  return `asetrate=${sr}*1.06,aresample=${sr},atempo=1/1.06,equalizer=f=3000:t=q:w=1:g=3,acompressor=threshold=-20dB:ratio=3:attack=5:release=80`;
+}
+// Tu voz clonada en esta PC con VoiceStudio (motor/voz-voicestudio.mjs): sin internet, sin cuota y sin costo.
+// Si la app esta cerrada la abre; si falla, la clase entera sale con la siguiente voz.
+async function vozVoiceStudio(clase, bloques, dirVoz) {
+  return conCache(clase, bloques, dirVoz, {
+    nombre: 'voicestudio', ext: 'wav', etiqueta: `tu voz (VoiceStudio · ${motorVS(process.env)})`,
+    firma: firmaVS(RAIZ, process.env),
+    generar: async (b, t) => hablarVS(process.env, t),
+  });
+}
 function pythonPiper() {
   if (process.env.PIPER_PYTHON) return process.env.PIPER_PYTHON;
   const venv = process.platform === 'win32' ? path.join(DIR_VOCES, 'venv', 'Scripts', 'python.exe') : path.join(DIR_VOCES, 'venv', 'bin', 'python');
   return fs.existsSync(venv) ? venv : process.platform === 'win32' ? 'python' : 'python3';
 }
-function hayVozLocal() {
-  return !!process.env.VOZ_LOCAL_URL || fs.existsSync(path.join(DIR_VOCES, `${vozPiper()}.onnx`));
+function hayVozLocal(clase = null) {
+  return !!process.env.VOZ_LOCAL_URL || fs.existsSync(path.join(DIR_VOCES, `${vozPiper(clase)}.onnx`));
 }
 
 async function vozLocal(clase, bloques, dirVoz) {
@@ -675,24 +750,29 @@ async function vozLocal(clase, bloques, dirVoz) {
       },
     });
   }
-  const voz = vozPiper();
+  const voz = vozPiper(clase);
   const modelo = path.join(DIR_VOCES, `${voz}.onnx`);
   if (!fs.existsSync(modelo)) throw new Error(`falta la voz ${voz} en la carpeta voces. Instalala con INSTALAR-VOZ-LOCAL (ver LEEME).`);
   const python = pythonPiper();
+  let sr = 22050;
+  try { sr = JSON.parse(fs.readFileSync(`${modelo}.json`, 'utf8')).audio.sample_rate || sr; } catch { /* modelo sin .json: 22050 */ }
   return conCache(clase, bloques, dirVoz, {
-    nombre: 'local', ext: 'wav', etiqueta: `Piper (${voz})`, firma: { motor: 'piper', voz },
+    nombre: 'local', ext: 'wav', etiqueta: `Piper (${voz})`, firma: { motor: 'piper', voz, ajuste: 'animada-c' },
     generar: async b => {
       const txt = path.join(dirVoz, `${b.id}.piper.txt`);
       const wav = path.join(dirVoz, `${b.id}.piper.wav`);
       fs.writeFileSync(txt, textoVoz(clase, b.texto), 'utf8');
       // PYTHONUTF8: en Windows Python leeria el texto como cp1252 y la voz diria mal las tildes
-      const r = spawnSync(python, ['-m', 'piper', '-m', modelo, '--data-dir', DIR_VOCES, '-f', wav, '--input-file', txt],
+      const r = spawnSync(python, ['-m', 'piper', '-m', modelo, '--data-dir', DIR_VOCES, '-f', wav, '--input-file', txt, ...piperArgs()],
         { encoding: 'utf8', windowsHide: true, env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' } });
       if (r.error || r.status !== 0 || !fs.existsSync(wav)) {
         const detalle = r.error ? texto(r.error) : (r.stderr || '').trim().split('\n').slice(-3).join(' ');
         throw new Error(`Piper no pudo hablar (${detalle}). Vuelve a correr INSTALAR-VOZ-LOCAL.`);
       }
-      return fs.readFileSync(wav);
+      const fx = path.join(dirVoz, `${b.id}.piper.fx.wav`);
+      const f = spawnSync(FFMPEG, ['-v', 'error', '-y', '-i', wav, '-af', piperFiltro(sr), fx], { encoding: 'utf8', windowsHide: true });
+      if (f.status !== 0 || !fs.existsSync(fx)) throw new Error(`ffmpeg no pudo dar energia a la voz (${(f.stderr || '').trim().slice(-200)})`);
+      return fs.readFileSync(fx);
     },
   });
 }
@@ -859,11 +939,65 @@ async function hacerCapturas(pagina, tiempos) {
   console.log(`[OK] ${puntos.length} capturas en clases/${slug}/salida/capturas/`);
 }
 
+// ---------------------------------------------------------------- sonidos de las transiciones
+// La voz con un «whoosh» en cada cambio de diapositiva (motor/efectos-sonido.mjs), en audio-video.wav y .mp3:
+// el MP4 y el HTML usan este audio. Sin diapositivas por plantillas o con "sonidos": false, es la voz sola.
+function audioConEfectos(clase, tiempos) {
+  const voz = path.join(SAL, 'voz-completa.wav');
+  const destino = path.join(SAL, 'audio-video.wav');
+  const conPlantillas = Array.isArray(clase.diapositivas) && clase.diapositivas.length > 0;
+  const momentos = clase.sonidos === false || !conPlantillas ? [] : momentosTransicion(clase, tiempos);
+  if (!momentos.length) {
+    fs.copyFileSync(voz, destino);
+  } else {
+    const pista = pistaEfectos(momentos, tiempos.total, path.join(SAL, 'efectos.wav'));
+    ff('-i', voz, '-i', pista, '-filter_complex', '[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[a]',
+      '-map', '[a]', '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', destino);
+    console.log(`   sonidos de transicion: ${momentos.length} (${[...new Set(momentos.map(m => m.tipo))].join(', ')})`);
+  }
+  ff('-i', destino, '-c:a', 'libmp3lame', '-b:a', '192k', path.join(SAL, 'audio-video.mp3'));
+  return destino;
+}
+
 // ---------------------------------------------------------------- render
-async function renderizar(pagina, total, fps, salidaMp4, avatar, camara, capa) {
+// Una pestaña del navegador con la clase lista para dibujar (modo=render).
+async function abrirPagina(navegador, url, errores) {
+  const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: 1 });
+  pagina.on('pageerror', e => errores.push(texto(e)));
+  pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  await pagina.goto(url);
+  await pagina.waitForFunction(() => window.__listo === true || !!window.__error, null, { timeout: 60000 });
+  const fallo = await pagina.evaluate(() => window.__error || null);
+  if (fallo) throw new Error(`Error en diapositivas.js / plantilla: ${fallo}`);
+  await pagina.evaluate(() => document.fonts.ready.then(() => true));
+  return pagina;
+}
+
+// Cuantas pestañas dibujan a la vez. Dibujar es lo lento (ffmpeg codifica 7 veces mas rapido de lo que llegan
+// los cuadros), asi que se reparte entre nucleos. Medido en un Mac M4 de 10 nucleos: 1 pestaña 30 cuadros/s,
+// 4 pestañas en 2 ventanas ~97; mas ventanas suman poco y calientan un Mac sin ventilador. Un equipo de 4 nucleos usa 2.
+// VIDEO_PESTANAS en .env lo fija (1 = como antes, de a un cuadro; maximo 8).
+function pestanasVideo() {
+  const fijo = parseInt(process.env.VIDEO_PESTANAS || '', 10);
+  if (fijo >= 1) return Math.min(fijo, 8);
+  const nucleos = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
+  return Math.max(1, Math.min(4, Math.floor(nucleos / 2)));
+}
+
+// Avisa a quien espera (cuadro listo o cuadro escrito) sin perder avisos: JS corre en un solo hilo.
+function senal() {
+  let espera = [];
+  return {
+    esperar: () => new Promise(r => espera.push(r)),
+    avisar: () => { const e = espera; espera = []; e.forEach(r => r()); },
+  };
+}
+
+async function renderizar(paginas, total, fps, salidaMp4, avatar, camara, capa, audio = path.join(SAL, 'voz-completa.wav')) {
   const N = Math.ceil(total * fps);
+  const P = paginas.length;
   const escala = RAPIDO ? ',scale=960:540' : '';
-  const entradas = ['-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-i', path.join(SAL, 'voz-completa.wav')];
+  const entradas = ['-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-i', audio];
   let grafo;
   if (avatar) {
     entradas.push('-i', avatar, '-loop', '1', '-i', capa);
@@ -873,6 +1007,7 @@ async function renderizar(pagina, total, fps, salidaMp4, avatar, camara, capa) {
   } else {
     grafo = `[0:v]format=yuv420p${escala}[v]`;
   }
+  // x264 se queda: el chip de video (h264_videotoolbox) codifica igual de rapido aqui y deja archivos 2-3 veces mas pesados.
   const ffArgs = ['-hide_banner', '-loglevel', 'error', '-y', ...entradas,
     '-filter_complex', grafo, '-map', '[v]', '-map', '1:a',
     '-c:v', 'libx264', '-preset', RAPIDO ? 'veryfast' : 'medium', '-crf', RAPIDO ? '26' : '18', '-r', String(fps),
@@ -885,12 +1020,41 @@ async function renderizar(pagina, total, fps, salidaMp4, avatar, camara, capa) {
   const fin = new Promise(res => proc.on('close', code => { cerrado = true; res(code); }));
   proc.stdin.on('error', () => {});
 
-  console.log(`[..] Dibujando ${N} cuadros (${fps} fps)${RAPIDO ? ' — modo rapido' : ''}...`);
+  console.log(`[..] Dibujando ${N} cuadros (${fps} fps${P > 1 ? `, ${P} pestañas a la vez` : ''})${RAPIDO ? ' — modo rapido' : ''}...`);
   const t0 = Date.now();
+  const calidad = RAPIDO ? 70 : 94;
+  const VENTANA = P * 6;          // cuadros que una pestaña puede adelantarse a ffmpeg (memoria acotada)
+  const listos = new Map();       // cuadro -> JPEG, hasta que le toque su turno
+  const hayCuadro = senal();
+  const hayEscrito = senal();
+  let escritos = 0;
+  let detener = false;
+  let errorDibujo = null;
+
+  // La pestaña k dibuja los cuadros k, k+P, k+2P...
+  const trabajador = async (pagina, k) => {
+    for (let i = k; i < N; i += P) {
+      while (i - escritos >= VENTANA && !detener) await hayEscrito.esperar();
+      if (detener) return;
+      await pagina.evaluate(t => window.__ir(t), i / fps);
+      listos.set(i, await pagina.screenshot({ type: 'jpeg', quality: calidad }));
+      hayCuadro.avisar();
+    }
+  };
+  const trabajos = paginas.map((pg, k) => trabajador(pg, k).catch(e => {
+    if (!errorDibujo) errorDibujo = e;
+    detener = true;
+    hayCuadro.avisar();
+  }));
+
+  // ffmpeg recibe los cuadros en orden
   for (let i = 0; i < N; i++) {
-    if (cerrado) break;
-    await pagina.evaluate(t => window.__ir(t), i / fps);
-    const img = await pagina.screenshot({ type: 'jpeg', quality: RAPIDO ? 70 : 94 });
+    while (!listos.has(i) && !errorDibujo && !cerrado) await Promise.race([hayCuadro.esperar(), fin]);
+    if (errorDibujo || cerrado) break;
+    const img = listos.get(i);
+    listos.delete(i);
+    escritos = i + 1;
+    hayEscrito.avisar();
     if (!proc.stdin.write(img)) await Promise.race([once(proc.stdin, 'drain'), fin]);
     if (i % fps === 0 || i === N - 1) {
       const pct = Math.round(((i + 1) / N) * 100);
@@ -899,10 +1063,16 @@ async function renderizar(pagina, total, fps, salidaMp4, avatar, camara, capa) {
       process.stdout.write(`\r     cuadro ${i + 1}/${N}  (${pct}%)  faltan ~${formatoMin(resta)}   `);
     }
   }
+  detener = true;
+  hayEscrito.avisar();
+  await Promise.all(trabajos);
   proc.stdin.end();
   const code = await fin;
   process.stdout.write('\n');
+  if (errorDibujo) throw errorDibujo;
   if (code !== 0) throw new Error(`ffmpeg no pudo crear el video:\n${errFF.split('\n').slice(-10).join('\n')}`);
+  const seg = (Date.now() - t0) / 1000;
+  console.log(`   dibujado en ${formatoMin(Math.round(seg))} (${Math.round(N / seg)} cuadros por segundo)`);
 }
 
 // ---------------------------------------------------------------- servidor local

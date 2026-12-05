@@ -13,6 +13,9 @@ PARA ENCENDERLA (en la PC del estudio)
    Comparte la segunda con tu equipo. Deja la ventana abierta mientras la usen.
 5. La clave de entrada esta en el archivo .env (WEB_CLAVE). La primera vez se crea sola y se muestra
    en la ventana. Puedes cambiarla en la web: Ajustes > Nueva clave del equipo.
+6. Al entrar, si a esta PC le falta algo obligatorio (ffmpeg, el navegador que dibuja el video, la IA gratis
+   o la voz local), la web muestra un aviso con los pasos exactos y un boton a cada ajuste. Mientras falte,
+   el menu dice "Faltan N pasos obligatorios": pulsalo para ver los pasos y, al terminar, "Revisar otra vez".
 
 QUE PUEDE HACER TU EQUIPO EN LA WEB
 - Clases: ver todas las clases, abrirlas y descargar el MP4.
@@ -32,11 +35,12 @@ QUE PUEDE HACER TU EQUIPO EN LA WEB
 - Editor de la clase:
     * Guion y diapositivas: corregir el texto de cada bloque y elegir la diapositiva
       (portada, idea, lista, pasos, codigo, comparacion, tarjetas, dato, cierre).
-    * Voz y avatar: elegir la voz (voz local gratis, Azure, ElevenLabs, voz del sistema o grabacion propia), subir la grabacion
+    * Voz y avatar: elegir la voz (voz gratis de Hugging Face, voz local gratis, Azure, ElevenLabs, voz del sistema o grabacion propia), subir la grabacion
       del docente, su video de camara o un avatar de HeyGen/Hedra.
     * Botones: Vista previa (con sonido), Revisar diapositivas (capturas), Borrador rapido, Subir a Google Drive
       y Video final (si Drive esta conectado, el video final se sube solo a la carpeta compartida).
-  Los videos se crean de uno en uno en la PC del estudio (5 a 8 minutos cada uno). La web muestra el avance.
+  Los videos se crean de uno en uno en la PC del estudio (2 a 5 minutos cada uno). La web muestra el avance.
+  Para ir mas rapido, la PC dibuja 4 cuadros a la vez (en un Mac M4, una clase de 3 min se dibuja en 1,5 min en vez de 3).
 - Ajustes: voces (local, Azure, ElevenLabs), IA gratis, IA que lee laminas, Claude y Google Drive
   (todo se guarda solo en la PC del estudio).
 
@@ -60,8 +64,53 @@ IA QUE LEE LAMINAS (Ajustes > IA que lee laminas)
 - Grok (xAI, de pago): Direccion https://api.x.ai/v1 y un modelo grok con vision.
 - La IA gratis lee una lamina a la vez: con 15 laminas puede tardar unos 5 a 10 minutos.
 
+TU VOZ EN ESTA PC (Ajustes > Tu voz en esta PC)
+- Tu voz clonada, gratis, sin internet y sin cuota diaria. La genera VoiceStudio, una app gratis de codigo
+  abierto instalada en esta PC (Mac M1 a M4 o Windows), con el modelo MOSS-TTS-Nano (licencia Apache-2.0: sirve
+  para la USS). El estudio no copia su codigo: le pide la voz por detras y la abre solo si esta cerrada.
+- Pasos: 1) Graba tu voz (10 a 20 s) en Ajustes > Voz Hugging Face > 3 · Mi voz clonada (o con el boton
+  "Grabar mi voz"). 2) Ajustes > Tu voz en esta PC > "Crear mi voz en VoiceStudio". 3) "Probar mi voz".
+  4) En cada clase: Voz > "Tu voz (en esta PC)" (o "Automatica", que la usa primero).
+- Si cambias tu grabacion, pulsa "Actualizar mi voz con mi grabacion": la proxima voz se rehace entera.
+- Es rapida: medido en el Mac M4, hace la voz en casi lo mismo que dura (una clase de 3 min, unos 4 min), mas
+  medio minuto la primera vez que carga el modelo. Funciona con el procesador, sin tarjeta grafica, en Mac y Windows.
+  Solo se rehacen los bloques cuyo texto cambio. Si VoiceStudio falla, la clase entera sale con la voz local.
+- Instala VoiceStudio 0.5.9 o mas nueva (aunque diga "beta"): la 0.5.8 falla con MOSS-TTS-Nano. En el Mac del
+  estudio la 0.5.8 ya tiene el arreglo aplicado a mano; si actualizas la app, el arreglo ya viene incluido.
+- VoxCPM2 se probo y se quito: tardaba unas 7 veces lo que dura la voz.
+- No uses el modelo OmniVoice de VoiceStudio para la USS: sus pesos prohiben el uso comercial (CC-BY-NC).
+
+VOZ GRATIS DE HUGGING FACE (Ajustes > Voz Hugging Face)
+- Escribes el texto y el avatar habla con una voz natural de espanol latino. El calculo lo hace Hugging Face
+  (modelo abierto Chatterbox, licencia MIT): la PC del estudio solo manda el texto y recibe el audio.
+- Pasos: 1) "Elige la voz": Segun el avatar (por defecto: docente hombre con voz de hombre; mujer, robot o foto
+  con voz de mujer), Mujer (Mexico, la que trae el Space), Hombre (latino) o Mi voz clonada.
+  Se guarda al elegirla. 2) "Probar esta voz". 3) En cada clase: Voz > "Voz gratis de Hugging Face"
+  (o deja "Automatica"). Si cambias de voz, la clase se rehace entera con la nueva: nunca se mezclan voces.
+- Tu voz clonada (para despues): en "3 · Mi voz clonada", "Grabar con el microfono" (10 a 20 s leyendo el texto
+  que aparece; el microfono solo funciona entrando por http://localhost:8080) o "Subir un audio" grabado con el
+  celular. Luego elige "Mi voz clonada". Clona solo tu voz o la de alguien que te dio permiso.
+- Limites del proveedor (se ven en Ajustes > Voz Hugging Face): 300 caracteres de texto por pedido (lo que pase se
+  corta; el estudio parte cada bloque solo), hasta 40 s de audio por pedido, voz de referencia de 5 a 20 s
+  (el modelo usa los primeros 10 s) y cada pedido reserva 90 s de GPU.
+- Cuota diaria gratis de Hugging Face: 2 min sin cuenta (no alcanza para una clase) y 5 min con un token
+  gratis (medido: unos 6 bloques al dia). Token: huggingface.co > Settings > Access Tokens > tipo "Read", y pegalo en
+  Ajustes > Voz Hugging Face > Opciones avanzadas. Usa UNA sola cuenta.
+- CUANDO USARLA: videos cortos de hasta 6 bloques (~1 min), que terminan en un dia. Para clases de 2 a 3 min
+  (8 a 13 bloques) usa la "Voz local gratis" (Piper), que no tiene limite.
+- Limite por dia: el estudio cuenta los bloques que pide (Ajustes > Voz Hugging Face muestra "Hoy: X de 6 bloques
+  usados" y a que hora vuelve el cupo). Se cambia en Opciones avanzadas (VOZ_CLONADA_LIMITE).
+- En cada clase, Voz muestra si Hugging Face alcanza hoy y recomienda la voz. Si no alcanza, la clase sale entera
+  con la voz local para que termine bien. Si prefieres Hugging Face, marca "Avanzar por partes": cada dia genera
+  los bloques que entren y, mientras faltan, la clase sale entera con la voz local. Lo ya generado queda guardado.
+- Mientras se genera la voz, la vista previa muestra "Generando la voz..." con el bloque, la voz, una barra y el
+  tiempo. No cierres la pestana.
+- Clona solo tu voz o la de alguien que te dio permiso (mejor por escrito).
+
 VOZ LOCAL GRATIS Y AZURE (Ajustes)
 - Voz local (Piper): doble clic en INSTALAR-VOZ-LOCAL.bat en la PC del estudio. Sin internet ni limite.
+  Habla con la voz del avatar (docente hombre: es_MX-ald-medium; si no, es_MX-claude-high) y con mas energia que
+  el modelo de fabrica: mas rapida y suelta, tono un poco mas alto y mas presencia (la elegida de oido, la "C").
 - Azure: recurso "Speech" plan F0 en portal.azure.com (0,5 millones de caracteres gratis al mes, unas
   240 clases). Pega la clave y la region. Voces de Peru: es-PE-CamilaNeural y es-PE-AlexNeural.
 
@@ -73,11 +122,38 @@ GOOGLE DRIVE (Ajustes > Google Drive)
   2) "Conectar Google Drive" desde la PC del estudio (o CONECTAR-DRIVE); 3) pega el enlace de la carpeta.
   Sin Google Cloud: Google Drive para escritorio y la ruta de la carpeta en "Plan B". Detalle en el LEEME del kit (PASO 8).
 
+TRANSICIONES Y SONIDOS (editor > Diseño)
+- Cada clase pasa de una diapositiva a otra con una transicion, como en CapCut: deslizar, zoom con desenfoque,
+  barrido de color, empuje rapido, destello de luz, circulo, glitch o giro. "Automatica" elige una segun el diseno
+  de la clase (cambia con "Otro diseno al azar"). Tambien puedes darle otra a una sola diapositiva.
+- Cada cambio suena con un efecto suave (bajo la voz). Al elegir una transicion la escuchas. Si no los quieres,
+  desmarca "Sonido en cada cambio de diapositiva". Los sonidos se crean en la PC: no se descargan ni tienen licencia.
+- Se ven y se oyen en el video final; la vista previa del editor muestra la transicion sin el sonido.
+
+REDES SOCIALES (Ajustes > Redes sociales y, en cada clase, Exportar > Publicar o programar)
+- Publica el video final en YouTube, Facebook, Instagram y TikTok, ahora o a una hora programada.
+- YouTube y Facebook guardan la hora ellos mismos: el video se sube al programarlo y la red lo publica a esa hora
+  (despues la PC puede estar apagada). Instagram y TikTok no aceptan una hora por su API: el estudio los publica a
+  la hora, asi que la PC del estudio y la web deben estar encendidas. Si estaban apagadas, la web avisa y no publica
+  tarde: pulsas "Reintentar" para publicarlo en ese momento.
+- Para TikTok e Instagram se hace una version vertical 9:16 (la clase al centro, con el fondo desenfocado).
+- Cada red pide una app de desarrollador a tu nombre (gratis). La guia paso a paso esta en Ajustes > Redes sociales:
+    * YouTube: el mismo cliente de Google de Drive, con "YouTube Data API v3" activada. Ojo: Google deja en privado
+      los videos que suben proyectos nuevos sin auditoria; para que se publiquen solos, pide la auditoria de la API.
+    * Facebook e Instagram: una app de Meta tipo Empresa y un token del Explorador de la API Graph. El estudio guarda
+      el permiso de tu pagina. Instagram debe ser cuenta profesional vinculada a esa pagina.
+    * TikTok: una app Desktop con Login Kit y Content Posting API (Redirect URI http://127.0.0.1:*/callback/).
+      Hasta que TikTok revise la app, solo publica en cuentas privadas y como "Solo yo".
+- Conecta las redes desde la PC del estudio (el permiso vuelve a esa PC). Los permisos quedan en .env,
+  youtube-token.json y tiktok-token.json, y la cola en publicaciones/: nada de eso se sube a GitHub.
+
 SEGURIDAD
 - Todos los del equipo usan la misma clave; cualquiera con la clave puede cambiar los Ajustes.
 - La web solo esta disponible dentro de la red. No la publiques en internet sin hablar con TI de la USS.
 - Las claves (API keys) se guardan en .env de la PC del estudio y nunca se suben a GitHub.
 
 SI ALGO FALLA
-- "No se puede acceder al sitio" desde otra PC: revisa el Firewall (paso 3) y que esten en la misma red.
+- "No se puede acceder al sitio" desde otra PC: revisa el permiso de conexiones (paso 3) y que esten en la misma red.
 - Un video falla: abre la clase, mira "Detalle del error" y pegaselo a Claude Code.
+- El video se dibuja con el navegador de Playwright. Si falta (pasa al actualizar Playwright), el estudio usa solo el Google Chrome o el Microsoft Edge de la PC. Si no hay ninguno, instala Google Chrome o vuelve a abrir INSTALAR-TODO.
+- La PC se pone muy lenta mientras crea un video: en .env pon VIDEO_PESTANAS=2 (o 1 para dibujar de a un cuadro, como antes).

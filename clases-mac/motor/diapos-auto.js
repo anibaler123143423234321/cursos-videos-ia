@@ -118,6 +118,16 @@ export const VARIANTES = {
   dato: { anillo: 'Anillo', gigante: 'Número gigante' },
   cierre: { reto: 'Columnas', tablero: 'Tablero' },
 };
+// Transiciones entre diapositivas, como en los editores de video (CapCut). Cada clase usa una (la elige su semilla,
+// para que el video se vea parejo); el docente puede fijarla para toda la clase ("transicion") o para una
+// diapositiva (d.transicion). Las clases sin semilla mantienen la de siempre (deslizar). Cada una tiene su sonido
+// (motor/efectos-sonido.mjs), salvo que la clase diga "sonidos": false.
+export const TRANSICIONES = {
+  deslizar: 'Deslizar', zoom: 'Zoom con desenfoque', barrido: 'Barrido de color', empuje: 'Empuje rápido',
+  destello: 'Destello de luz', circulo: 'Círculo', glitch: 'Glitch', giro: 'Giro',
+};
+// las que la semilla elige sola (glitch y giro llaman mucho la atencion: solo si el docente las pide)
+const TRANSICIONES_AUTO = ['zoom', 'barrido', 'empuje', 'destello', 'circulo'];
 const mezcla = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 export function elegirDiseno(clase) {
   const lista = (clase && clase.diapositivas) || [];
@@ -133,7 +143,26 @@ export function elegirDiseno(clase) {
     if (ops.includes(d.variante)) return d.variante;
     return conSemilla ? ops[(mezcla(`${semilla}:${d.tipo}`) + n - 1) % ops.length] : ops[0];
   });
-  return { estilo, variantes, tinte: semilla % 4 };
+  const base = TRANSICIONES[clase && clase.transicion] ? clase.transicion
+    : conSemilla ? TRANSICIONES_AUTO[mezcla(`transicion${semilla}`) % TRANSICIONES_AUTO.length] : 'deslizar';
+  const transiciones = lista.map(d => (d && TRANSICIONES[d.transicion] ? d.transicion : base));
+  return { estilo, variantes, tinte: semilla % 4, transicion: base, transiciones };
+}
+
+// Segundos en que cambia de diapositiva y con que transicion (para los sonidos del video): la primera no tiene.
+// Usa la misma regla que construirAuto: cada diapositiva empieza con su bloque.
+export function momentosTransicion(clase, tiempos) {
+  const lista = (clase && clase.diapositivas) || [];
+  const ids = ((clase && clase.bloques) || []).map(x => x.id);
+  const { transiciones } = elegirDiseno(clase);
+  const momentos = [];
+  lista.forEach((d, k) => {
+    if (k === 0) return;
+    const id = ids.includes(d.bloque) ? d.bloque : ids[Math.min(k, ids.length - 1)];
+    const x = tiempos && tiempos.bloques && tiempos.bloques[id];
+    if (x) momentos.push({ t: x.inicio, tipo: transiciones[k] || 'deslizar' });
+  });
+  return momentos;
 }
 
 const FLECHA = '<svg class="a-flecha-svg" viewBox="0 0 48 24" aria-hidden="true"><path d="M3 12h38M33 5l8 7-8 7"/></svg>';
@@ -798,7 +827,7 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
     if (d.tipo === 'imagen') return lamina(d, k, bloque, t0);
     const { html, clase: extra } = htmlDiapo(d, { logo, institucion: clase.institucion, estilo: diseno.estilo, variante: diseno.variantes[k], indice: k, tinte: diseno.tinte });
     const s = u.diapo(html, { clase: extra });
-    u.mostrar(s, t0);
+    u.mostrar(s, t0, diseno.transiciones[k]);
     const $ = sel => u.$(s, sel);
     const $$ = sel => u.$$(s, sel);
     const kicker = $('.kicker');
@@ -981,7 +1010,7 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
     const s = u.diapo(`<img class="lamina-fondo" src="${esc(src)}" alt="">
       <div class="lamina-kb"><div class="lamina-zoom"><img class="lamina-img" src="${esc(src)}" alt="" data-lamina="${esc(d.imagen)}">
       ${focos.length ? '<div class="lamina-foco"></div>' : ''}${capas}</div></div>`, { clase: 'lamina' });
-    u.mostrar(s, t0);
+    u.mostrar(s, t0, diseno.transiciones[k]);
     const kb = u.$(s, '.lamina-kb');
     gsap.set(kb, { scale: 1, transformOrigin: '50% 50%' });
     tl.to(kb, { scale: 1.035, duration: Math.max(1, fin - t0), ease: 'none' }, t0);

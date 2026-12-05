@@ -96,6 +96,7 @@ En Mac es igual con los archivos `.command` de `clases-mac/` (`INSTALAR-TODO.com
 |---|---|---|
 | `clases-windows/` | Kit de clases con lanzadores `.bat` y la web del equipo | PC con Windows 10/11 |
 | `clases-mac/` | El mismo kit, con lanzadores `.command` | Mac (chip M) |
+| `sincronizar-windows.mjs` | Deja `clases-windows` igual a `clases-mac` (motor, web y textos). Se programa en la Mac y luego: `node sincronizar-windows.mjs --hacer` | Mac |
 | `clases-*/web/` | **Web del equipo** (Estudio de clases): crear y editar clases desde el navegador. Ver `LEEME-WEB.txt` | La PC del estudio sirve la web en la red |
 | `guias/` | Documentación: portal, guías en PDF y Word, presentación e instalación. Mapa en [`guias/LEEME.md`](guias/LEEME.md) | Cualquier PC |
 | `propuesta/` | Propuesta de costos (PDF). La fuente editable está en `propuesta/fuente/`; se regenera con `node propuesta/fuente/generar-pdf.mjs` | — |

@@ -23,13 +23,82 @@ export function crearUtil({ tl, gsap, escena }) {
       return s;
     },
 
-    // Cambia a la diapositiva s en el segundo t (la anterior sale por la izquierda).
-    mostrar(s, t) {
+    // Cambia a la diapositiva s en el segundo t con una transicion al estilo de los editores de video (CapCut):
+    // deslizar (la de siempre), zoom, barrido, empuje, destello, circulo, glitch o giro. Todas son deterministas y
+    // terminan con la anterior oculta. Devuelve s.
+    mostrar(s, t, tipo = 'deslizar') {
       const prev = actual;
-      if (prev) tl.to(prev, { autoAlpha: 0, x: -70, duration: 0.45, ease: 'power2.in' }, Math.max(0, t - 0.45));
-      gsap.set(s, { x: prev ? 70 : 0 });
-      tl.to(s, { autoAlpha: 1, x: 0, duration: prev ? 0.65 : 0.01, ease: 'power3.out' }, t);
       actual = s;
+      if (!prev) {
+        tl.to(s, { autoAlpha: 1, duration: 0.01 }, t);
+        return s;
+      }
+      const t0 = Math.max(0, t - 0.4);
+      const ocultar = (en) => tl.set(prev, { autoAlpha: 0 }, en);
+      // capa de color o de luz encima de las diapositivas (una por transicion)
+      const capa = (fondo) => {
+        const c = document.createElement('div');
+        c.className = 'transicion-capa';
+        c.style.cssText = `position:absolute;inset:0;z-index:50;pointer-events:none;background:${fondo}`;
+        escena.appendChild(c);
+        return c;
+      };
+      if (tipo === 'zoom') {
+        tl.to(prev, { scale: 1.18, filter: 'blur(14px)', autoAlpha: 0, duration: 0.4, ease: 'power2.in' }, t0);
+        gsap.set(s, { scale: 0.86, filter: 'blur(14px)' });
+        tl.to(s, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out' }, t - 0.05);
+      } else if (tipo === 'empuje') {
+        const a = Math.max(0, t - 0.28);
+        tl.to(prev, { xPercent: -100, filter: 'blur(6px)', duration: 0.5, ease: 'power3.inOut' }, a);
+        ocultar(a + 0.5);
+        gsap.set(s, { xPercent: 100, filter: 'blur(6px)' });
+        tl.set(s, { autoAlpha: 1 }, a);
+        tl.to(s, { xPercent: 0, filter: 'blur(0px)', duration: 0.5, ease: 'power3.inOut' }, a);
+      } else if (tipo === 'barrido') {
+        const c = capa('linear-gradient(90deg, var(--verde, #a6c61a) 0%, var(--verde-osc, #5b6e00) 100%)');
+        gsap.set(c, { scaleX: 0, transformOrigin: '0% 50%' });
+        tl.to(c, { scaleX: 1, duration: 0.32, ease: 'power2.in' }, t - 0.32);
+        ocultar(t);
+        tl.set(s, { autoAlpha: 1 }, t);
+        tl.set(c, { transformOrigin: '100% 50%' }, t);
+        tl.to(c, { scaleX: 0, duration: 0.42, ease: 'power2.out' }, t + 0.02);
+      } else if (tipo === 'destello') {
+        const c = capa('radial-gradient(circle at 50% 45%, #fff 0%, #fffbe8 55%, rgba(255,248,220,.9) 100%)');
+        gsap.set(c, { autoAlpha: 0 });
+        tl.to(c, { autoAlpha: 1, duration: 0.16, ease: 'power1.in' }, t - 0.16);
+        ocultar(t);
+        gsap.set(s, { scale: 1.05 });
+        tl.set(s, { autoAlpha: 1 }, t);
+        tl.to(s, { scale: 1, duration: 0.7, ease: 'power2.out' }, t);
+        tl.to(c, { autoAlpha: 0, duration: 0.5, ease: 'power2.out' }, t + 0.02);
+      } else if (tipo === 'circulo') {
+        gsap.set(s, { clipPath: 'circle(0% at 50% 50%)' });
+        tl.set(s, { autoAlpha: 1 }, t - 0.1);
+        tl.to(s, { clipPath: 'circle(75% at 50% 50%)', duration: 0.6, ease: 'power2.inOut' }, t - 0.1);
+        tl.set(s, { clipPath: 'none' }, t + 0.5);
+        ocultar(t + 0.5);
+      } else if (tipo === 'glitch') {
+        const rgb = 'drop-shadow(8px 0 0 rgba(255,0,90,.75)) drop-shadow(-8px 0 0 rgba(0,220,255,.75))';
+        const sin = 'drop-shadow(0px 0 0 rgba(255,0,90,0)) drop-shadow(0px 0 0 rgba(0,220,255,0))';
+        tl.set(prev, { filter: rgb }, t - 0.2);
+        [[16, -3], [-12, 2], [20, -1], [-6, 0]].forEach(([x, sk], i) => tl.set(prev, { x, skewX: sk }, t - 0.2 + i * 0.05));
+        ocultar(t);
+        tl.set(prev, { x: 0, skewX: 0, filter: 'none' }, t);
+        gsap.set(s, { filter: rgb });
+        tl.set(s, { autoAlpha: 1 }, t);
+        [[-14, 2], [10, -2], [-5, 1], [0, 0]].forEach(([x, sk], i) => tl.set(s, { x, skewX: sk }, t + i * 0.05));
+        tl.to(s, { filter: sin, duration: 0.2, ease: 'none' }, t + 0.2);
+        tl.set(s, { filter: 'none' }, t + 0.4);
+      } else if (tipo === 'giro') {
+        tl.to(prev, { rotation: -10, scale: 0.78, autoAlpha: 0, duration: 0.4, ease: 'power2.in' }, t0);
+        gsap.set(s, { rotation: 10, scale: 1.25 });
+        tl.to(s, { autoAlpha: 1, rotation: 0, scale: 1, duration: 0.65, ease: 'back.out(1.3)' }, t - 0.05);
+      } else {
+        // deslizar: la anterior sale por la izquierda y la nueva entra desde la derecha
+        tl.to(prev, { autoAlpha: 0, x: -70, duration: 0.45, ease: 'power2.in' }, Math.max(0, t - 0.45));
+        gsap.set(s, { x: 70 });
+        tl.to(s, { autoAlpha: 1, x: 0, duration: 0.65, ease: 'power3.out' }, t);
+      }
       return s;
     },
 

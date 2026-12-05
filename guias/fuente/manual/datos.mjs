@@ -290,7 +290,7 @@ export const FLUJOS = [
     codigo: 'F08', archivo: 'F08-video-final', nombre: 'Crear el video final',
     proposito: 'Producir el video de la clase en alta calidad (MP4 1920×1080) y la misma clase en un solo archivo HTML que se abre con doble clic.',
     ficha: {
-      Responsable: 'Docente (lo pide) · PC del estudio (lo hace)', Frecuencia: 'Una vez por clase revisada', Tiempo: '5 a 8 minutos',
+      Responsable: 'Docente (lo pide) · PC del estudio (lo hace)', Frecuencia: 'Una vez por clase revisada', Tiempo: '2 a 5 minutos',
       Disparador: 'El docente pulsa «Crear video final»', Requisitos: 'Clase revisada (F07) · ffmpeg y Chromium instalados en la PC del estudio',
       Entradas: 'clase.json, voz y avatar', Salidas: 'salidas/<nombre>.mp4 y salidas/<nombre>.html',
       Sistemas: 'Motor de video (Playwright + Chromium + ffmpeg) · Google Drive (opcional)',
@@ -301,7 +301,7 @@ export const FLUJOS = [
       [1, 'Pone el trabajo en la cola', 'No apagues la PC del estudio mientras dure.'],
       [2, 'Prepara la voz', 'F06.'],
       [2, 'Abre la plantilla de la clase en Chromium', 'motor/plantilla.html con las diapositivas, la agenda, el avatar y la franja con el logo.'],
-      [2, 'Dibuja cada cuadro y arma el MP4', '30 cuadros por segundo, 1920×1080, con ffmpeg.'],
+      [2, 'Dibuja cada cuadro y arma el MP4', '30 cuadros por segundo, 1920×1080: 4 pestañas de Chrome dibujan a la vez y ffmpeg los une en orden (unos 1,5 min por cada 3 min de clase en un Mac M4).'],
       [2, 'Exporta la clase en un solo HTML', 'Con la voz incluida: se abre con doble clic en cualquier navegador.'],
       [2, '¿Google Drive está conectado?', 'Sí: sube el video, el HTML y el código de la clase (F09). No: termina aquí.', true],
       [3, 'Recibe los archivos de la clase', 'En la carpeta del curso y del módulo.'],
@@ -352,13 +352,14 @@ export const FLUJOS = [
     proposito: 'Dejar listos, una sola vez en la PC del estudio, los servicios que usa la web: IA gratis, IA que lee láminas, Claude, voces, Google Drive y la clave del equipo.',
     ficha: {
       Responsable: 'Equipo del estudio', Frecuencia: 'Al instalar o al cambiar una cuenta', Tiempo: '10 a 20 minutos',
-      Disparador: 'Un servicio aparece «Sin configurar»', Requisitos: 'Cuentas y claves de cada servicio',
+      Disparador: 'La web avisa «Faltan N pasos obligatorios» o un servicio aparece «Sin configurar»', Requisitos: 'Cuentas y claves de cada servicio',
       Entradas: 'Direcciones, claves y modelos', Salidas: '.env actualizado (privado) y «Servicios» en verde',
       Sistemas: 'Web del estudio · archivo .env',
     },
     carriles: ['Equipo del estudio', 'Web del estudio', 'Archivo .env'],
     pasos: [
-      [0, 'Abre «Ajustes»', 'Desde el menú de la izquierda.'],
+      [1, 'Avisa lo que falta al entrar', 'Si falta ffmpeg, el navegador, la IA gratis o la voz local, muestra los pasos de esta PC (Windows o Mac) y un botón a cada ajuste.'],
+      [0, 'Abre «Ajustes»', 'Desde el aviso o desde el menú de la izquierda.'],
       [0, 'IA gratis: dirección, API key y modelo', 'Groq: https://api.groq.com/openai/v1 con openai/gpt-oss-120b o qwen/qwen3.8-27b · Ollama: http://localhost:11434/v1.'],
       [0, 'IA que lee láminas (opcional)', 'Vacío = la de la IA gratis. Gemini: https://generativelanguage.googleapis.com/v1beta/openai con gemini-3.8-flash.'],
       [0, 'Claude (de pago, opcional)', 'API key de Anthropic.'],
@@ -375,6 +376,7 @@ export const FLUJOS = [
     errores: [
       ['«API key inválida»', 'La clave se copió mal o venció.', 'Vuelve a pegarla en Ajustes.'],
       ['Un servicio sigue «Sin configurar»', 'Falta un dato (por ejemplo, la región de Azure).', 'Completa todos los campos de ese servicio.'],
+      ['«Faltan N pasos obligatorios»', 'A la PC del estudio le falta ffmpeg, el navegador, la IA gratis o la voz local.', 'Pulsa el aviso, sigue sus pasos y luego «Revisar otra vez».'],
     ],
     datos: ['web/servidor.mjs (Ajustes)', '.env (privado)'],
     relacionados: ['F01', 'F02', 'F06', 'F09'],

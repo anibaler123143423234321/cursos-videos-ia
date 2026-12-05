@@ -7,10 +7,13 @@ const mmss = s => { const t = Math.max(0, Math.round(s || 0)); return `${Math.fl
 const dos = n => String(n).padStart(2, '0');
 const palabras = t => String(t || '').split(/\s+/).filter(Boolean).length;
 const MB = b => `${(b / 1048576).toFixed(1)} MB`;
+const NOMBRE_RED = { youtube: 'YouTube', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
 const marcaIco = (id, alt = '') => `<img src="assets/icons/${id}.svg" alt="${esc(alt)}" width="20" height="20" loading="lazy">`;
 let app = $('#app');
 let estado = null;   // lo que esta configurado (IA, voz, logo)
 let editor = null;   // clase abierta
+let avisoRequisitos = false; // el aviso de lo necesario ya salio en esta carga de la pagina
+let ajustePendiente = null;  // ajuste que se abre al llegar a Ajustes (desde el aviso)
 let sondeo = null;
 let workspaceMontado = false;
 
@@ -27,7 +30,12 @@ const TRABAJOS = {
   drive: { nombre: 'Subir a Google Drive', icono: 'subir', desc: 'Video y código a la carpeta compartida', dura: '≈ 1 min' },
   hyperframes: { nombre: 'Video animado', icono: 'pelicula', desc: 'Láminas animadas en MP4', dura: '≈ 1 min por minuto' },
 };
-const VOCES = { auto: 'Automática', local: 'Voz local gratis', azure: 'Azure', elevenlabs: 'ElevenLabs', grabacion: 'Tu grabación', sistema: 'Del sistema' };
+// Limites del proveedor de la voz clonada (Hugging Face · Chatterbox): los manda el servidor desde motor/voz-clonada.mjs
+const limitesClonada = () => (estado && estado.voz && estado.voz.limitesClonada) || {
+  caracteres: 300, audioMaxSeg: 40, referenciaUsaSeg: 10, referenciaMinSeg: 5, referenciaMaxSeg: 20, gpuPorPedidoSeg: 90,
+  cuotaDiaMin: { sinCuenta: 2, tokenGratis: 5, pro: 40 },
+};
+const VOCES = { auto: 'Automática', voicestudio: 'Tu voz (esta PC)', clonada: 'Voz Hugging Face', local: 'Voz local gratis', azure: 'Azure', elevenlabs: 'ElevenLabs', grabacion: 'Tu grabación', sistema: 'Del sistema' };
 const ESTADO_TRABAJO = { 'en-cola': 'En cola', trabajando: 'En curso', listo: 'Listo', error: 'Error' };
 const OBJETIVO_PALABRAS = { '2:00': 270, '2:30': 345, '3:00': 420 };
 
@@ -73,12 +81,15 @@ const ICONOS = {
   duplicar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   rehacer: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  externo: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  recargar: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
   pausa: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
   atras5: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M13.5 9.5h-3l-.3 2.6a2 2 0 1 1-.2 2.6"/>',
   adelante5: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M13.5 9.5h-3l-.3 2.6a2 2 0 1 1-.2 2.6"/>',
   previo: '<path d="M19 20 9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/>',
   siguiente: '<path d="m5 4 10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>',
   ampliar: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  reducir: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   silencio: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
   paleta: '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4.5 4H16a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.3" fill="currentColor"/><circle cx="12" cy="7" r="1.3" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.3" fill="currentColor"/>',
   usuario: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -282,6 +293,7 @@ async function ir() {
   }
   montarWorkspace();
   pintarLateral(h);
+  if (!avisoRequisitos && faltanRequisitos().length) { avisoRequisitos = true; abrirRequisitos(); }
   document.body.classList.toggle('en-editor', h.startsWith('/clase/'));
   window.scrollTo(0, 0);
   try {
@@ -312,9 +324,97 @@ function pintarLateral(h) {
   $('#menu').innerHTML = [['/', 'clases', 'Clases'], ['/nueva', 'mas', 'Nueva clase'], ['/ajustes', 'ajustes', 'Ajustes']]
     .map(([r, i, n]) => `<a class="menu-item ${r === actual ? 'activo' : ''}" href="#${r}" ${r === actual ? 'aria-current="page"' : ''}>${ico(i, 18)}<span>${n}</span></a>`).join('');
   $('#servicios').innerHTML = [['IA gratis', estado.ia.gratis], ['IA que lee láminas', estado.ia.vision], ['Claude', estado.ia.claude],
-  ['Voz local gratis', estado.voz.local], ['Azure', estado.voz.azure], ['ElevenLabs', estado.voz.elevenlabs], ['Google Drive', estado.drive.conectado]]
+  ['Tu voz en esta PC', estado.voz.voicestudio], ['Voz Hugging Face', estado.voz.clonada], ['Voz local gratis', estado.voz.local], ['Azure', estado.voz.azure], ['ElevenLabs', estado.voz.elevenlabs], ['Google Drive', estado.drive.conectado]]
     .map(([n, ok]) => `<li><a href="#/ajustes"><i class="punto ${ok ? 'on' : ''}"></i>${n}<span>${ok ? 'Configurado' : 'Sin configurar'}</span></a></li>`).join('');
   $('#salir').innerHTML = `${ico('salir', 18)}<span>Salir</span>`;
+  const faltan = faltanRequisitos();
+  const bReq = $('#requisitos');
+  if (bReq) {
+    bReq.hidden = !faltan.length;
+    bReq.innerHTML = `${ico('alerta', 18)}<span>${faltan.length === 1 ? 'Falta 1 paso obligatorio' : `Faltan ${faltan.length} pasos obligatorios`}</span>`;
+    bReq.title = 'Ver lo que falta para crear videos';
+    bReq.onclick = abrirRequisitos;
+  }
+}
+
+// ---------------------------------------------------------------- lo necesario para crear videos
+// Mientras falte algo obligatorio (ffmpeg, navegador, IA o voz), la web lo avisa al entrar con los pasos exactos
+// para esta PC (Windows: .bat, Mac: .command). Los pasos vienen del servidor (/api/estado › requisitos).
+const faltanRequisitos = () => (estado && estado.requisitos && estado.requisitos.faltan) || [];
+
+function abrirRequisitos() {
+  const viejo = $('dialog.modal-req');
+  if (viejo) viejo.remove();
+  const d = document.createElement('dialog');
+  d.className = 'modal modal-req';
+  d.setAttribute('aria-labelledby', 'req-titulo');
+  document.body.append(d);
+
+  const pintar = () => {
+    const R = estado.requisitos || { faltan: [], opcionales: [] };
+    const faltan = R.faltan;
+    if (!faltan.length) {
+      d.innerHTML = `<div class="req-cab">
+          <div class="req-icono ok" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17"/></svg></div>
+          <h3 id="req-titulo">Todo listo para crear videos</h3>
+          <p>Esta PC ya tiene lo necesario: ${esc(R.sistema === 'windows' ? 'Windows' : R.sistema === 'mac' ? 'Mac' : 'el equipo')} con ffmpeg, navegador, IA y voz.</p></div>
+        <div class="req-pie"><button class="boton prim" type="button" data-cerrar>Empezar</button></div>`;
+      $('[data-cerrar]', d).onclick = () => d.close();
+      $('[data-cerrar]', d).focus();
+      return;
+    }
+    const titulo = faltan.length === 1 ? 'Falta 1 paso para crear videos' : `Faltan ${faltan.length} pasos para crear videos`;
+    const sub = R.local
+      ? 'Hazlos una sola vez en esta PC. Sin ellos, la clase no se crea o sale incompleta.'
+      : 'Estos pasos se hacen en la PC del estudio: avísale a quien la maneja. Sin ellos, la clase no se crea o sale incompleta.';
+    d.innerHTML = `<div class="req-cab">
+        <div class="req-icono" aria-hidden="true"><span>!</span></div>
+        <h3 id="req-titulo">${esc(titulo)}</h3>
+        <p>${esc(sub)}</p></div>
+      <ol class="req-lista">${faltan.map((f, i) => `<li class="req-item">
+          <span class="req-marca">${marcaIco(f.icono)}<i>${i + 1}</i></span>
+          <div class="req-texto"><b>${esc(f.titulo)}</b><small>${esc(f.porque)}</small>
+            <ol class="req-pasos">${f.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+            ${f.enlace || f.ajuste ? `<div class="req-acciones">
+              ${f.enlace ? `<a class="boton chico" href="${esc(f.enlace.url)}" target="_blank" rel="noopener">${esc(f.enlace.texto)}${ico('externo', 14)}</a>` : ''}
+              ${f.ajuste ? `<button class="boton chico lima" type="button" data-ajuste-req="${esc(f.ajuste.id)}">${esc(f.ajuste.texto)}</button>` : ''}
+            </div>` : ''}
+          </div></li>`).join('')}</ol>
+      ${R.opcionales && R.opcionales.length ? `<p class="req-opc"><b>Opcional, cuando quieras:</b> ${R.opcionales.map(o => `<a href="#/ajustes" data-ajuste-req="${esc(o.id)}">${esc(o.titulo)}</a> (${esc(o.texto)})`).join(' · ')}.</p>` : ''}
+      <div class="req-pie">
+        <button class="boton" type="button" data-cerrar>Lo hago después</button>
+        <button class="boton prim" type="button" data-revisar>${ico('recargar', 16)}Revisar otra vez</button>
+      </div>`;
+    $('[data-cerrar]', d).onclick = () => d.close();
+    const bRev = $('[data-revisar]', d);
+    bRev.onclick = async () => {
+      bRev.disabled = true;
+      bRev.innerHTML = '<span class="anillo-carga"></span>Revisando…';
+      try {
+        estado = await api('/api/estado?revisar=1');
+        pintarLateral(location.hash.replace(/^#/, '') || '/');
+        pintar();
+        if (faltanRequisitos().length) aviso('Todavía falta algo: sigue los pasos de la lista.', true);
+      } catch (e) {
+        aviso(e.message, true);
+        bRev.disabled = false;
+        bRev.innerHTML = `${ico('recargar', 16)}Revisar otra vez`;
+      }
+    };
+    d.querySelectorAll('[data-ajuste-req]').forEach(b => {
+      b.onclick = e => {
+        e.preventDefault();
+        d.close();
+        ajustePendiente = b.dataset.ajusteReq;
+        if (location.hash === '#/ajustes') ir(); else location.hash = '#/ajustes';
+      };
+    });
+    bRev.focus();
+  };
+
+  pintar();
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
 }
 
 function mostrarLogin(irAlAcceso = false) {
@@ -1019,6 +1119,7 @@ function pintarEditor() {
         <div class="ed2-pantalla">
           <iframe id="escena" src="escena.html" title="Vista previa del video"></iframe>
           <div class="ed2-carga" id="escena-carga" role="status"><span class="ed2-carga-pill"><span class="anillo-carga"></span>Preparando la vista del video…</span></div>
+          <div class="ed2-voz-carga" id="voz-carga" role="status" aria-live="polite" hidden></div>
         </div>
       </div>
       <div class="ed-ctx" id="ed-ctx" role="toolbar" aria-label="Edición en pantalla" hidden></div>
@@ -1076,7 +1177,7 @@ function pintarEditor() {
     const idx = +(e.target.dataset.bloqueIdx ?? editor.sel);
     if (f) reemplazarLamina(idx, f);
   };
-  $('#b-pantalla').onclick = () => { const m = $('.ed2-pantalla'); if (document.fullscreenElement) document.exitFullscreen(); else if (m.requestFullscreen) m.requestFullscreen(); };
+  $('#b-pantalla').onclick = alternarPantallaCompleta;
   $('#escena').onload = () => programarEscena(0);
 
   pintarModoEdicion();
@@ -1144,6 +1245,119 @@ function pintarTodo() {
   irA(editor.t);
 }
 
+// ----- publicar la clase en redes sociales (motor/redes.mjs): ahora o a una hora programada
+const ESTADO_PUB = { pendiente: 'En cola', subiendo: 'Subiendo…', programada: 'Programada', publicada: 'Publicada', error: 'Falló', cancelada: 'Cancelada' };
+function abrirPublicar() {
+  const c = editor.clase;
+  const slug = editor.slug;
+  const d = document.createElement('dialog');
+  d.className = 'modal modal-ajustes';
+  const manana = new Date(Date.now() + 864e5);
+  manana.setHours(9, 0, 0, 0);
+  const local = t => new Date(t - new Date(t).getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+  const palabra = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+  const etiquetas = ['USS', palabra(c.curso)].filter(Boolean).map(x => `#${x}`).join(' ');
+  d.innerHTML = `
+    <div class="modal-cab"><h3>${marcaIco('youtube')} Publicar en redes</h3><button type="button" class="icono-boton modal-cerrar-x" aria-label="Cerrar">${ico('x', 18)}</button></div>
+    <form id="f-publicar">
+      <div class="modal-desc-box"><b>YouTube y Facebook</b> guardan la hora: el video se sube ya y la red lo publica a esa hora. <b>Instagram y TikTok</b> los publica el estudio a la hora, así que deja esta PC y la web encendidas.</div>
+      <div id="pub-aviso"></div>
+      <label>Dónde</label>
+      <div id="pub-redes" class="pub-redes"><span class="ayuda"><span class="anillo-carga"></span> Revisando tus cuentas…</span></div>
+      <label for="pub-titulo">Título</label>
+      <input type="text" id="pub-titulo" maxlength="100" value="${esc(c.tema || '')}">
+      <label for="pub-texto">Descripción</label>
+      <textarea id="pub-texto" rows="3">${esc(`${c.tema || ''}. Clase de ${c.curso || 'la USS'} · ${c.institucion || 'Universidad Señor de Sipán'}.`)}</textarea>
+      <label for="pub-etiquetas">Hashtags</label>
+      <input type="text" id="pub-etiquetas" value="${esc(etiquetas)}">
+      <label>Cuándo</label>
+      <div class="pub-cuando">
+        <label class="ed2-check"><input type="radio" name="modo" value="ahora"> Publicar ahora</label>
+        <label class="ed2-check"><input type="radio" name="modo" value="programar" checked> Programar</label>
+        <input type="datetime-local" id="pub-fecha" value="${local(manana.getTime())}" min="${local(Date.now() + 16 * 60e3)}" aria-label="Fecha y hora">
+      </div>
+      <label class="ed2-check"><input type="checkbox" id="pub-vertical" checked> Versión vertical 9:16 para TikTok e Instagram (la clase al centro, con el fondo desenfocado)</label>
+      <div class="modal-pie">
+        <button type="button" class="boton modal-cancelar">Cerrar</button>
+        <button type="submit" class="boton prim" id="pub-enviar">${ico('reloj', 14)} Programar</button>
+      </div>
+      <h4 style="margin:18px 0 6px">Publicaciones de esta clase</h4>
+      <div id="pub-lista"><span class="ayuda"><span class="anillo-carga"></span> Cargando…</span></div>
+    </form>`;
+  document.body.append(d);
+  let vivo = true;
+  d.addEventListener('close', () => { vivo = false; d.remove(); });
+  $('.modal-cerrar-x', d).onclick = () => d.close();
+  $('.modal-cancelar', d).onclick = () => d.close();
+  const modo = () => $('[name="modo"]:checked', d).value;
+  const pintarModo = () => {
+    const prog = modo() === 'programar';
+    $('#pub-fecha', d).disabled = !prog;
+    $('#pub-enviar', d).innerHTML = prog ? `${ico('reloj', 14)} Programar` : `${ico('subir', 14)} Publicar ahora`;
+  };
+  $$('[name="modo"]', d).forEach(r => { r.onchange = pintarModo; });
+  pintarModo();
+  const fecha = t => new Date(t).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  let primera = true;
+  let reloj = null;
+  const cargar = async () => {
+    clearTimeout(reloj);
+    let s;
+    try { s = await api(`/api/publicaciones?slug=${encodeURIComponent(slug)}`); } catch (err) { $('#pub-lista', d).innerHTML = `<p class="ayuda">${esc(err.message)}</p>`; return; }
+    if (!vivo) return;
+    if (primera) {
+      primera = false;
+      $('#pub-redes', d).innerHTML = Object.keys(NOMBRE_RED).map(r => {
+        const e = s.redes[r] || {};
+        return `<label class="pub-red ${e.conectado ? '' : 'apagada'}"><input type="checkbox" name="red" value="${r}" ${e.conectado ? 'checked' : 'disabled'}>${marcaIco(r, NOMBRE_RED[r])}
+          <span><b>${NOMBRE_RED[r]}</b><small>${e.conectado ? esc(e.cuenta || 'Conectada') : 'Conéctala en Ajustes › Redes sociales'}</small></span></label>`;
+      }).join('');
+      const aviso1 = !s.video ? 'Primero crea el video final de la clase (botón «Crear video final»). Después vuelve aquí.'
+        : !Object.values(s.redes).some(e => e.conectado) ? 'Aún no conectas ninguna red. Hazlo en <b>Ajustes › Redes sociales</b>: hay una guía paso a paso para cada una.' : '';
+      if (aviso1) {
+        $('#pub-aviso', d).innerHTML = `<div class="aviso-caja" style="margin:12px 0 0">${ico('alerta')}<span>${aviso1}</span></div>`;
+        $('#pub-enviar', d).disabled = true;
+      }
+    }
+    $('#pub-lista', d).innerHTML = s.lista.length ? s.lista.map(p => `<div class="pub-item">
+        <div class="pub-item-cab"><b>${esc(p.titulo)}</b><span class="ayuda">${p.cuando ? fecha(p.cuando) : 'Al momento'}${p.vertical ? ' · vertical en TikTok e Instagram' : ''}</span></div>
+        ${Object.entries(p.redes).map(([r, e]) => `<div class="pub-fila">${marcaIco(r, NOMBRE_RED[r])}
+          <span class="pildora ${e.estado === 'publicada' || e.estado === 'programada' ? 'ok' : ''}">${e.estado === 'subiendo' ? '<span class="anillo-carga"></span> ' : ''}${ESTADO_PUB[e.estado] || esc(e.estado)}</span>
+          ${e.enlace ? `<a href="${esc(e.enlace)}" target="_blank" rel="noopener" class="ayuda">Abrir</a>` : ''}
+          ${e.estado === 'pendiente' || e.estado === 'error' ? `<button type="button" class="boton chico" data-pub="${esc(p.id)}" data-red="${r}" data-acc="cancelar">Cancelar</button>` : ''}
+          ${e.estado === 'error' ? `<button type="button" class="boton chico" data-pub="${esc(p.id)}" data-red="${r}" data-acc="reintentar">Reintentar</button>` : ''}
+          ${e.mensaje && e.estado !== 'subiendo' ? `<small class="pub-msg">${esc(e.mensaje)}</small>` : ''}</div>`).join('')}
+      </div>`).join('') : '<p class="ayuda">Todavía no publicas esta clase.</p>';
+    $$('[data-acc]', d).forEach(b => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await api(`/api/publicaciones/${b.dataset.pub}/${b.dataset.acc}`, { method: 'POST', body: JSON.stringify({ red: b.dataset.red }) }); } catch (err) { aviso(err.message, true); }
+        cargar();
+      };
+    });
+    // mientras algo esta en cola o subiendo, se actualiza solo
+    if (s.lista.some(p => Object.values(p.redes).some(e => e.estado === 'subiendo' || e.estado === 'pendiente'))) reloj = setTimeout(() => { if (vivo) cargar(); }, 5000);
+  };
+  $('#f-publicar', d).onsubmit = async e => {
+    e.preventDefault();
+    const prog = modo() === 'programar';
+    const cuando = $('#pub-fecha', d).value;
+    if (prog && !cuando) return aviso('Elige la fecha y la hora', true);
+    const b = $('#pub-enviar', d);
+    b.disabled = true;
+    try {
+      await api('/api/publicaciones', { method: 'POST', body: JSON.stringify({ slug, redes: $$('[name="red"]:checked', d).map(x => x.value),
+        titulo: $('#pub-titulo', d).value, texto: $('#pub-texto', d).value, etiquetas: $('#pub-etiquetas', d).value,
+        cuando: prog ? new Date(cuando).toISOString() : null, vertical: $('#pub-vertical', d).checked }) });
+      aviso(prog ? `Programada para el ${fecha(new Date(cuando).getTime())}` : 'Publicando: el avance se ve abajo');
+      cargar();
+    } catch (err) { aviso(err.message, true); }
+    b.disabled = false;
+  };
+  cargar();
+  d.showModal();
+}
+
 // ----- panel Exportar: los trabajos que se hacen en la PC del estudio
 function pintarExportar(cont) {
   const c = editor.clase;
@@ -1159,6 +1373,11 @@ function pintarExportar(cont) {
       <div class="prod-acciones">${['voz', 'capturas', 'borrador', ...(estado.drive.conectado ? ['drive'] : [])].map(fila).join('')}</div>
       <div class="trabajos" id="trabajos"></div>
       <div class="resultado" id="resultado"></div>
+    </section>
+    <section class="ed2-sec">
+      <h3>Publicar en redes</h3>
+      <p class="ed2-ayuda">YouTube, Facebook, Instagram y TikTok: ahora o a una hora programada.</p>
+      <button class="boton ancho b-publicar" id="b-publicar"><span class="redes-mini">${Object.keys(NOMBRE_RED).map(r => marcaIco(r, NOMBRE_RED[r])).join('')}</span>Publicar o programar</button>
     </section>
     <section class="ed2-sec ficha-lado">
       <h3>Ficha</h3>
@@ -1177,6 +1396,7 @@ function pintarExportar(cont) {
   $('#b-borrador').onclick = () => lanzar('borrador');
   if ($('#b-drive')) $('#b-drive').onclick = () => lanzar('drive');
   $('#b-video').onclick = () => lanzar('video');
+  $('#b-publicar').onclick = () => abrirPublicar();
   fichaVoz();
   fichaDrive();
   pintarResultado();
@@ -1463,15 +1683,38 @@ function pintarSubtitulo() {
   const hasta = Math.min(pal.length, desde + 15);
   el.innerHTML = `<b>${dos(k + 1)}</b>${desde ? '… ' : ''}${pal.slice(desde, hasta).map((p, i) => `<span class="${desde + i < actual ? 'dicho' : desde + i === actual ? 'ahora' : ''}">${esc(p)}</span>`).join(' ')}${hasta < pal.length ? ' …' : ''}`;
 }
+// Mientras se genera la voz: un aviso grande sobre la vista previa (bloque, voz, barra y tiempo), el chip de abajo
+// y el botón del panel Voz en espera. Aparece al pulsar, antes de la primera respuesta del servidor.
+function pintarCargaVoz() {
+  const job = editor.trabajoVoz;
+  const capa = $('#voz-carga');
+  const boton = $('#b-generar-voz');
+  const texto = job ? (job.estado === 'en-cola' && job.id ? 'En cola: espera su turno' : job.mensaje && !/^Preparando/.test(job.mensaje) ? job.mensaje : 'Preparando la voz…') : '';
+  const seg = job ? Math.max(0, Math.round((Date.now() - (job.inicio || Date.now())) / 1000)) : 0;
+  if (capa) {
+    capa.hidden = !job;
+    if (job) capa.innerHTML = `<div class="ed2-voz-carga-caja"><span class="anillo-carga"></span><b>Generando la voz…</b>
+      <span class="ed2-voz-carga-txt">${esc(texto)}</span>
+      <div class="ed2-voz-carga-barra"><i style="width:${Math.max(4, job.progreso || 0)}%"></i></div>
+      <small>${mmss(seg)}${job.progreso ? ` · ${job.progreso}%` : ''} · no cierres esta pestaña</small></div>`;
+  }
+  if (boton) {
+    boton.disabled = !!job;
+    boton.classList.toggle('cargando', !!job);
+    boton.innerHTML = job ? `<span class="anillo-carga"></span>Generando la voz… ${esc(texto)}` : `${ico('ondas')}${editor.voz ? 'Generar la voz otra vez' : 'Generar la voz'} · ≈ 1 min`;
+  }
+  return texto;
+}
 function pintarEstadoVoz() {
   const el = $('#voz-estado');
   if (!el) return;
   const job = editor.trabajoVoz;
-  const clave = job ? `j${job.progreso}` : editor.real ? 'real' : editor.voz ? 'vieja' : 'sin';
+  const texto = pintarCargaVoz();
+  const clave = job ? `j${job.progreso}|${texto}` : editor.real ? 'real' : editor.voz ? 'vieja' : 'sin';
   if (el.dataset.k === clave) return;
   el.dataset.k = clave;
   if (job) {
-    el.innerHTML = `<span class="voz-chip voz-chip--gen"><span class="anillo-carga"></span>Generando la voz${job.progreso ? ` · ${job.progreso}%` : '…'}</span>`;
+    el.innerHTML = `<span class="voz-chip voz-chip--gen"><span class="anillo-carga"></span>Generando la voz · ${esc(texto)}${job.progreso ? ` · ${job.progreso}%` : ''}</span>`;
   } else if (editor.real) {
     const prov = (editor.voz.proveedor || '').split(' (')[0];
     el.innerHTML = `<span class="voz-chip voz-chip--real"><i class="punto on"></i>Voz real${prov ? ` · ${esc(prov)}` : ''}</span>`;
@@ -1668,7 +1911,7 @@ function marcarSeleccion() {
 }
 function disenoClase() {
   const lista = editor.items.map(it => it.diapo).filter(d => d && d.tipo);
-  return motor ? motor.elegirDiseno({ estilo: editor.clase.estilo, semilla: editor.clase.semilla, diapositivas: lista }) : null;
+  return motor ? motor.elegirDiseno({ estilo: editor.clase.estilo, semilla: editor.clase.semilla, transicion: editor.clase.transicion, diapositivas: lista }) : null;
 }
 // miniaturas de las diapositivas (el mismo dibujo del video): el bloque que sigue muestra la diapositiva anterior
 function pintarMiniaturas() {
@@ -2102,6 +2345,7 @@ function pintarDiseno(cont) {
   const d = it && it.diapo && it.diapo.tipo ? it.diapo : null;
   const j = d ? conDiapo.indexOf(d) : -1;
   const vs = d && motor.VARIANTES[d.tipo];
+  const chipTrans = (attr, v, nombre, activo) => `<button type="button" class="trans" ${attr}="${v}" aria-pressed="${activo}">${esc(nombre)}</button>`;
   const tarjeta = (attr, v, nombre, activo) => `<button class="estilo ${activo ? 'activo' : ''}" ${attr}="${v}" aria-pressed="${activo}"><span class="estilo-mini" data-m="${v}"></span><span class="estilo-nombre">${nombre}</span></button>`;
   cont.innerHTML = `
     <section class="ed2-sec">
@@ -2115,6 +2359,18 @@ function pintarDiseno(cont) {
       ${vs ? `<p class="ed2-ayuda">${esc(nombreTipo(d))}: la misma información con otro acomodo.</p>
       <div class="estilos" id="variantes">${[['', 'Automática'], ...Object.entries(vs)].map(([v, n]) => tarjeta('data-variante', v, n, (d.variante || '') === v)).join('')}</div>`
       : `<p class="ed2-ayuda">${d ? `«${esc(nombreTipo(d))}» tiene un solo acomodo.` : 'Este bloque sigue con la diapositiva anterior.'}</p>`}
+    </section>
+    <section class="ed2-sec">
+      <h3>Transición entre diapositivas</h3>
+      <p class="ed2-ayuda">Cómo pasa de una diapositiva a la siguiente, como en CapCut. Al elegir una, escuchas su sonido.</p>
+      <div class="transiciones" id="trans-clase">${[['', `Automática · ${motor.TRANSICIONES[motor.elegirDiseno({ semilla: c.semilla, diapositivas: [] }).transicion]}`], ...Object.entries(motor.TRANSICIONES)].map(([v, n]) => chipTrans('data-trans', v, n, (c.transicion || '') === v)).join('')}</div>
+      <label class="ed2-check"><input type="checkbox" id="trans-sonidos" ${c.sonidos === false ? '' : 'checked'}> Sonido en cada cambio de diapositiva</label>
+    </section>
+    <section class="ed2-sec">
+      <h3>Transición del bloque ${dos(editor.sel + 1)}</h3>
+      ${d && j > 0 ? `<p class="ed2-ayuda">Solo para esta diapositiva.</p>
+      <div class="transiciones" id="trans-diapo">${[['', 'Igual que la clase'], ...Object.entries(motor.TRANSICIONES)].map(([v, n]) => chipTrans('data-trans-d', v, n, (d.transicion || '') === v)).join('')}</div>`
+      : `<p class="ed2-ayuda">${d ? 'La primera diapositiva aparece sin transición.' : 'Este bloque sigue con la diapositiva anterior.'}</p>`}
     </section>`;
   $$('#estilos [data-m]', cont).forEach(el => pintarVista(el, muestra, { estilo: el.dataset.m || diseno.estilo, tinte: diseno.tinte, indice: 0, variante: diseno.variantes[conDiapo.indexOf(muestra)] }));
   if (vs) $$('#variantes [data-m]', cont).forEach(el => pintarVista(el, d, { estilo: diseno.estilo, tinte: diseno.tinte, indice: j, variante: el.dataset.m || diseno.variantes[j] }));
@@ -2130,6 +2386,29 @@ function pintarDiseno(cont) {
       pintarDiseno(cont);
     };
   });
+  // transiciones: la de toda la clase, la de esta diapositiva y el sonido (se escucha al elegir)
+  const oir = tipo => { if (c.sonidos !== false && tipo) new Audio(`/api/sonido/${tipo}`).play().catch(() => {}); };
+  $$('[data-trans]', cont).forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.trans) c.transicion = b.dataset.trans; else delete c.transicion;
+      sucio({ corte: true });
+      oir(disenoClase().transicion);
+      pintarDiseno(cont);
+    };
+  });
+  $$('[data-trans-d]', cont).forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.transD) d.transicion = b.dataset.transD; else delete d.transicion;
+      sucio({ corte: true });
+      oir(disenoClase().transiciones[j]);
+      pintarDiseno(cont);
+    };
+  });
+  $('#trans-sonidos', cont).onchange = e => {
+    if (e.target.checked) delete c.sonidos; else c.sonidos = false;
+    sucio();
+    oir(e.target.checked && diseno.transicion);
+  };
   // nueva semilla: otro estilo (si esta en automatico) y otra variante en cada diapositiva que no tenga una fija
   $('#otro-diseno').onclick = () => {
     c.semilla = Math.floor(Math.random() * 1e6);
@@ -2187,6 +2466,57 @@ function teclaEditor(e) {
   acciones[k]();
 }
 document.addEventListener('keydown', teclaEditor);
+
+// Pantalla completa del reproductor: amplía el escenario entero (video, subtítulo y controles).
+// Si el navegador no la permite (algunos navegadores integrados la bloquean sin avisar),
+// el escenario ocupa toda la ventana y se sale con Esc o con el mismo botón.
+function pantallaCompletaActiva() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.ed2-escenario.en-ventana'));
+}
+function pintarBotonPantalla() {
+  const b = $('#b-pantalla');
+  if (!b) return;
+  const activa = pantallaCompletaActiva();
+  const txt = activa ? 'Salir de pantalla completa · Esc' : 'Pantalla completa';
+  b.innerHTML = ico(activa ? 'reducir' : 'ampliar', 18);
+  b.setAttribute('aria-label', activa ? 'Salir de pantalla completa' : 'Ver en pantalla completa');
+  b.setAttribute('aria-pressed', String(activa));
+  b.title = txt;
+  b.dataset.tip = txt;
+}
+function salirPantallaCompleta() {
+  const esc = $('.ed2-escenario');
+  if (esc) esc.classList.remove('en-ventana');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+  pintarBotonPantalla();
+}
+function alternarPantallaCompleta() {
+  const esc = $('.ed2-escenario');
+  if (!esc) return;
+  if (pantallaCompletaActiva()) return salirPantallaCompleta();
+  const enVentana = () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    esc.classList.add('en-ventana');
+    pintarBotonPantalla();
+  };
+  const pedir = esc.requestFullscreen || esc.webkitRequestFullscreen;
+  if (!pedir) return enVentana();
+  try {
+    const p = pedir.call(esc);
+    if (p && p.catch) p.catch(enVentana);
+  } catch { enVentana(); }
+  setTimeout(enVentana, 400); // si el navegador ni la abre ni avisa
+}
+const cambioPantallaCompleta = () => { const esc = $('.ed2-escenario'); if (esc) esc.classList.remove('en-ventana'); pintarBotonPantalla(); };
+document.addEventListener('fullscreenchange', cambioPantallaCompleta);
+document.addEventListener('webkitfullscreenchange', cambioPantallaCompleta);
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !document.querySelector('.ed2-escenario.en-ventana')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  salirPantallaCompleta();
+}, true);
 document.addEventListener('pointerdown', e => {
   if (!editor || !$('.ed2')) return;
   if (e.target.closest && (e.target.closest('#ed-ctx') || e.target.closest('#ed-ico-pop') || e.target.closest('#b-editar-vivo'))) return;
@@ -3021,13 +3351,20 @@ function pintarVoz(cont) {
   <section class="panel">
     <div class="panel-cab"><div><h2>Voz del avatar</h2><p class="muted">Con qué voz habla el avatar en esta clase.</p></div></div>
     <div class="opciones">
-      ${opcion('auto', 'rayo', 'Automática', 'Tu grabación si existe; si no, la mejor voz configurada (ElevenLabs › Azure › local › sistema).')}
-      ${opcion('local', 'volumen', 'Voz local gratis', estado.voz.local ? 'Piper en la PC del estudio: sin internet, sin cuenta, sin límite.' : 'Instálala con INSTALAR-VOZ-LOCAL en la PC del estudio.')}
+      ${opcion('auto', 'rayo', 'Automática', 'Tu grabación si existe; si no, la mejor voz configurada (tu voz en esta PC › Hugging Face › ElevenLabs › Azure › local › sistema).')}
+      ${opcion('voicestudio', 'mic', 'Tu voz (en esta PC)', estado.voz.voicestudio
+        ? 'Tu voz clonada con VoiceStudio: sin internet, sin cuota y sin costo. Rápida: en un Mac M4 hace la voz en casi lo mismo que dura (una clase de 3 min, unos 4 min).'
+        : 'Primero crea tu voz en Ajustes › Tu voz en esta PC.')}
+      ${opcion('clonada', 'mic', 'Voz gratis de Hugging Face', estado.voz.clonada
+        ? `Muy natural, pero rinde unos ${(estado.voz.cupoClonada || {}).limite || 6} bloques al día: ideal para videos cortos. Abajo ves si alcanza hoy.`
+        : 'Elegiste tu voz clonada pero aún no la grabas: hazlo en Ajustes › Voz Hugging Face.')}
+      ${opcion('local', 'volumen', 'Voz local gratis', estado.voz.local ? `Piper en la PC del estudio: sin internet, sin cuenta, sin límite. Voz de ${/mujer/.test(editor.clase.avatar_tipo || '') ? 'mujer' : /hombre/.test(editor.clase.avatar_tipo || 'docente-anim-hombre') ? 'hombre' : 'mujer'}, como el avatar.` : 'Instálala con INSTALAR-VOZ-LOCAL en la PC del estudio.')}
       ${opcion('azure', 'ondas', 'Azure', estado.voz.azure ? 'Voces neurales de Perú y México. 0,5 M caracteres gratis al mes.' : 'Configúrala en Ajustes.')}
       ${opcion('elevenlabs', 'ondas', 'ElevenLabs', estado.voz.elevenlabs ? 'Voz natural (clonada o elegida).' : 'Configúrala en Ajustes.')}
       ${opcion('grabacion', 'mic', 'Solo mi grabación', 'Tu propia voz grabada (abajo).')}
       ${opcion('sistema', 'volumen', 'Voz del sistema', 'Gratis y sin internet; suena sintética.')}
     </div>
+    <div class="plan-hf" id="plan-hf" hidden></div>
     <label for="v-id">Voice ID de ElevenLabs para esta clase <span class="ayuda">opcional: vacío usa el de Ajustes</span></label>
     <input type="text" id="v-id" class="mono" value="${esc(v.elevenlabs_voz)}" placeholder="Ej.: JBFqnCBsd6RMkjVDRZzb">
   </section>
@@ -3052,11 +3389,46 @@ function pintarVoz(cont) {
     <div class="subida oculto" id="subiendo"><div class="medidor"><div class="medidor-barra"><i id="subida-barra"></i></div><span id="subida-txt"></span></div></div>
   </section>`;
   const guardarVoz = () => {
-    editor.clase.voz = { proveedor: (cont.querySelector('[name=v-prov]:checked') || {}).value || 'auto', elevenlabs_voz: $('#v-id').value.trim() };
+    const partes = $('#v-partes');
+    editor.clase.voz = {
+      proveedor: (cont.querySelector('[name=v-prov]:checked') || {}).value || 'auto', elevenlabs_voz: $('#v-id').value.trim(),
+      por_partes: partes ? partes.checked : !!(editor.clase.voz && editor.clase.voz.por_partes),
+    };
     fichaVoz();
     sucio();
   };
-  $$('[name=v-prov]', cont).forEach(r => { r.onchange = guardarVoz; });
+  // ¿Alcanza hoy la voz de Hugging Face para esta clase? Recomienda la voz y ofrece avanzar por partes.
+  const pintarPlanHF = async () => {
+    const el = $('#plan-hf');
+    if (!el || !estado.voz.clonada) return;
+    let p;
+    try { p = await api(`/api/voz-clonada/plan?clase=${encodeURIComponent(editor.slug)}`); } catch { return; }
+    if (!$('#plan-hf')) return;
+    const c = p.cupo;
+    const por = !!(editor.clase.voz && editor.clase.voz.por_partes);
+    const elegida = (editor.clase.voz || {}).proveedor || 'auto';
+    const usaHF = elegida === 'clonada' || elegida === 'auto';
+    const listo = !p.pendientes.length;
+    const vuelve = p.horaVuelve ? ` (vuelve hacia las ${p.horaVuelve})` : '';
+    const dias = Math.max(1, Math.ceil(p.pedidos / Math.max(1, c.limite)));
+    const ok = listo || p.alcanza;
+    el.dataset.estado = ok ? 'ok' : 'no';
+    el.innerHTML = `<b>${ok ? ico('check', 15) : ico('alerta', 15)}${listo ? `Hugging Face: los ${p.total} bloques ya están hechos` : ok ? 'Hugging Face alcanza hoy' : 'Hoy Hugging Face no alcanza para esta clase'}</b>
+      <p>${listo ? `Con la voz «${esc(p.nombreVoz)}». Generar la voz otra vez no gasta cupo.`
+        : `Faltan ${p.pendientes.length} de ${p.total} bloques con la voz «${esc(p.nombreVoz)}»${p.pedidos > p.pendientes.length ? ` (${p.pedidos} pedidos: los bloques largos van en dos)` : ''} y hoy quedan ${c.quedan} de ${c.limite}${vuelve}.`}</p>
+      <p class="plan-hf-reco">${ok ? (usaHF ? 'Recomendado: Voz gratis de Hugging Face.' : 'Puedes elegir Voz gratis de Hugging Face: la clase termina hoy.')
+        : por ? `Por partes: cada día avanza hasta ${c.limite} bloques con Hugging Face (unos ${dias} día(s) más) y, mientras tanto, la clase sale entera con la voz local.`
+        : !usaHF ? 'Bien: con la voz que elegiste la clase termina hoy. Hugging Face queda para videos cortos o para avanzar por partes.'
+        : 'Recomendado para terminarla hoy: <b>Voz local gratis</b> (Piper). Si prefieres Hugging Face, activa «Avanzar por partes».'}</p>
+      ${(ok && !por) || !usaHF ? '' : `<label class="plan-hf-partes"><input type="checkbox" id="v-partes" ${por ? 'checked' : ''}> Avanzar por partes con Hugging Face</label>`}`;
+    el.hidden = false;
+    const cb = $('#v-partes');
+    if (cb) cb.onchange = () => { guardarVoz(); pintarPlanHF(); };
+  };
+  editor.refrescarPlanHF = pintarPlanHF;
+  pintarPlanHF();
+  pintarCargaVoz();
+  $$('[name=v-prov]', cont).forEach(r => { r.onchange = () => { guardarVoz(); pintarPlanHF(); }; });
   $('#v-id').oninput = guardarVoz;
   $('#b-guion').onclick = descargarGuion;
   $('#b-generar-voz').onclick = () => lanzar('voz');
@@ -3346,7 +3718,11 @@ async function guardar(silencioso = false) {
 async function lanzar(modo) {
   try {
     if (editor.sucio) await guardar();
-    if (modo === 'voz') editor.esperoVista = true;
+    if (modo === 'voz') {
+      editor.esperoVista = true;
+      editor.trabajoVoz = { modo: 'voz', estado: 'en-cola', progreso: 0, mensaje: 'Preparando la voz…', inicio: Date.now() };
+      pintarEstadoVoz();
+    }
     await api(`/api/clases/${editor.slug}/trabajo`, { method: 'POST', body: JSON.stringify({ modo }) });
     aviso(`${TRABAJOS[modo].nombre}: en marcha`);
     actualizarTrabajos();
@@ -3395,7 +3771,7 @@ async function actualizarTrabajos() {
   for (const t of mios) {
     const antes = ultimoEstado[t.id];
     if (t.estado === 'listo' && antes && antes !== 'listo') {
-      if (t.modo === 'voz') { editor.esperoVista = false; editor.mostrar = 'vista'; cargarVoz(); }
+      if (t.modo === 'voz') { editor.esperoVista = false; editor.mostrar = 'vista'; cargarVoz(); if (editor.refrescarPlanHF) editor.refrescarPlanHF(); }
       if (t.modo === 'capturas') editor.mostrar = 'capturas';
       if (t.modo === 'video' || t.modo === 'borrador') editor.mostrar = t.modo;
       if (t.modo === 'drive') editor.mostrar = 'video';
@@ -3451,6 +3827,8 @@ async function vistaAjustes() {
     ${ayuda ? `<p class="ayuda" style="margin-top:6px">${ayuda}</p>` : ''}`;
   const pild = (ok, si = 'Configurado', no = 'Sin configurar') => `<span class="pildora ${ok ? 'ok' : ''}"><i class="punto ${ok ? 'on' : ''}"></i>${ok ? si : no}</span>`;
   const dr = estado.drive;
+  const rd = estado.redes || {};
+  const nRedes = Object.keys(NOMBRE_RED).filter(r => rd[r] && rd[r].conectado).length;
   const recargar = async () => { estado = await api('/api/estado'); await vistaAjustes(); pintarLateral('/ajustes'); };
 
   app.innerHTML = `<div class="vista">
@@ -3460,8 +3838,8 @@ async function vistaAjustes() {
       <p>Administra los proveedores de Voz Neural, Inteligencia Artificial Multimodal (Gemini, Groq, Claude) y Google Drive para la Universidad Señor de Sipán.</p>
     </div>
     <div class="ajustes-badges">
-      <span class="ajustes-badge-pill ${estado.voz.elevenlabs || estado.voz.azure || estado.voz.local ? 'on' : ''}">
-        ${ico('mic', 14)} Voz: ${estado.voz.elevenlabs ? 'ElevenLabs' : estado.voz.azure ? 'Azure' : estado.voz.local ? 'Local' : 'Sistema'}
+      <span class="ajustes-badge-pill ${estado.voz.clonada || estado.voz.elevenlabs || estado.voz.azure || estado.voz.local ? 'on' : ''}">
+        ${ico('mic', 14)} Voz: ${estado.voz.clonada ? (estado.voz.clonadaVoz === 'propia' ? 'Clonada' : 'Hugging Face') : estado.voz.elevenlabs ? 'ElevenLabs' : estado.voz.azure ? 'Azure' : estado.voz.local ? 'Local' : 'Sistema'}
       </span>
       <span class="ajustes-badge-pill ${estado.ia.gratis || estado.ia.claude ? 'on' : ''}">
         ${ico('chispas', 14)} IA: ${estado.ia.vision ? 'Visión Activa' : 'Texto'}
@@ -3492,6 +3870,32 @@ async function vistaAjustes() {
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td>
+            <div class="comp-serv">
+              <span class="ico-wrap">${marcaIco('audio')}</span>
+              <div><b>Tu voz en esta PC</b><small style="display:block;color:var(--gris)">VoiceStudio · MOSS-TTS-Nano</small></div>
+            </div>
+          </td>
+          <td><b>Tu propia voz</b> <span class="badge-tag local">Sin internet</span></td>
+          <td>Gratis e ilimitada · rápida, en esta PC</td>
+          <td>Clases completas con tu voz</td>
+          <td>${pild(estado.voz.voicestudio, 'Voz lista', 'Sin elegir')}</td>
+          <td><button type="button" class="boton chico" data-ajuste="voicestudio">${ico('ajustes', 13)} Ver detalles</button></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="comp-serv">
+              <span class="ico-wrap">${marcaIco('audio')}</span>
+              <div><b>Voz Hugging Face</b><small style="display:block;color:var(--gris)">Chatterbox · español latino</small></div>
+            </div>
+          </td>
+          <td><b>Natural</b> <span class="badge-tag rec">Gratis</span></td>
+          <td>Gratis · máx. ${limitesClonada().caracteres} caracteres y ${limitesClonada().audioMaxSeg} s de audio por pedido · ${limitesClonada().cuotaDiaMin.sinCuenta} min de GPU al día sin cuenta, ${limitesClonada().cuotaDiaMin.tokenGratis} min con token gratis</td>
+          <td>Videos cortos: hasta ${(estado.voz.cupoClonada || {}).limite || 6} bloques al día</td>
+          <td>${pild(estado.voz.clonada, estado.voz.clonadaVoz === 'propia' ? 'Tu voz' : estado.voz.clonadaVoz === 'avatar' || !estado.voz.clonadaVoz ? 'Según el avatar' : ((estado.voz.vocesSpace || {})[estado.voz.clonadaVoz] || 'Lista'), 'Sin tu voz')}</td>
+          <td><button type="button" class="boton chico" data-ajuste="clonada">${ico('ajustes', 13)} Ver detalles</button></td>
+        </tr>
         <tr>
           <td>
             <div class="comp-serv">
@@ -3659,6 +4063,24 @@ async function vistaAjustes() {
 
     <div class="ajuste-card-mini">
       <div class="ajuste-card-mini-top">
+        <span class="ico-wrap">${marcaIco('youtube')}</span>
+        <div>
+          <h4>Redes sociales</h4>
+          <p>Publica o programa tus clases en YouTube, Facebook, Instagram y TikTok.</p>
+          <div class="redes-mini">
+            ${Object.keys(NOMBRE_RED).map(r => `<span class="${rd[r] && rd[r].conectado ? '' : 'apagada'}" title="${NOMBRE_RED[r]}: ${rd[r] && rd[r].conectado ? 'conectado' : 'sin conectar'}">${marcaIco(r, NOMBRE_RED[r])}</span>`).join('')}
+            ${pild(nRedes > 0, `${nRedes} de 4 conectadas`, 'Sin conectar')}
+          </div>
+        </div>
+      </div>
+      <div class="ajuste-card-mini-footer">
+        <span class="muted" style="font-size:12.5px">Se publica desde cada clase</span>
+        <button type="button" class="boton chico ${nRedes ? '' : 'prim'}" data-ajuste="redes">${ico('subir', 13)} Ver detalles</button>
+      </div>
+    </div>
+
+    <div class="ajuste-card-mini">
+      <div class="ajuste-card-mini-top">
         <span class="ico-wrap">${ico('candado', 20)}</span>
         <div>
           <h4>Seguridad y clave</h4>
@@ -3713,6 +4135,460 @@ async function vistaAjustes() {
         ${campo('ELEVENLABS_API_KEY', 'API Key de ElevenLabs', 'elevenlabs.io › Developers › API Keys (permiso: Text-to-Speech).', { secreto: true })}
         ${campo('ELEVENLABS_VOICE_ID', 'Voice ID por defecto', 'Recomendado para cuenta Free: JBFqnCBsd6RMkjVDRZzb (George). En Starter: tu voz clonada.', { mono: true, ph: 'JBFqnCBsd6RMkjVDRZzb' })}
       `;
+    } else if (id === 'clonada') {
+      const LEER = 'Hola, soy docente del Centro de Informática de la Universidad Señor de Sipán. Esta grabación sirve para que el estudio aprenda mi voz. Hablo con calma, con el mismo tono de mis clases, y pronuncio bien cada palabra.';
+      titulo = `${marcaIco('audio')} Voz gratis · Hugging Face`;
+      descripcion = `Escribes el texto y el avatar habla con una voz natural de español latino. Usa Chatterbox, un modelo abierto (licencia MIT), en los servidores de Hugging Face: tu PC no hace el trabajo pesado. Empieza con una <b>voz del Space</b>; cuando grabes la tuya, eliges <b>Mi voz clonada</b>. Es gratis con una cuota diaria; si se acaba, la clase entera sale con la voz local.`;
+      const L = limitesClonada();
+      const VS = estado.voz.vocesSpace || { mujer: 'Mujer · México', hombre: 'Hombre · latino' };
+      const vozActual = estado.voz.clonadaVoz || 'avatar';
+      const C = estado.voz.cupoClonada || { limite: L.bloquesDia || 6, usados: 0, quedan: L.bloquesDia || 6, vuelve: null };
+      const hora = ms => { const d = new Date(ms); const h = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? h : `${h} de mañana`; };
+      const caja = (titulo, valor, detalle) => `<div style="border:1px solid var(--linea, #e5e5e3);border-radius:8px;padding:10px 12px;background:#fff">
+          <small style="display:block;color:var(--gris);font-size:12px">${titulo}</small><b style="font-size:19px;letter-spacing:-.01em">${valor}</b>
+          <small style="display:block;color:var(--gris);font-size:12px;margin-top:3px;line-height:1.35">${detalle}</small></div>`;
+      const opVoz = (valor, icono, nombre, detalle) => `<label class="opcion"><input type="radio" name="VOZ_CLONADA_VOZ" value="${valor}" ${vozActual === valor ? 'checked' : ''}>
+          <span class="modo-ico">${ico(icono, 16)}</span><span><b>${nombre}</b><small>${detalle}</small></span></label>`;
+      cuerpoHtml = `
+        <h4 style="margin:4px 0 8px">Límites del proveedor</h4>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px">
+          ${caja('Texto por pedido', `${L.caracteres} caracteres`, 'Lo que pase se corta. El estudio parte cada bloque solo.')}
+          ${caja('Audio por pedido', `${L.audioMaxSeg} s máximo`, `${L.caracteres} caracteres suelen ser unos 20 s de voz.`)}
+          ${caja('Tu voz de referencia', `${L.referenciaMinSeg} a ${L.referenciaMaxSeg} s`, `Solo para tu voz clonada. El modelo usa los primeros ${L.referenciaUsaSeg} s.`)}
+          ${caja('GPU gratis al día', `${L.cuotaDiaMin.sinCuenta} · ${L.cuotaDiaMin.tokenGratis} · ${L.cuotaDiaMin.pro} min`, `Sin cuenta · token gratis · PRO. Cada pedido reserva ${L.gpuPorPedidoSeg} s.`)}
+        </div>
+        <div style="border:1px solid var(--linea, #e5e5e3);border-radius:8px;padding:10px 12px;margin:0 0 16px;background:${C.quedan ? '#f6fbef' : '#fdf3f2'}">
+          <b>Hoy: ${C.usados} de ${C.limite} bloques usados · ${C.quedan ? `te quedan ${C.quedan}` : 'sin cupo'}</b>${C.vuelve ? ` <span class="ayuda">· vuelve hacia las ${hora(C.vuelve)}</span>` : ''}
+          <p class="ayuda" style="margin:4px 0 0">Cuándo usarla: <b>videos cortos de hasta ${C.limite} bloques</b> (≈ 1 min), que terminan en un día. Para clases de 2 a 3 min usa la voz local gratis (Piper) o activa «Avanzar por partes» en la clase.</p>
+        </div>
+        <h4 style="margin:4px 0 6px">1 · Elige la voz</h4>
+        <p class="ayuda" style="margin:0 0 8px">Se usa en todas las clases con esta voz. Si la cambias, la próxima vez que generes una clase se rehace entera con la nueva: nunca se mezclan dos voces.</p>
+        <div class="opciones" id="voces-hf">
+          ${opVoz('avatar', 'usuario', 'Según el avatar', 'Docente hombre: voz de hombre. Docente mujer, robot o foto: voz de mujer.')}
+          ${opVoz('mujer', 'mic', VS.mujer, 'La que trae el Space. Lista para usar.')}
+          ${opVoz('hombre', 'mic', VS.hombre, 'La otra voz del Space. Lista para usar.')}
+          ${opVoz('propia', 'ondas', 'Mi voz clonada', estado.voz.clonadaPropia ? 'Con tu grabación de referencia.' : 'Primero graba tu voz (paso 3).')}
+        </div>
+        <h4 style="margin:18px 0 6px">2 · Probar</h4>
+        <textarea id="prueba-texto" rows="3" maxlength="${L.caracteres}" style="width:100%">Hola, soy docente del Centro de Informática de la USS. En esta clase vas a aprender a compartir archivos en Google Drive, paso a paso.</textarea>
+        <div class="acciones" style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="boton chico" id="b-probar">${ico('ondas', 14)} Probar esta voz</button>
+          <span class="ayuda mono" id="prueba-cuenta"></span>
+          <span class="ayuda" id="prueba-estado"></span>
+        </div>
+        <div id="prueba-res" style="margin-top:8px"></div>
+        <details class="plegable" style="margin-top:14px" ${estado.voz.clonadaPropia ? 'open' : ''}>
+          <summary>${ico('mic')} 3 · Mi voz clonada <span class="muted">· para después</span>${ico('abajo')}</summary>
+          <div style="padding-top:8px">
+            <p class="ayuda" style="margin:0 0 8px">De 10 a ${L.referenciaMaxSeg} segundos hablando (se graba hasta ${L.referenciaMaxSeg} s), en un lugar silencioso y con el micrófono a un palmo. Puedes leer esto. <b>Clona solo tu voz o la de alguien que te dio permiso.</b></p>
+            <p style="margin:0 0 10px;padding:10px 14px;border-left:3px solid var(--lima, #9bd21c);background:#f8f8f7;border-radius:6px;font-size:14px;line-height:1.5">${LEER}</p>
+            <div id="ref-estado" style="margin-bottom:10px"></div>
+            <div class="acciones" style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="boton chico prim" id="b-ref-grabar">${ico('mic', 14)} Grabar con el micrófono</button>
+              <label class="boton chico" style="cursor:pointer">${ico('subir', 14)} Subir un audio<input type="file" id="ref-archivo" accept="audio/*,video/*" hidden></label>
+            </div>
+          </div>
+        </details>
+        <details class="plegable" style="margin-top:10px">
+          <summary>${ico('ajustes')} 4 · Opciones avanzadas <span class="muted">· opcional</span>${ico('abajo')}</summary>
+          <div style="padding-top:8px">
+            ${campo('HF_TOKEN', 'Token de Hugging Face', 'Opcional y gratis: más cuota diaria. huggingface.co › Settings › Access Tokens › tipo «Read» › botón «Copy» (empieza con hf_; no copies el nombre). Una sola cuenta.', { secreto: true })}
+            <p class="ayuda" id="token-estado" style="margin:-2px 0 10px"></p>
+            ${campo('VOZ_CLONADA_SPACE', 'Space de Hugging Face', 'Vacío = ResembleAI/Chatterbox-Multilingual-TTS-es-mx-latam (español latino).', { mono: true, ph: 'ResembleAI/Chatterbox-Multilingual-TTS-es-mx-latam' })}
+            ${campo('VOZ_CLONADA_EXPRESION', 'Expresividad', '0,5 = natural. Más alto, más emoción (hasta 2).', { mono: true, ph: '0.5' })}
+            ${campo('VOZ_CLONADA_LIMITE', 'Bloques de Hugging Face por día', `Vacío = ${L.bloquesDia || 6} (medido con token gratis). Con PRO puedes subirlo.`, { mono: true, ph: String(L.bloquesDia || 6) })}
+          </div>
+        </details>
+      `;
+      onRender = () => {
+        let cambio = false;
+        d.addEventListener('close', () => { if (cambio) recargar(); });
+        const radioPropia = $('#voces-hf input[value="propia"]', d);
+        const vozMarcada = () => ($('#voces-hf input:checked', d) || {}).value || 'avatar';
+        const pintarPropia = () => {
+          radioPropia.disabled = !estado.voz.clonadaPropia;
+          radioPropia.closest('.opcion').style.opacity = estado.voz.clonadaPropia ? '' : '.55';
+          $('small', radioPropia.closest('.opcion')).textContent = estado.voz.clonadaPropia ? 'Con tu grabación de referencia.' : 'Primero graba tu voz (paso 3).';
+        };
+        // elegir una voz la guarda al momento
+        $('#voces-hf', d).onchange = async () => {
+          const v = vozMarcada();
+          try {
+            await api('/api/ajustes', { method: 'POST', body: JSON.stringify({ VOZ_CLONADA_VOZ: v }) });
+            estado.voz.clonadaVoz = v; estado.voz.clonada = v !== 'propia' || estado.voz.clonadaPropia; cambio = true;
+            aviso(`Voz elegida: ${v === 'propia' ? 'tu voz clonada' : v === 'avatar' ? 'según el avatar' : VS[v]}`);
+          } catch (err) { aviso(err.message, true); }
+        };
+        const pintarRef = () => {
+          pintarPropia();
+          $('#ref-estado', d).innerHTML = estado.voz.clonadaPropia
+            ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><audio controls preload="metadata" id="ref-audio" src="/api/voz-clonada/referencia?t=${Date.now()}" style="height:36px"></audio>
+                <button type="button" class="boton chico" id="b-ref-quitar">${ico('basura', 14)} Quitar</button><span class="ayuda" id="ref-dur"></span></div>`
+            : `<p class="ayuda" style="margin:0">${pild(false, '', 'Todavía no grabaste tu voz')}</p>`;
+          const au = $('#ref-audio', d);
+          if (au) au.onloadedmetadata = () => {
+            const seg = au.duration;
+            if (!Number.isFinite(seg)) return;
+            $('#ref-dur', d).textContent = `Dura ${seg.toFixed(1).replace('.', ',')} s · el modelo usa los primeros ${Math.min(L.referenciaUsaSeg, Math.floor(seg))} s`;
+          };
+          const q = $('#b-ref-quitar', d);
+          if (q) q.onclick = async () => {
+            if (!confirm('¿Quitar tu voz de referencia? Las clases ya generadas no cambian.')) return;
+            await api('/api/voz-clonada/referencia', { method: 'DELETE' });
+            estado.voz.clonadaPropia = false; cambio = true;
+            if (vozMarcada() === 'propia') { $('#voces-hf input[value="avatar"]', d).checked = true; $('#voces-hf', d).onchange(); }
+            pintarRef();
+          };
+        };
+        const subirRef = async (blob, ext) => {
+          aviso('Guardando tu voz…');
+          const r = await fetch(`/api/voz-clonada/referencia?ext=${encodeURIComponent(ext)}`, { method: 'PUT', body: blob });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) return aviso(j.error || `Error ${r.status}`, true);
+          estado.voz.clonadaPropia = true; cambio = true; pintarRef();
+          aviso(`Voz de referencia guardada (${String(j.segundos).replace('.', ',')} s). Elige «Mi voz clonada» y pruébala.`);
+        };
+        pintarRef();
+        api('/api/voz-clonada/token').then(t => {
+          const el = $('#token-estado', d);
+          if (!el) return;
+          el.innerHTML = t.ok ? `${pild(true, `Token válido · cuenta ${esc(t.usuario)}${t.pro ? ' (PRO: 40 min al día)' : ` (gratis: ${L.cuotaDiaMin.tokenGratis} min al día)`}`)}`
+            : t.error === 'sin token' ? `Sin token: ${L.cuotaDiaMin.sinCuenta} min de GPU al día por tu IP.` : `<span style="color:var(--peligro, #c0392b)">Token guardado con problema: ${esc(t.error)}.</span>`;
+        }).catch(() => {});
+        $('#ref-archivo', d).onchange = e => {
+          const f = e.target.files[0];
+          if (f) subirRef(f, (f.name.split('.').pop() || 'm4a').toLowerCase());
+        };
+        const bGrabar = $('#b-ref-grabar', d);
+        let rec = null;
+        bGrabar.onclick = async () => {
+          if (rec && rec.state === 'recording') return rec.stop();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+            return aviso('Desde esta dirección el navegador no deja usar el micrófono. Entra desde la PC del estudio (http://localhost:8080) o sube un audio grabado con el celular.', true);
+          }
+          let flujo;
+          try { flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+          catch { return aviso('No hay permiso para usar el micrófono', true); }
+          const partes = [];
+          rec = new MediaRecorder(flujo);
+          let seg = 0;
+          const reloj = setInterval(() => { seg++; bGrabar.innerHTML = `${ico('x', 14)} Detener · ${seg} / ${L.referenciaMaxSeg} s`; }, 1000);
+          const tope = setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, L.referenciaMaxSeg * 1000 + 500);
+          rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+          rec.onstop = () => {
+            clearInterval(reloj); clearTimeout(tope);
+            flujo.getTracks().forEach(t => t.stop());
+            bGrabar.innerHTML = `${ico('mic', 14)} Grabar otra vez`;
+            const tipo = rec.mimeType || 'audio/webm';
+            subirRef(new Blob(partes, { type: tipo }), /mp4/.test(tipo) ? 'mp4' : /ogg/.test(tipo) ? 'ogg' : 'webm');
+          };
+          rec.start();
+          bGrabar.innerHTML = `${ico('x', 14)} Detener · 0 / ${L.referenciaMaxSeg} s`;
+          aviso(`Grabando: lee el texto con calma. Se detiene sola a los ${L.referenciaMaxSeg} s.`);
+        };
+        const cuenta = () => {
+          const n = $('#prueba-texto', d).value.length;
+          const c = $('#prueba-cuenta', d);
+          c.textContent = `${n} / ${L.caracteres} caracteres`;
+          c.style.color = n >= L.caracteres ? 'var(--peligro, #c0392b)' : '';
+        };
+        $('#prueba-texto', d).oninput = cuenta;
+        cuenta();
+        const bProbar = $('#b-probar', d);
+        bProbar.onclick = async () => {
+          const frase = $('#prueba-texto', d).value.trim();
+          const voz = vozMarcada();
+          if (!frase) return aviso('Escribe una frase para probar', true);
+          if (voz === 'propia' && !estado.voz.clonadaPropia) return aviso('Primero graba o sube tu voz en el paso 3', true);
+          bProbar.disabled = true;
+          $('#prueba-estado', d).textContent = 'Generando en Hugging Face… (10 a 40 s)';
+          try {
+            const r = await fetch('/api/voz-clonada/probar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: frase, voz }) });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Error ${r.status}`);
+            const u = URL.createObjectURL(await r.blob());
+            $('#prueba-res', d).innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><audio controls autoplay src="${u}" style="height:36px"></audio>
+              <a class="boton chico" href="${u}" download="voz-hugging-face-${voz}.wav">${ico('descargar', 14)} Descargar</a></div>`;
+            $('#prueba-estado', d).textContent = '';
+          } catch (err) {
+            $('#prueba-estado', d).textContent = '';
+            aviso(err.message, true);
+          } finally { bProbar.disabled = false; }
+        };
+      };
+    } else if (id === 'voicestudio') {
+      titulo = `${marcaIco('audio')} Tu voz en esta PC · VoiceStudio`;
+      descripcion = `Tu voz clonada, generada en esta PC con <b>VoiceStudio</b> (app gratis y de código abierto) y el modelo <b>MOSS-TTS-Nano</b> (licencia Apache-2.0: sirve para la USS). Sin internet, sin cuota diaria y sin pagar. El estudio abre la app solo cuando la necesita. <b>Clona solo tu voz o la de alguien que te dio permiso.</b>`;
+      cuerpoHtml = `
+        <div id="vs-estado" style="margin:0 0 16px"><span class="ayuda"><span class="anillo-carga"></span> Revisando VoiceStudio…</span></div>
+        <h4 style="margin:4px 0 6px">Voz que se clona</h4>
+        <p class="ayuda" style="margin:0 0 8px">La voz de VoiceStudio que usan tus clases. Cuando crees la tuya, aparece aquí como «Mi voz (Estudio USS)».</p>
+        <div id="vs-voces" style="margin:0 0 16px"><span class="ayuda"><span class="anillo-carga"></span> Cargando las voces…</span></div>
+        <h4 style="margin:4px 0 6px">Probar la voz elegida</h4>
+        <textarea id="vs-texto" rows="3" style="width:100%;box-sizing:border-box">Hola, soy docente del Centro de Informática de la USS. En esta clase vas a aprender, paso a paso, a usar la inteligencia artificial con criterio.</textarea>
+        <div class="acciones" style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button type="button" class="boton chico" id="vs-probar">${ico('ondas', 14)} Probar mi voz</button><span class="ayuda" id="vs-probar-estado"></span></div>
+        <p class="ayuda" style="margin:6px 0 0">La primera prueba después de abrir VoiceStudio tarda un poco más (carga el modelo en memoria). Las siguientes salen en casi lo mismo que dura la frase. No cierres la app mientras genera.</p>
+        <div id="vs-res" style="margin-top:8px"></div>
+        <details class="plegable" style="margin-top:14px">
+          <summary>${ico('ajustes')} Opciones avanzadas <span class="muted">· opcional</span>${ico('abajo')}</summary>
+          <div style="padding-top:8px">
+            ${campo('VOICESTUDIO_MOTOR', 'Motor de VoiceStudio', 'Vacío = moss-tts-nano (Apache-2.0, rápido, Mac y Windows). No uses omnivoice para la USS: su modelo prohíbe el uso comercial.', { mono: true, ph: 'moss-tts-nano' })}
+            ${campo('VOICESTUDIO_URL', 'Dirección de VoiceStudio', 'Vacío = http://127.0.0.1:3900 (la app en esta PC).', { mono: true, ph: 'http://127.0.0.1:3900' })}
+          </div>
+        </details>
+      `;
+      onRender = () => {
+        let cambio = false;
+        let vivo = true;
+        d.addEventListener('close', () => { vivo = false; if (cambio) recargar(); });
+        const caja = $('#vs-estado', d);
+        const fila = (ok, txt, extra = '') => `<li style="display:flex;gap:8px;align-items:center;margin:5px 0;flex-wrap:wrap">${ok ? ico('check', 15) : ico('alerta', 15)}<span style="flex:1 1 220px;min-width:0">${txt}</span>${extra}</li>`;
+        // VoiceStudio no esta instalada en esta PC: guia paso a paso segun el sistema (Mac con chip M o Windows)
+        const pintarGuia = s => {
+          const mac = s.sistema === 'darwin';
+          const win = s.sistema === 'win32';
+          const archivo = mac ? (s.arquitectura === 'arm64' ? 'VoiceStudio-…-mac-arm64.dmg' : 'VoiceStudio-…-mac-x64.dmg') : win ? 'VoiceStudio-…-win-x64.exe' : 'el archivo para tu sistema';
+          const paso = (n, t) => `<li style="display:flex;gap:10px;margin:0 0 10px"><b style="flex:0 0 22px;height:22px;border-radius:50%;background:var(--lima, #9bd21c);color:#111;display:grid;place-items:center;font-size:12px">${n}</b><span style="line-height:1.5">${t}</span></li>`;
+          caja.innerHTML = `<div style="border:1px solid var(--linea, #e5e5e3);border-radius:8px;padding:12px 14px;background:#fdf9ef">
+              <p style="margin:0 0 4px;display:flex;gap:6px;align-items:center">${ico('alerta', 15)}<b>VoiceStudio no está instalada en esta PC</b></p>
+              <p class="ayuda" style="margin:0 0 12px">Es gratis y la instalas una sola vez. Sigue estos pasos y vuelve aquí.</p>
+              ${mac && s.arquitectura !== 'arm64' ? '<p class="ayuda" style="margin:0 0 12px"><b>Ojo:</b> esta Mac tiene chip Intel. VoiceStudio abre, pero no genera la voz bien aquí: usa mejor la voz local gratis (Piper).</p>' : ''}
+              ${win ? '<p class="ayuda" style="margin:0 0 12px"><b>Ojo:</b> con tarjeta NVIDIA va rápido; sin ella funciona, pero lento. Para clases largas, la voz local gratis (Piper) es más rápida.</p>' : ''}
+              <ol style="list-style:none;padding:0;margin:0">
+                ${paso(1, `Descárgala de su página oficial: <a href="${esc(s.descargas)}" target="_blank" rel="noopener">github.com/debpalash/VoiceStudio › Releases</a>. Elige la versión <b>0.5.9 o más nueva</b>, aunque diga «beta» (la 0.5.8 falla con el motor rápido MOSS-TTS-Nano), y el archivo <code>${archivo}</code>${mac ? ' (pide macOS 13.3 o más nuevo)' : ''}.`)}
+                ${paso(2, mac ? 'Abre el .dmg y arrastra <b>VoiceStudio</b> a la carpeta Aplicaciones.'
+                  : 'Ejecuta el instalador. No está firmado, así que Windows puede decir «Windows protegió su PC». Si lo bajaste de la página oficial y confías en él, pulsa «Más información» y luego «Ejecutar de todas formas»: esa decisión es tuya.')}
+                ${paso(3, 'Abre VoiceStudio. La pregunta de estadísticas es tuya (puedes decir «No, gracias»). Luego pulsa <b>«Instalar entorno local»</b>: baja Python y bibliotecas de IA (varios GB; necesita 5 GB libres) y tarda unos minutos.')}
+                ${paso(4, 'Vuelve aquí y pulsa <b>«Revisar otra vez»</b>. Después pulsa <b>«Instalar el motor moss-tts-nano»</b> (0,4 GB, licencia Apache-2.0).')}
+                ${paso(5, 'Graba tu voz (10 a 20 s) y pulsa <b>«Crear mi voz en VoiceStudio»</b>. Desde ahí, en cada clase eliges «Tu voz (en esta PC)».')}
+              </ol>
+              <div class="acciones" style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
+                <a class="boton chico prim" href="${esc(s.descargas)}" target="_blank" rel="noopener">${ico('descargar', 14)} Ir a la descarga</a>
+                <button type="button" class="boton chico" id="vs-revisar">Revisar otra vez</button>
+              </div>
+            </div>`;
+          $('#vs-revisar', d).onclick = () => { caja.innerHTML = '<span class="ayuda"><span class="anillo-carga"></span> Revisando VoiceStudio…</span>'; pintar(); };
+        };
+        const pintar = async () => {
+          let s;
+          try { s = await api('/api/voicestudio/estado'); } catch (err) { caja.innerHTML = `<p class="ayuda">${esc(err.message)}</p>`; return; }
+          if (!vivo) return;
+          if (!s.instalada) return pintarGuia(s);
+          const motorOk = s.abierta && s.motorListo && s.modeloListo;
+          const todo = motorOk && s.referencia && s.perfilExiste;
+          const dl = s.descarga;
+          const textoMotor = s.motorListo && s.modeloListo ? `Motor ${esc(s.motorNombre || s.motor)} listo${s.dispositivo === 'mps' ? ' · usa la GPU del Mac' : ''}`
+            : dl ? `Bajando el modelo ${esc(s.motor)}: ${dl.gb} de ${dl.de} GB${dl.faltaSeg ? ` · faltan unos ${Math.max(1, Math.round(dl.faltaSeg / 60))} min` : ''}`
+            : `Falta instalar el motor ${esc(s.motor)}${s.modeloGb ? ` (${s.modeloGb} GB)` : ''} en VoiceStudio`;
+          caja.innerHTML = `<ul style="list-style:none;padding:10px 14px;margin:0;border:1px solid var(--linea, #e5e5e3);border-radius:8px;background:${todo ? '#f6fbef' : '#fff'}">
+              ${fila(s.abierta, s.abierta ? `VoiceStudio abierta${s.version ? ` (versión ${esc(s.version)})` : ''}` : s.iniciando ? 'VoiceStudio está arrancando…' : 'VoiceStudio está cerrada', s.abierta ? '' : '<button type="button" class="boton chico" id="vs-abrir">Abrir VoiceStudio</button>')}
+              ${s.abierta ? fila(s.motorListo && s.modeloListo, textoMotor, s.motorListo && s.modeloListo || dl ? '' : `<button type="button" class="boton chico" id="vs-motor">Instalar el motor ${esc(s.motor)}${s.modeloGb ? ` (${s.modeloGb} GB)` : ''}</button>`) : ''}
+              ${fila(s.referencia, s.referencia ? 'Tu grabación está lista (la misma de Voz Hugging Face › Mi voz clonada)' : 'Falta tu grabación: 10 a 20 s de tu voz', s.referencia ? '' : '<button type="button" class="boton chico" id="vs-grabar">Grabar mi voz</button>')}
+              ${fila(s.perfilExiste, !s.perfilExiste ? 'Aún no eliges la voz que se clona (abajo)'
+                : s.perfilPropio ? 'Voz en uso: tu voz. Elígela en cada clase con «Tu voz (en esta PC)»'
+                : `Voz en uso: ${esc(s.perfilNombre)}${s.perfilDemo ? ' (la de prueba de VoiceStudio)' : ''}. Cuando grabes la tuya, créala abajo`)}
+            </ul>
+            <div class="acciones" style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="boton chico ${s.perfilExiste ? '' : 'prim'}" id="vs-crear" ${motorOk && s.referencia ? '' : 'disabled'}>${ico('mic', 14)} ${s.perfilPropio ? 'Actualizar mi voz con mi grabación' : 'Crear mi voz en VoiceStudio'}</button>
+              <span class="ayuda" id="vs-crear-estado"></span>
+            </div>`;
+          const bAbrir = $('#vs-abrir', d);
+          if (bAbrir) bAbrir.onclick = async () => {
+            bAbrir.disabled = true;
+            bAbrir.innerHTML = '<span class="anillo-carga"></span> Abriendo… (hasta 1 min)';
+            try { await api('/api/voicestudio/abrir', { method: 'POST' }); } catch (err) { aviso(err.message, true); }
+            pintar();
+          };
+          const bMotor = $('#vs-motor', d);
+          if (bMotor) bMotor.onclick = async () => {
+            bMotor.disabled = true;
+            bMotor.innerHTML = '<span class="anillo-carga"></span> Empezando la descarga…';
+            try { await api('/api/voicestudio/instalar-motor', { method: 'POST' }); } catch (err) { aviso(err.message, true); }
+            pintar();
+          };
+          const bGrabar = $('#vs-grabar', d);
+          if (bGrabar) bGrabar.onclick = () => { d.close(); abrirModalAjuste('clonada'); };
+          const bCrear = $('#vs-crear', d);
+          bCrear.onclick = async () => {
+            bCrear.disabled = true;
+            $('#vs-crear-estado', d).innerHTML = '<span class="anillo-carga"></span> Creando tu voz en VoiceStudio…';
+            try {
+              await api('/api/voicestudio/perfil', { method: 'POST' });
+              estado.voz.voicestudio = true;
+              cambio = true;
+              aviso('Tu voz quedó creada en VoiceStudio');
+            } catch (err) { aviso(err.message, true); }
+            pintar();
+            pintarVoces();
+          };
+          // mientras baja el modelo o arranca la app, se actualiza solo
+          if (vivo && (dl || s.iniciando)) setTimeout(() => { if (vivo) pintar(); }, 5000);
+        };
+        // las voces guardadas en VoiceStudio: la elegida es la que se clona en las clases
+        const pintarVoces = async () => {
+          const cv = $('#vs-voces', d);
+          let r;
+          try { r = await api('/api/voicestudio/voces'); } catch (err) { cv.innerHTML = `<p class="ayuda">Abre VoiceStudio para ver sus voces (${esc(err.message)}).</p>`; return; }
+          if (!vivo) return;
+          const nota = v => v.propia ? 'Tu grabación' : v.demo ? 'Voz de prueba de VoiceStudio, grabada en inglés: en español se oye con acento' : `Voz de VoiceStudio${v.idioma ? ` · ${esc(v.idioma)}` : ''}`;
+          cv.innerHTML = `${r.voces.map(v => `<label class="opcion"><input type="radio" name="vs-voz" value="${esc(v.id)}" ${r.actual === v.id ? 'checked' : ''}>
+              <span class="modo-ico">${ico(v.propia ? 'mic' : 'ondas', 16)}</span><span><b>${esc(v.nombre)}</b><small>${nota(v)}</small></span>
+              <button type="button" class="boton chico" data-oir="${esc(v.id)}" style="margin-left:auto">${ico('play', 13)} Original</button></label>`).join('')}
+            ${r.voces.some(v => v.propia) ? '' : `<button type="button" class="boton chico" id="vs-grabar-2" style="margin-top:8px">${ico('mic', 14)} Grabar mi voz para clonarla</button>`}`;
+          $$('[name="vs-voz"]', cv).forEach(x => {
+            x.onchange = async () => {
+              try {
+                await api('/api/voicestudio/usar', { method: 'POST', body: JSON.stringify({ id: x.value }) });
+                estado.voz.voicestudio = true;
+                cambio = true;
+                aviso('Listo: tus clases usarán esta voz');
+                pintar();
+              } catch (err) { aviso(err.message, true); pintarVoces(); }
+            };
+          });
+          $$('[data-oir]', cv).forEach(b => {
+            b.onclick = e => { e.preventDefault(); new Audio(`/api/voicestudio/voces/${encodeURIComponent(b.dataset.oir)}/audio`).play().catch(() => aviso('No se pudo reproducir la voz original', true)); };
+          });
+          const g = $('#vs-grabar-2', cv);
+          if (g) g.onclick = () => { d.close(); abrirModalAjuste('clonada'); };
+        };
+        pintar();
+        pintarVoces();
+        const bProbar = $('#vs-probar', d);
+        bProbar.onclick = async () => {
+          const frase = $('#vs-texto', d).value.trim();
+          if (!frase) return aviso('Escribe una frase para probar', true);
+          bProbar.disabled = true;
+          const t0 = Date.now();
+          const marca = () => { $('#vs-probar-estado', d).innerHTML = `<span class="anillo-carga"></span> Generando con tu voz en esta PC… ${mmss((Date.now() - t0) / 1000)}`; };
+          marca();
+          const reloj = setInterval(marca, 500);
+          try {
+            const r = await fetch('/api/voicestudio/probar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: frase }) });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Error ${r.status}`);
+            const u = URL.createObjectURL(await r.blob());
+            $('#vs-res', d).innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><audio controls autoplay src="${u}" style="height:36px"></audio>
+              <a class="boton chico" href="${u}" download="mi-voz-prueba.wav">${ico('descargar', 14)} Descargar</a></div>`;
+          } catch (err) {
+            aviso(err.message, true);
+          } finally {
+            clearInterval(reloj);
+            $('#vs-probar-estado', d).textContent = '';
+            bProbar.disabled = false;
+          }
+        };
+      };
+    } else if (id === 'redes') {
+      titulo = `${marcaIco('youtube')} Redes sociales · publicar y programar`;
+      descripcion = `Publica cada clase en YouTube, Facebook, Instagram y TikTok, ahora o a una hora. Cada red pide una <b>app de desarrollador a tu nombre</b> (gratis): la creas una sola vez con la guía de cada red. Las claves quedan solo en esta PC. <b>YouTube y Facebook</b> guardan la hora ellos mismos; <b>Instagram y TikTok</b> los publica el estudio a la hora, así que esta PC y la web deben estar encendidas.`;
+      const paso = (n, t) => `<li style="display:flex;gap:10px;margin:0 0 8px"><b style="flex:0 0 22px;height:22px;border-radius:50%;background:var(--lima, #9bd21c);color:#111;display:grid;place-items:center;font-size:12px">${n}</b><span style="line-height:1.5">${t}</span></li>`;
+      const guia = pasos => `<details class="plegable" style="margin:8px 0 4px"><summary>${ico('info')} Cómo crear la app, paso a paso ${ico('abajo')}</summary><ol style="list-style:none;padding:8px 0 0;margin:0">${pasos.map((t, k) => paso(k + 1, t)).join('')}</ol></details>`;
+      const bloque = (red, nombre, cuerpo) => `<section style="border:1px solid var(--linea, #e5e5e3);border-radius:8px;padding:12px 14px;margin:0 0 12px">
+          <h4 style="margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${marcaIco(red, nombre)} ${nombre} <span id="rs-${red}" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"></span></h4>${cuerpo}</section>`;
+      cuerpoHtml = `
+        ${bloque('youtube', 'YouTube', `
+          <p class="ayuda" style="margin:0">Usa el mismo cliente de Google de «Google Drive USS». Sube el video y YouTube lo publica solo a la hora elegida.</p>
+          ${guia([
+            'En <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>, en el mismo proyecto de Google Drive, activa <b>YouTube Data API v3</b>.',
+            'En <b>Pantalla de consentimiento de OAuth</b>: si está en «Prueba», agrega tu correo como usuario de prueba. En «Prueba» el permiso dura 7 días; en «Producción» no vence.',
+            'Pulsa <b>Conectar YouTube</b> aquí, en la PC del estudio, y elige la cuenta del canal.',
+            '<b>Importante:</b> Google deja en <b>privado</b> los videos que suben los proyectos nuevos sin auditoría. Para que se publiquen solos, pide la auditoría con el <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">formulario de la API de YouTube</a>. Mientras tanto, el video queda privado y lo haces público en YouTube Studio.',
+          ])}
+          ${campo('YOUTUBE_PRIVACIDAD', 'Al publicar ahora', '<code>public</code>, <code>unlisted</code> (oculto) o <code>private</code>. Vacío = public. Lo programado queda privado hasta la hora.', { mono: true, ph: 'public' })}
+          <div class="acciones" style="display:flex;gap:8px;margin-top:10px"><button type="button" class="boton chico" id="rs-con-youtube">${ico('der', 14)} Conectar YouTube</button></div>`)}
+        ${bloque('facebook', 'Facebook e Instagram', `
+          <p class="ayuda" style="margin:0">Una app de Meta conecta tu página de Facebook y la cuenta de Instagram vinculada a ella. Facebook guarda la hora; Instagram lo publica el estudio.</p>
+          ${guia([
+            'En <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com › Mis apps</a>, crea una app de tipo <b>Empresa</b> (Business).',
+            'Agrega los casos de uso para <b>administrar tu página</b> y <b>publicar en Instagram</b>. Tu Instagram debe ser una cuenta profesional (empresa o creador) vinculada a la página.',
+            'En la app, <b>Configuración › Básica</b>: copia el <b>ID de la app</b> y la <b>Clave secreta</b> aquí abajo y pulsa <b>Guardar ajustes</b>.',
+            'Abre el <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Explorador de la API Graph</a>, elige tu app y genera un token de usuario con estos permisos: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>instagram_basic</code>, <code>instagram_content_publish</code> y <code>business_management</code>.',
+            'Pega ese token abajo y pulsa <b>Buscar mis páginas</b>. Elige la página: el estudio guarda un permiso de la página que no vence mientras no cambies tu contraseña ni quites el acceso.',
+            'Si eres administrador de la app y de la página, publica sin la revisión de Meta. Para páginas de otras personas, Meta pide revisar la app.',
+          ])}
+          ${campo('META_APP_ID', 'ID de la app de Meta', '', { mono: true, ph: '1234567890' })}
+          ${campo('META_APP_SECRET', 'Clave secreta de la app', '', { secreto: true })}
+          <label for="rs-meta-token">Token de usuario <span class="muted">· no se guarda</span></label>
+          <input type="password" id="rs-meta-token" class="mono" autocomplete="off" spellcheck="false" placeholder="Pega el token del Explorador de la API Graph">
+          <div class="acciones" style="display:flex;gap:8px;margin-top:10px"><button type="button" class="boton chico" id="rs-meta-buscar">${ico('buscar', 14)} Buscar mis páginas</button></div>
+          <div id="rs-meta-paginas" style="margin-top:8px"></div>`)}
+        ${bloque('tiktok', 'TikTok', `
+          <p class="ayuda" style="margin:0">TikTok no guarda la hora: el estudio publica el video a la hora elegida.</p>
+          ${guia([
+            'En <a href="https://developers.tiktok.com/apps/" target="_blank" rel="noopener">developers.tiktok.com › Manage apps</a>, crea una app y elige la plataforma <b>Desktop</b>.',
+            'Agrega los productos <b>Login Kit</b> y <b>Content Posting API</b>, y activa <b>Direct Post</b>. Permisos: <code>user.info.basic</code> y <code>video.publish</code>.',
+            'En Login Kit, como Redirect URI escribe <code>http://127.0.0.1:*/callback/</code> (tal cual, con el asterisco).',
+            'Copia el <b>Client key</b> y el <b>Client secret</b> aquí abajo y pulsa <b>Guardar ajustes</b>. Luego abre otra vez esta ventana y pulsa <b>Conectar TikTok</b>.',
+            'Mientras TikTok no revise tu app, solo publica en cuentas <b>privadas</b>, como «Solo yo», y hasta 5 cuentas al día. Para publicar en público, envía la app a revisión desde el mismo portal.',
+          ])}
+          ${campo('TIKTOK_CLIENT_KEY', 'Client key', '', { mono: true })}
+          ${campo('TIKTOK_CLIENT_SECRET', 'Client secret', '', { secreto: true })}
+          ${campo('TIKTOK_PRIVACIDAD', 'Quién lo ve', '<code>PUBLIC_TO_EVERYONE</code>, <code>MUTUAL_FOLLOW_FRIENDS</code>, <code>FOLLOWER_OF_CREATOR</code> o <code>SELF_ONLY</code>. Si la cuenta no lo permite, se usa SELF_ONLY.', { mono: true, ph: 'PUBLIC_TO_EVERYONE' })}
+          <div class="acciones" style="display:flex;gap:8px;margin-top:10px"><button type="button" class="boton chico" id="rs-con-tiktok">${ico('der', 14)} Conectar TikTok</button></div>`)}
+      `;
+      onRender = () => {
+        let vivo = true;
+        let cambio = false;
+        d.addEventListener('close', () => { vivo = false; if (cambio) recargar(); });
+        const est = (ok, cuenta, no) => pild(ok, cuenta ? `Conectado · ${esc(cuenta)}` : 'Conectado', no);
+        const pintarEstado = async () => {
+          let s;
+          try { s = await api('/api/redes/estado'); } catch { return null; }
+          if (!vivo) return s;
+          $('#rs-youtube', d).innerHTML = est(s.youtube.conectado, s.youtube.cuenta, s.youtube.cliente ? 'Sin conectar' : 'Falta el cliente de Google');
+          $('#rs-facebook', d).innerHTML = `${est(s.facebook.conectado, s.facebook.cuenta, 'Sin conectar')}${s.facebook.conectado ? est(s.instagram.conectado, s.instagram.cuenta, 'Sin Instagram') : ''}`;
+          $('#rs-tiktok', d).innerHTML = est(s.tiktok.conectado, s.tiktok.cuenta, s.tiktok.app ? 'Sin conectar' : 'Falta la app');
+          $('#rs-con-youtube', d).disabled = !s.youtube.cliente;
+          $('#rs-con-tiktok', d).disabled = !s.tiktok.app;
+          return s;
+        };
+        pintarEstado();
+        const conectar = red => async () => {
+          const b = $(`#rs-con-${red}`, d);
+          const texto0 = b.innerHTML;
+          b.disabled = true;
+          try {
+            const { url } = await api(`/api/redes/${red}/conectar`, { method: 'POST' });
+            const w = window.open(url, '_blank');
+            if (w) w.opener = null;
+            else aviso(`Tu navegador bloqueó la ventana: permite las ventanas emergentes de esta página y vuelve a pulsar «Conectar ${NOMBRE_RED[red]}»`, true);
+            b.innerHTML = '<span class="anillo-carga"></span> Esperando tu permiso en la otra pestaña…';
+            const desde = Date.now();
+            const mirar = async () => {
+              if (!vivo) return;
+              const s = await pintarEstado();
+              if (s && s[red].conectado) { cambio = true; aviso(`${NOMBRE_RED[red]} conectado`); b.innerHTML = `${ico('check', 14)} Conectado`; return; }
+              if (Date.now() - desde < 5 * 60e3) setTimeout(mirar, 3000);
+              else { b.disabled = false; b.innerHTML = texto0; }
+            };
+            setTimeout(mirar, 3000);
+          } catch (err) { aviso(err.message, true); b.disabled = false; b.innerHTML = texto0; }
+        };
+        $('#rs-con-youtube', d).onclick = conectar('youtube');
+        $('#rs-con-tiktok', d).onclick = conectar('tiktok');
+        $('#rs-meta-buscar', d).onclick = async () => {
+          const caja = $('#rs-meta-paginas', d);
+          caja.innerHTML = '<span class="ayuda"><span class="anillo-carga"></span> Buscando tus páginas…</span>';
+          try {
+            const { paginas } = await api('/api/redes/meta/paginas', { method: 'POST', body: JSON.stringify({ token: $('#rs-meta-token', d).value }) });
+            $('#rs-meta-token', d).value = '';
+            caja.innerHTML = paginas.map(pg => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><b>${esc(pg.nombre)}</b>
+              <span class="ayuda">${pg.igUsuario ? `Instagram @${esc(pg.igUsuario)}` : 'sin Instagram vinculado'}</span>
+              <button type="button" class="boton chico prim" data-pagina="${esc(pg.id)}" style="margin-left:auto">Usar esta página</button></div>`).join('');
+            $$('[data-pagina]', caja).forEach(b => {
+              b.onclick = async () => {
+                b.disabled = true;
+                try {
+                  await api('/api/redes/meta/pagina', { method: 'POST', body: JSON.stringify({ id: b.dataset.pagina }) });
+                  cambio = true;
+                  aviso('Página conectada');
+                  caja.innerHTML = '';
+                  pintarEstado();
+                } catch (err) { aviso(err.message, true); b.disabled = false; }
+              };
+            });
+          } catch (err) { caja.innerHTML = ''; aviso(err.message, true); }
+        };
+      };
     } else if (id === 'azure') {
       titulo = `${marcaIco('azure')} Microsoft Azure Speech`;
       descripcion = `Voces neurales con acento de Perú (<b>es-PE-CamilaNeural</b> y <b>es-PE-AlexNeural</b>). El plan gratuito F0 incluye <b>500.000 caracteres gratis al mes</b> (~240 clases académicas).`;
@@ -3780,7 +4656,9 @@ async function vistaAjustes() {
       cuerpoHtml = `
         <label for="modal-VOZ">Voz por defecto para nuevas clases</label>
         <select id="modal-VOZ" name="VOZ">
-          <option value="auto">Automática (Grabación › ElevenLabs › Azure › Local › Sistema)</option>
+          <option value="auto">Automática (Grabación › Tu voz en esta PC › Hugging Face › ElevenLabs › Azure › Local › Sistema)</option>
+          <option value="voicestudio">Tu voz en esta PC (VoiceStudio, sin internet ni cuota)</option>
+          <option value="clonada">Voz gratis de Hugging Face (del Space o tu voz clonada)</option>
           <option value="elevenlabs">ElevenLabs (Voz humana clonada o George / Sarah)</option>
           <option value="azure">Azure Speech (Voces peruanas Camila / Alex)</option>
           <option value="local">Voz local gratis (Piper sin conexión)</option>
@@ -3904,6 +4782,7 @@ async function vistaAjustes() {
   app.querySelectorAll('[data-ajuste]').forEach(btn => {
     btn.onclick = () => abrirModalAjuste(btn.dataset.ajuste);
   });
+  if (ajustePendiente) { const id = ajustePendiente; ajustePendiente = null; abrirModalAjuste(id); }
 }
 
 ir();

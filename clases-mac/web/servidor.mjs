@@ -11,7 +11,13 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { generarClase, normalizar, rutaLamina, configVision } from './ia.mjs';
 import * as drive from '../motor/drive.mjs';
+import { estadoVS, crearPerfilVS, hablarVS, abrirVS, vozVSLista, instalarMotorVS, vocesVS, audioVozVS } from '../motor/voz-voicestudio.mjs';
+import { sonidoWav } from '../motor/efectos-sonido.mjs';
+import { estadoRedes, conectarYouTube, conectarTikTok, paginasMeta, leerCola, nuevaPublicacion, cambiarPublicacion, procesarCola, reanudarCola } from '../motor/redes.mjs';
 import { estadoHyperframes, generarProyecto } from './hf-proyecto.mjs';
+import { hayReferencia, rutaReferencia, guardarReferencia, sesionClonada, LIMITES as LIMITES_CLONADA, tokenValido, revisarToken,
+  VOCES_SPACE, vozElegida, vozLista, vozDeClase, cupoHoy, planClonada, generoAvatar, buscarFfmpeg } from '../motor/voz-clonada.mjs';
+import { navegadorDisponible } from '../motor/navegador.mjs';
 
 const WEB = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(WEB, '..');
@@ -230,7 +236,20 @@ function siguiente() {
       }
       t.log.push(l);
       t.log.splice(0, Math.max(0, t.log.length - 60));
-      if (/^\s*voz (\d+)/.test(l)) { t.mensaje = `Generando la voz (bloque ${/voz (\d+)/.exec(l)[1]})`; t.progreso = Math.max(t.progreso, 5); }
+      const nb = /^== Clase: .*\((\d+) bloques\)/.exec(l);
+      if (nb) t.total = +nb[1];
+      const vb = /^\s*voz (\d+): (?:generando con (.+?)\.\.\.|reutilizada)/.exec(l);
+      if (vb) {
+        if (vb[2]) t.voz = vb[2];
+        const n = +vb[1];
+        t.mensaje = `Bloque ${n}${t.total ? ` de ${t.total}` : ''}${t.voz ? ` · ${t.voz}` : ''}`;
+        // solo voz: el avance es la voz; en un video, la voz es el primer 15 %
+        const tope = t.modo === 'voz' ? 95 : 15;
+        if (t.total) t.progreso = Math.max(5, Math.round((tope * n) / t.total));
+        else t.progreso = Math.max(t.progreso, 5);
+      }
+      const otra = /^\s*Uso (.+) para TODA la clase/.exec(l);
+      if (otra) { t.voz = otra[1]; t.progreso = 5; t.mensaje = `Cambio de voz: ${otra[1]} para toda la clase`; }
       if (/\[OK\] Voz:/.test(l)) { t.progreso = Math.max(t.progreso, 15); t.mensaje = l.replace(/^\[OK\]\s*/, ''); }
       if (/^\s*drive: /.test(l)) t.mensaje = `Subiendo a Google Drive: ${l.replace(/^\s*drive:\s*|\.\.\..*$/g, '')}`;
       if (/\[X\]/.test(l)) t.mensaje = l.replace(/^\[X\]\s*/, '');
@@ -258,9 +277,79 @@ const AJUSTES = {
   IA_VISION_URL: {}, IA_VISION_KEY: { secreto: true }, IA_VISION_MODELO: {},
   AZURE_SPEECH_KEY: { secreto: true }, AZURE_SPEECH_REGION: {}, AZURE_VOZ: {},
   PIPER_VOZ: {}, VOZ_LOCAL_URL: {}, VOZ_LOCAL_VOZ: {},
+  VOICESTUDIO_PERFIL: {}, VOICESTUDIO_MOTOR: {}, VOICESTUDIO_URL: {},
+  HF_TOKEN: { secreto: true }, VOZ_CLONADA_VOZ: {}, VOZ_CLONADA_LIMITE: {}, VOZ_CLONADA_SPACE: {}, VOZ_CLONADA_EXPRESION: {},
   DRIVE_CARPETA_ID: {}, DRIVE_CARPETA: {}, DRIVE_RUTA_LOCAL: {},
+  META_APP_ID: {}, META_APP_SECRET: { secreto: true }, META_VERSION: {}, TIKTOK_CLIENT_KEY: {}, TIKTOK_CLIENT_SECRET: { secreto: true },
+  TIKTOK_PRIVACIDAD: {}, YOUTUBE_PRIVACIDAD: {},
 };
+// ---------------------------------------------------------------- lo necesario para crear videos
+// La web muestra un aviso con estos pasos mientras falte algo obligatorio (en Mac y en Windows, con sus lanzadores).
+// ffmpeg y el navegador se revisan cada minuto (buscarlos abre programas); la IA y la voz, en cada pedido.
+let programasRevisados = null;
+async function requisitos(estado, local, forzar = false) {
+  if (forzar || !programasRevisados || programasRevisados.hasta < Date.now()) {
+    programasRevisados = { ffmpeg: !!buscarFfmpeg(leerEnv()), navegador: await navegadorDisponible(), hasta: Date.now() + 60000 };
+  }
+  const win = process.platform === 'win32';
+  const ext = win ? '.bat' : '.command';
+  const carpeta = path.basename(RAIZ);
+  const v = estado.voz;
+  const faltan = [];
+  if (!programasRevisados.ffmpeg) {
+    faltan.push({
+      id: 'ffmpeg', icono: 'video', titulo: 'Instala ffmpeg, el programa que arma el video',
+      porque: 'Sin ffmpeg no se puede crear la voz ni el MP4.',
+      pasos: [win ? 'Cierra la ventana negra de la web.' : 'Cierra la ventana de Terminal de la web.',
+        `En la carpeta ${carpeta}, abre INSTALAR-TODO${ext} con doble clic. Instala solo lo que falta (10 a 30 min).`,
+        `Cuando diga LISTO, abre INICIAR-WEB${ext} y vuelve a entrar.`],
+    });
+  }
+  if (!programasRevisados.navegador) {
+    faltan.push({
+      id: 'navegador', icono: 'playwright', titulo: 'Instala un navegador para dibujar el video',
+      porque: 'El estudio dibuja cada cuadro con Chrome, Edge o el navegador de Playwright, y no encontró ninguno.',
+      pasos: [`En la carpeta ${carpeta}, abre INSTALAR-TODO${ext}: descarga el navegador interno.`,
+        'O instala Google Chrome desde google.com/chrome.', 'Vuelve aquí y pulsa «Revisar otra vez».'],
+      enlace: { texto: 'Descargar Google Chrome', url: 'https://www.google.com/chrome/' },
+    });
+  }
+  if (!estado.ia.gratis && !estado.ia.claude) {
+    faltan.push({
+      id: 'ia', icono: 'groq', titulo: 'Conecta la IA que escribe las clases',
+      porque: 'Nueva clase › IA gratis usa Groq para escribir el guion y las diapositivas. La cuenta es gratis.',
+      pasos: ['Entra a console.groq.com e inicia sesión con tu cuenta de Google.',
+        'En API Keys, pulsa Create API Key y copia la clave (empieza con gsk_).',
+        'Aquí, en Ajustes › Groq, pégala en «API Key de Groq» y pulsa Guardar.'],
+      enlace: { texto: 'Abrir console.groq.com', url: 'https://console.groq.com/keys' },
+      ajuste: { id: 'groq', texto: 'Pegar la clave' },
+    });
+  }
+  // La voz de Hugging Face no basta sola: alcanza para unos 6 bloques al día y, si la clase no entra, sale con la
+  // voz local; sin la voz local, con la del sistema.
+  if (!v.local && !v.voicestudio && !v.azure && !v.elevenlabs) {
+    faltan.push({
+      id: 'voz', icono: 'audio', titulo: 'Instala la voz local gratis',
+      porque: v.clonada
+        ? 'La voz de Hugging Face alcanza para unos 6 bloques al día. Una clase de 2 a 3 min necesita la voz local; sin ella sale la voz del sistema, que suena robótica.'
+        : 'Sin una voz instalada, la clase sale con la voz del sistema, que suena robótica.',
+      pasos: [`En la carpeta ${carpeta}, abre INSTALAR-VOZ-LOCAL${ext}: instala la voz local gratis (unos 150 MB, sin cuenta).`,
+        'Cuando termine, pulsa «Revisar otra vez».',
+        'Si prefieres tu propia voz, hazla después en Ajustes › Tu voz en esta PC.'],
+      ajuste: { id: 'piper', texto: 'Ver la voz local' },
+    });
+  }
+  const opcionales = [];
+  if (!estado.drive.conectado) opcionales.push({ id: 'drive', titulo: 'Google Drive', texto: 'cada video se guarda solo en la carpeta del equipo' });
+  if (!estado.ia.vision) opcionales.push({ id: 'gemini', titulo: 'IA que lee láminas', texto: 'solo para clases hechas con tus láminas' });
+  return { faltan, opcionales, local, sistema: win ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux', carpeta };
+}
+
 const esLocal = req => /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '');
+const SONIDOS = {}; // sonidos de transicion ya sintetizados
+let metaPaginas = null; // paginas de Facebook leidas con el token pegado, para elegir una (10 min)
+const avisoRedes = m => console.log(`[redes] ${m}`);
+const revisarCola = () => procesarCola(leerEnv(), avisoRedes).catch(e => console.log(`[redes] ${texto(e)}`));
 let conectando = null; // proceso de "drive.mjs conectar" en marcha
 const enmascarar = v => (v ? `${'•'.repeat(6)}${String(v).slice(-4)}` : '');
 
@@ -293,12 +382,19 @@ async function rutaApi(req, res, url) {
   if (p === '/api/estado') {
     const env = leerEnv();
     const vision = configVision(env);
-    return json(res, 200, {
+    const datos = {
       ia: {
         claude: !!env.ANTHROPIC_API_KEY, gratis: !!(env.IA_GRATIS_KEY || /localhost|127\.0\.0\.1/.test(env.IA_GRATIS_URL || '')),
         vision: !!(vision.IA_GRATIS_KEY || /localhost|127\.0\.0\.1/.test(vision.IA_GRATIS_URL)), modeloVision: vision.IA_GRATIS_MODELO || '',
       },
       voz: {
+        clonada: vozLista(RAIZ, env),          // la voz elegida de Hugging Face esta lista para usarse
+        clonadaVoz: vozElegida(env),           // avatar | mujer | hombre | propia
+        cupoClonada: cupoHoy(RAIZ, env),       // bloques de Hugging Face usados y libres hoy (contados por el estudio)
+        clonadaPropia: hayReferencia(RAIZ),    // ya grabaste tu voz de referencia
+        voicestudio: vozVSLista(env),          // tu voz ya esta creada en VoiceStudio (en esta PC)
+        vocesSpace: Object.fromEntries(Object.entries(VOCES_SPACE).map(([k, v]) => [k, v.nombre])),
+        limitesClonada: LIMITES_CLONADA,
         elevenlabs: !!(env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID),
         azure: !!(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION),
         local: !!env.VOZ_LOCAL_URL || fs.existsSync(path.join(RAIZ, 'voces', `${env.PIPER_VOZ || 'es_MX-claude-high'}.onnx`)),
@@ -311,7 +407,10 @@ async function rutaApi(req, res, url) {
         conectando: !!conectando, local: esLocal(req),
       },
       logo: fs.existsSync(path.join(RAIZ, 'marca', 'logo.png')),
-    });
+      redes: estadoRedes(env),
+    };
+    datos.requisitos = await requisitos(datos, esLocal(req), url.searchParams.has('revisar'));
+    return json(res, 200, datos);
   }
   if (p === '/api/drive/cliente' && req.method === 'POST') {
     let j;
@@ -473,6 +572,167 @@ async function rutaApi(req, res, url) {
     const lista = fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.jpg')).sort() : [];
     return json(res, 200, lista.map(f => `/clases/${r[1]}/salida/capturas/${f}?t=${fs.statSync(path.join(d, f)).mtimeMs}`));
   }
+  // ---- voz clonada (Hugging Face): la grabacion de referencia y el boton Probar
+  if (p === '/api/voz-clonada/referencia') {
+    if (req.method === 'GET') return enviarArchivo(req, res, rutaReferencia(RAIZ));
+    if (req.method === 'DELETE') { fs.rmSync(rutaReferencia(RAIZ), { force: true }); return json(res, 200, { ok: true }); }
+    if (req.method === 'PUT') {
+      const ext = String(url.searchParams.get('ext') || 'webm').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'webm';
+      const tmp = path.join(RAIZ, 'voces', `referencia.subida.${ext}`);
+      fs.mkdirSync(path.dirname(tmp), { recursive: true });
+      const partes = [];
+      let tam = 0;
+      await new Promise((resolve, reject) => {
+        req.on('data', d => { tam += d.length; if (tam > 60 << 20) { req.destroy(); reject(new Error('La grabación pesa más de 60 MB: sube solo 10 a 20 segundos')); } else partes.push(d); });
+        req.on('end', resolve);
+        req.on('error', reject);
+      });
+      fs.writeFileSync(tmp, Buffer.concat(partes));
+      try {
+        return json(res, 200, { ok: true, segundos: guardarReferencia(RAIZ, tmp, leerEnv()) });
+      } catch (e) {
+        return json(res, 400, { error: texto(e) });
+      } finally {
+        fs.rmSync(tmp, { force: true });
+      }
+    }
+  }
+  if (p === '/api/voz-clonada/token' && req.method === 'GET') return json(res, 200, await revisarToken(leerEnv().HF_TOKEN));
+  // lo que le falta a una clase con la voz de Hugging Face y si entra en el cupo de hoy (para recomendar la voz)
+  if (p === '/api/voz-clonada/plan' && req.method === 'GET') {
+    const slug = String(url.searchParams.get('clase') || '');
+    const f = path.join(dirClase(slug), 'clase.json');
+    if (!/^[\w-]+$/.test(slug) || !fs.existsSync(f)) return json(res, 404, { error: 'No existe esa clase' });
+    const clase = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const plan = planClonada(RAIZ, clase, path.join(dirClase(slug), 'salida', 'voz'), leerEnv());
+    return json(res, 200, { ...plan, genero: generoAvatar(clase), nombreVoz: VOCES_SPACE[plan.voz] ? VOCES_SPACE[plan.voz].nombre : 'Tu voz clonada' });
+  }
+  if (p === '/api/voz-clonada/probar' && req.method === 'POST') {
+    const datos = await leerJson(req);
+    const frase = String(datos.texto || '').replace(/\s+/g, ' ').trim();
+    const env = leerEnv();
+    // probar sin guardar; "avatar" se prueba con el avatar predeterminado (docente hombre)
+    const voz = datos.voz in VOCES_SPACE || datos.voz === 'propia' ? datos.voz : vozDeClase({ ...env, VOZ_CLONADA_VOZ: datos.voz || env.VOZ_CLONADA_VOZ }, {});
+    if (!frase) return json(res, 400, { error: 'Escribe una frase para probar' });
+    if (frase.length > LIMITES_CLONADA.caracteres) return json(res, 400, { error: `El proveedor acepta como máximo ${LIMITES_CLONADA.caracteres} caracteres por pedido: tu frase tiene ${frase.length}` });
+    if (voz === 'propia' && !hayReferencia(RAIZ)) return json(res, 400, { error: 'Primero sube o graba tu voz de referencia, o prueba una voz del Space' });
+    let wav;
+    try {
+      wav = await (await sesionClonada(RAIZ, env, voz))(frase);
+    } catch (e) {
+      return json(res, 502, { error: texto(e) });
+    }
+    res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': wav.length, 'Cache-Control': 'no-store', 'Content-Disposition': 'inline; filename="voz-clonada-prueba.wav"' });
+    return res.end(wav);
+  }
+  // ---- tu voz en esta PC (VoiceStudio): estado, abrir la app, crear tu voz con la grabacion de referencia y Probar
+  if (p === '/api/voicestudio/estado' && req.method === 'GET') {
+    return json(res, 200, await estadoVS(RAIZ, leerEnv()));
+  }
+  if (p === '/api/voicestudio/abrir' && req.method === 'POST') {
+    try { await abrirVS(leerEnv()); } catch (e) { return json(res, 502, { error: texto(e) }); }
+    return json(res, 200, await estadoVS(RAIZ, leerEnv()));
+  }
+  if (p === '/api/voicestudio/instalar-motor' && req.method === 'POST') {
+    try { await instalarMotorVS(leerEnv()); } catch (e) { return json(res, 502, { error: texto(e) }); }
+    return json(res, 200, await estadoVS(RAIZ, leerEnv()));
+  }
+  if (p === '/api/voicestudio/perfil' && req.method === 'POST') {
+    let id;
+    try { id = await crearPerfilVS(RAIZ, leerEnv()); } catch (e) { return json(res, 502, { error: texto(e) }); }
+    guardarEnv({ VOICESTUDIO_PERFIL: id });
+    ENV = leerEnv();
+    return json(res, 200, { ok: true, perfil: id });
+  }
+  // sonido de una transicion (el editor lo hace sonar al elegirla); se sintetiza una vez y queda en memoria
+  const mSonido = p.match(/^\/api\/sonido\/(deslizar|zoom|barrido|empuje|destello|circulo|glitch|giro)$/);
+  if (mSonido && req.method === 'GET') {
+    const wav = SONIDOS[mSonido[1]] || (SONIDOS[mSonido[1]] = sonidoWav(mSonido[1]));
+    res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': wav.length, 'Cache-Control': 'public, max-age=3600' });
+    return res.end(wav);
+  }
+  // ---------- redes sociales: conectar y publicar (motor/redes.mjs)
+  if (p === '/api/redes/estado' && req.method === 'GET') return json(res, 200, estadoRedes(leerEnv()));
+  if ((p === '/api/redes/youtube/conectar' || p === '/api/redes/tiktok/conectar') && req.method === 'POST') {
+    if (!esLocal(req)) return json(res, 403, { error: `Conecta las redes desde la PC del estudio (http://localhost:${PUERTO}): el permiso vuelve a esa PC.` });
+    try {
+      const { url: dir, listo } = await (p.includes('youtube') ? conectarYouTube() : conectarTikTok(leerEnv()));
+      listo.then(() => avisoRedes('cuenta conectada')).catch(e => avisoRedes(texto(e)));
+      return json(res, 200, { url: dir });
+    } catch (e) { return json(res, 400, { error: texto(e) }); }
+  }
+  if (p === '/api/redes/meta/paginas' && req.method === 'POST') {
+    const { token } = await leerJson(req);
+    if (!String(token || '').trim()) return json(res, 400, { error: 'Pega el token de usuario del Explorador de la API Graph' });
+    try {
+      const paginas = await paginasMeta(leerEnv(), String(token).trim());
+      metaPaginas = { paginas, vence: Date.now() + 10 * 60e3 };
+      return json(res, 200, { paginas: paginas.map(({ token: _t, ...x }) => x) });
+    } catch (e) { return json(res, 400, { error: texto(e) }); }
+  }
+  if (p === '/api/redes/meta/pagina' && req.method === 'POST') {
+    const { id } = await leerJson(req);
+    const pg = metaPaginas && metaPaginas.vence > Date.now() && metaPaginas.paginas.find(x => x.id === String(id));
+    if (!pg) return json(res, 400, { error: 'Pasaron más de 10 minutos: vuelve a pegar el token' });
+    const limpio = v => String(v || '').replace(/[\r\n]+/g, ' ').trim();
+    guardarEnv({ META_PAGINA_ID: pg.id, META_PAGINA_TOKEN: pg.token, META_PAGINA_NOMBRE: limpio(pg.nombre), META_IG_ID: pg.igId, META_IG_USUARIO: limpio(pg.igUsuario) });
+    ENV = leerEnv();
+    metaPaginas = null;
+    return json(res, 200, estadoRedes(ENV));
+  }
+  if (p === '/api/publicaciones' && req.method === 'GET') {
+    const slug = url.searchParams.get('slug') || '';
+    const lista = leerCola().publicaciones.filter(x => !slug || x.slug === slug).sort((a, b) => b.creada - a.creada).slice(0, 30);
+    const video = /^[\w-]+$/.test(slug) && fs.existsSync(path.join(RAIZ, 'salidas', `${slug}.mp4`));
+    return json(res, 200, { video, redes: estadoRedes(leerEnv()), lista });
+  }
+  if (p === '/api/publicaciones' && req.method === 'POST') {
+    try {
+      const pub = nuevaPublicacion(await leerJson(req), leerEnv());
+      revisarCola();
+      return json(res, 200, pub);
+    } catch (e) { return json(res, 400, { error: texto(e) }); }
+  }
+  const mPub = p.match(/^\/api\/publicaciones\/([a-f0-9]+)\/(cancelar|reintentar)$/);
+  if (mPub && req.method === 'POST') {
+    const { red } = await leerJson(req);
+    try {
+      const pub = cambiarPublicacion(mPub[1], String(red || ''), mPub[2]);
+      if (mPub[2] === 'reintentar') revisarCola();
+      return json(res, 200, pub);
+    } catch (e) { return json(res, 400, { error: texto(e) }); }
+  }
+  // voces guardadas en VoiceStudio: elegir cual se clona en las clases (VOICESTUDIO_PERFIL)
+  if (p === '/api/voicestudio/voces' && req.method === 'GET') {
+    try { return json(res, 200, { voces: await vocesVS(leerEnv()), actual: leerEnv().VOICESTUDIO_PERFIL || '' }); }
+    catch (e) { return json(res, 502, { error: texto(e) }); }
+  }
+  const mVozVS = p.match(/^\/api\/voicestudio\/voces\/([\w-]+)\/audio$/);
+  if (mVozVS && req.method === 'GET') {
+    try {
+      const a = await audioVozVS(leerEnv(), mVozVS[1]);
+      res.writeHead(200, { 'Content-Type': a.tipo, 'Content-Length': a.datos.length, 'Cache-Control': 'no-store' });
+      return res.end(a.datos);
+    } catch (e) { return json(res, 502, { error: texto(e) }); }
+  }
+  if (p === '/api/voicestudio/usar' && req.method === 'POST') {
+    const { id } = await leerJson(req);
+    try {
+      const v = (await vocesVS(leerEnv())).find(x => x.id === String(id || ''));
+      if (!v) return json(res, 400, { error: 'Esa voz ya no está en VoiceStudio' });
+      guardarEnv({ VOICESTUDIO_PERFIL: v.id });
+      ENV = leerEnv();
+      return json(res, 200, { ok: true, voz: v });
+    } catch (e) { return json(res, 502, { error: texto(e) }); }
+  }
+  if (p === '/api/voicestudio/probar' && req.method === 'POST') {
+    const frase = String((await leerJson(req)).texto || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!frase) return json(res, 400, { error: 'Escribe una frase para probar' });
+    let wav;
+    try { wav = await hablarVS(leerEnv(), frase); } catch (e) { return json(res, 502, { error: texto(e) }); }
+    res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': wav.length, 'Cache-Control': 'no-store', 'Content-Disposition': 'inline; filename="mi-voz-prueba.wav"' });
+    return res.end(wav);
+  }
   if (p === '/api/ajustes' && req.method === 'GET') {
     const env = leerEnv();
     return json(res, 200, Object.fromEntries(Object.entries(AJUSTES).map(([k, o]) => [k, o.secreto ? enmascarar(env[k]) : env[k] || ''])));
@@ -485,6 +745,7 @@ async function rutaApi(req, res, url) {
       const valor = String(v == null ? '' : v).replace(/[\r\n]/g, '').trim();
       if (AJUSTES[k].secreto && (valor === '' || valor.startsWith('••'))) continue; // sin cambios
       if (k === 'WEB_CLAVE' && valor.length < 6) return json(res, 400, { error: 'La clave de la web debe tener al menos 6 caracteres' });
+      if (k === 'HF_TOKEN' && !tokenValido(valor)) return json(res, 400, { error: 'Eso no es un token de Hugging Face: empieza con hf_ y tiene unos 37 caracteres. En Hugging Face pulsa «Copy» junto al token (no copies su nombre).' });
       cambios[k] = valor;
     }
     guardarEnv(cambios);
@@ -523,6 +784,10 @@ const servidor = http.createServer(async (req, res) => {
   }
 });
 servidor.requestTimeout = 15 * 60 * 1000; // generar con IA o subir videos grandes puede tardar
+// publicaciones programadas: lo que quedo a medias vuelve a la cola, y se revisa cada minuto
+reanudarCola();
+setTimeout(revisarCola, 5000);
+setInterval(revisarCola, 60e3);
 servidor.listen(PUERTO, '0.0.0.0', () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
   console.log('\n==================================================');

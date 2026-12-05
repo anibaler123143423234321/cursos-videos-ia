@@ -35,6 +35,7 @@ REGLAS DE ESCRITURA EN PANTALLA
 - Concordancia estricta en segunda persona ("tú"): "Aplica tus *conocimientos*", "Configura tu *firma*" (JAMÁS "Aplique tus..." ni "Configure tu...").
 - kicker: 1 a 4 palabras que ubican ("Tema 1 · Flexbox", "Buena práctica", "Paso a paso"). Sin punto final.
 - sub: 6 a 16 palabras que complementan el título sin repetirlo.
+- La lámina y la voz se complementan: la lámina muestra la idea en palabras clave y la voz la explica. Nunca copies en "sub", viñetas o tarjetas una oración entera del guion.
 - Viñetas, pasos y tarjetas: estructura paralela (todos verbo o todos sustantivo), 2 a 9 palabras, sin punto final.
 - "cuando": 1 a 3 palabras copiadas TAL CUAL (con tildes) del texto de ESE bloque, en el orden en que la voz las dice.
 - Código real y profesional: en CSS usa propiedades modernas válidas con unidades (`gap: 16px;`, `display: flex;`, `--primario: #143321;`); en HTML incluye etiquetas reales (`<link rel="stylesheet" href="estilos.css">`).

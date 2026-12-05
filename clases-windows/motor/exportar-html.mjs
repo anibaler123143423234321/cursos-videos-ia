@@ -58,7 +58,11 @@ export function exportarHtml(slug) {
   principal = cambiar(principal, "import('./diapos-auto.js')", "import('@clase/auto')", 'plantilla.js');
 
   // datos y archivos de la clase
-  const archivos = { voz: datoUrl(path.join(sal, 'voz-completa.mp3')) };
+  // el audio del video (voz + sonidos de las transiciones) si es de este render; si no, la voz sola
+  const vozMp3 = path.join(sal, 'voz-completa.mp3');
+  const conEfectos = path.join(sal, 'audio-video.mp3');
+  const audio = fs.existsSync(conEfectos) && fs.statSync(conEfectos).mtimeMs >= fs.statSync(vozMp3).mtimeMs ? conEfectos : vozMp3;
+  const archivos = { voz: datoUrl(audio) };
   const logo = path.join(RAIZ, 'marca', 'logo.png');
   if (fs.existsSync(logo)) archivos.logo = datoUrl(logo);
   const tipoAv = clase.avatar_tipo || 'docente-anim-hombre';

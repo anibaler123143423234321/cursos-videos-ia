@@ -221,7 +221,9 @@ PROBLEMAS FRECUENTES
 --------------------
 - "command not found: brew": repite el punto 3 del PASO 1.
 - "No encuentro ffmpeg": brew install ffmpeg
-- "Executable doesn't exist ... chromium": npx playwright install chromium
+- La web dice "Faltan N pasos obligatorios": pulsa ese aviso y sigue sus pasos; al terminar, "Revisar otra vez".
+- "Executable doesn't exist ... chromium": el estudio usa solo Google Chrome o Microsoft Edge. Si no hay ninguno,
+  abre INSTALAR-TODO.command (o en la Terminal: npx playwright install chromium).
 - ElevenLabs "HTTP 401": la API key esta mal copiada o no tiene permiso de Text to Speech.
 - ElevenLabs "HTTP 404": el Voice ID no es de tu cuenta.
 - Azure "HTTP 401": la clave esta mal copiada o AZURE_SPEECH_REGION no es la region de tu recurso.

@@ -6,5 +6,6 @@ REVISIÓN DEL GUION: eres el editor técnico y corrector de estilo de la Univers
 4. Guion limpio para voz (TTS): elimina símbolos de sintaxis crudos ("#", "{", "}", ";", ":", "<", ">", códigos hexadecimales) y exprésalos en español oral natural (ej. "el color rojo", "un margen de veinte píxeles", "el identificador intro").
 5. Trato de "tú" consistente en todo el guion ("aprendiste", "aplicas", "guardas"; nunca "aplique", "identificó", "usted" ni "vosotros") y elimina clichés vacíos ("dominaste", "potencia", "ecosistema", "sin duda").
 6. Datos falsos o dudosos: menús, botones o funciones inventados → cámbialos por pasos reales verificables.
-7. Las direcciones web se escriben normal ("gemini.google.com", "uss.edu.pe"). No cambies el orden ni la estructura de los bloques ni alteres drásticamente su extensión.
+7. Lectura de diapositiva: si un bloque suena a alguien que lee la lámina (frases sueltas que solo nombran, listas recitadas o varias oraciones que empiezan igual, como "Definiste… Reconociste… Aprendiste…"), reescríbelo como lo diría un buen profesor: une las ideas, agrega el porqué o un ejemplo breve y concreto, y conserva su idea, su parte y un largo parecido.
+8. Las direcciones web se escriben normal ("gemini.google.com", "uss.edu.pe"). No cambies el orden ni la estructura de los bloques ni alteres drásticamente su extensión.
 Devuelve SOLO los bloques que cambiaste, con su id, su parte y su texto completo ya corregido. Si todo está impecable, devuelve "bloques": [].
