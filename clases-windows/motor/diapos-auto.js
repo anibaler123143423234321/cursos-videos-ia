@@ -584,6 +584,30 @@ export const ESTILO_AUTO = `
     color: #17180f; font: 800 26px/52px var(--sans); text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
   .lamina-resalta { position: absolute; border-radius: 6px; background: rgba(166, 198, 26, .32); border-bottom: 5px solid var(--verde);
     transform-origin: left center; mix-blend-mode: multiply; }
+
+  /* foto real integrada en diapositivas HTML */
+  .a-2col.con-foto { grid-template-columns: minmax(0, 1fr) 540px; gap: 56px; align-items: center; }
+  .a-foto-card { position: relative; margin: 0; width: 540px; height: 470px; border-radius: 26px; overflow: hidden;
+    background: #e9e9f2; box-shadow: 0 28px 60px rgba(27, 27, 34, .18), 0 0 0 1px rgba(27, 27, 34, .06); }
+  .a-foto-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); pointer-events: none; }
+  .a-foto-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  .a-q-badge { width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center;
+    background: var(--verde); color: #17180f; font: italic 700 46px/1 var(--serif); box-shadow: 0 14px 30px rgba(166, 198, 26, .28); }
+  .diapo.oscura .a-foto-card, .diapo.e-noche .a-foto-card { background: #222036;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, .48), 0 0 0 1px rgba(255, 255, 255, .14); }
+  .e-editorial .a-foto-card { border-radius: 10px; box-shadow: 0 18px 40px rgba(27, 27, 34, .14); border: 1.5px solid #d9d5c8; }
+  .e-pastel .a-foto-card { padding: 12px; background: #fff; border-radius: 30px; box-shadow: 0 22px 48px rgba(27, 27, 34, .11); }
+  .e-pastel .a-foto-card .a-foto-img { border-radius: 20px; }
+  .a-def.a-def-foto { padding: 36px 40px 38px 46px; }
+  .a-def.a-def-foto .titulo { padding-right: 0; }
+  .a-def.a-def-foto .a-def-texto { font-size: 28px; }
+  .a-filas.a-filas-foto { margin-top: 6px; gap: 12px; }
+  .a-filas.a-filas-foto .a-fila { padding: 12px 18px 12px 12px; font-size: 23px; gap: 16px; }
+  .a-filas.a-filas-foto .a-tile.chico, .a-filas.a-filas-foto .a-punto { width: 44px; height: 44px; border-radius: 12px; font-size: 22px; }
+  .a-ruta-mini { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .a-ruta-mini .a-op { height: 58px; font-size: 22px; padding: 0 18px; }
+  .a-ruta-mini .a-op b { width: 34px; height: 34px; font-size: 16px; border-radius: 10px; }
 `;
 
 // ---------------------------------------------------------------- HTML de cada plantilla
@@ -611,24 +635,29 @@ export function partesCierre(d) {
 // Devuelve { html, clase } con todos los elementos en su estado final (visibles), o null para "imagen".
 // logo: URL de marca/logo.png (si existe) para el tipo "logo"; si no hay, se escribe la institucion.
 // estilo, variante, indice y tinte salen de elegirDiseno(clase).
+const TIPOS_FOTO_HTML = new Set(['portada', 'pregunta', 'idea', 'definicion', 'lista', 'ruta']);
+
 export function htmlDiapo(d, opciones = {}) {
   if (!d || !d.tipo || d.tipo === 'imagen') return null;
-  const { estilo = 'vibrante', indice = 0, tinte = 0 } = opciones;
+  const { estilo = 'vibrante', indice = 0, tinte = 0, archivo = null } = opciones;
   const ops = VARIANTES[d.tipo] ? Object.keys(VARIANTES[d.tipo]) : [];
   const v = ops.includes(opciones.variante) ? opciones.variante : ops[0] || '';
-  const r = armarDiapo(d, v, opciones);
+  const fotoSrc = d.imagen && TIPOS_FOTO_HTML.has(d.tipo) ? (typeof archivo === 'function' ? archivo(d.imagen) : String(d.imagen)) : '';
+  const r = armarDiapo(d, v, { ...opciones, fotoSrc });
   const e = ESTILOS[estilo] ? estilo : 'vibrante';
-  const extra = [`e-${e}`, v && `v-${v}`, e === 'pastel' && `t${((indice + tinte) % 4) + 1}`].filter(Boolean).join(' ');
+  const usarVariante = !fotoSrc || (d.tipo === 'pregunta' && v === 'luz');
+  const extra = [`e-${e}`, usarVariante && v && `v-${v}`, fotoSrc && 'con-foto-auto', e === 'pastel' && `t${((indice + tinte) % 4) + 1}`].filter(Boolean).join(' ');
   return { html: r.html, clase: `${r.clase} ${extra}`.trim() };
 }
 
-function armarDiapo(d, v, { logo = '', institucion = '' }) {
+function armarDiapo(d, v, { logo = '', institucion = '', fotoSrc = '' }) {
   const kicker = d.kicker ? `<div class="kicker">${esc(d.kicker)}</div>` : '';
   const sub = d.sub ? `<p class="sub">${conAcento(d.sub)}</p>` : '';
   const nota = d.nota ? `<p class="nota">${esc(d.nota)}</p>` : '';
   const h = (etiqueta, escala) => (d.titulo ? `<${etiqueta} class="titulo ${tamTitulo(d.titulo, escala)}">${conAcento(d.titulo)}</${etiqueta}>` : '');
   const items = (d.items || []).filter(x => x && x.texto);
   const tarjetas = (d.tarjetas || []).filter(lleno);
+  const fotoCard = fotoSrc ? `<figure class="a-foto-card"><img class="a-foto-img" src="${esc(fotoSrc)}" alt="" data-lamina="${esc(d.imagen)}"></figure>` : '';
 
   switch (d.tipo) {
     case 'portada': {
@@ -637,6 +666,9 @@ function armarDiapo(d, v, { logo = '', institucion = '' }) {
       const orbitas = [...extras, 'idea', 'libro', 'estrella'].filter((n, i, a) => n !== ico && a.indexOf(n) === i).slice(0, 3);
       const chips = items.map(x => `<span class="chip">${esc(x.texto)}</span>`).join('');
       const fila = chips ? `<div class="auto-chips">${chips}</div>` : '';
+      if (fotoCard) {
+        return { clase: '', html: `<div class="a-2col con-foto"><div class="a-col">${kicker}${h('h1', 'media')}${sub}${fila}</div>${fotoCard}</div>${nota}` };
+      }
       if (v === 'panel') {
         return { clase: '', html: `<div class="a-col a-ancho-panel">${kicker}${h('h1', 'media')}${sub}</div>
           <div class="a-panel"><i class="a-panel-aro"></i><i class="a-panel-aro dos"></i><div class="a-panel-ico">${svg(ico)}</div>
@@ -656,10 +688,16 @@ function armarDiapo(d, v, { logo = '', institucion = '' }) {
         ${orbitas.map((n, i) => `<span class="a-orbita o${i + 1}">${svg(n)}</span>`).join('')}</div></div>${nota}` };
     }
     case 'pregunta':
+      if (fotoCard) {
+        return { clase: v === 'luz' ? '' : 'oscura', html: `<div class="a-2col con-foto"><div class="a-col"><div class="a-q-badge">?</div>${kicker}${h('h2', 'media')}${sub}</div>${fotoCard}</div>${nota}` };
+      }
       if (v === 'luz') return { clase: '', html: `<div class="a-q a-q-luz">?</div><div class="a-col a-pregunta-luz">${kicker}${h('h2', 'media')}${sub}</div>${nota}` };
       return { clase: 'oscura', html: `<div class="a-pregunta"><div class="a-q">?</div><div class="a-col">${kicker}${h('h2', 'media')}${sub}</div></div>${nota}` };
     case 'idea': {
       const ico = elegirIcono(d.icono, d.titulo, d.sub) || 'idea';
+      if (fotoCard) {
+        return { clase: '', html: `<div class="a-2col con-foto"><div class="a-col">${kicker}${h('h2', 'media')}${sub}</div>${fotoCard}</div>${nota}` };
+      }
       if (v === 'cita') return { clase: '', html: `<div class="a-cita"><span class="a-comillas">“</span><div class="a-col">${kicker}${h('h2', 'ancho')}${sub}</div></div>${nota}` };
       if (v === 'banda') {
         return { clase: '', html: `<div class="a-banda-idea"><span class="a-tile">${svg(ico)}</span><div class="a-col">${kicker}${h('h2', 'ancho')}</div></div>${sub}${nota}` };
@@ -670,6 +708,10 @@ function armarDiapo(d, v, { logo = '', institucion = '' }) {
     case 'definicion': {
       const ico = elegirIcono(d.icono, d.titulo) || 'libro';
       const chips = items.map(x => `<span class="chip verde">${esc(x.texto)}</span>`).join('');
+      if (fotoCard) {
+        return { clase: '', html: `<div class="a-2col con-foto"><div class="a-def a-def-foto">${kicker}${h('h2', 'media')}
+          ${d.sub ? `<p class="a-def-texto">${conAcento(d.sub)}</p>` : ''}${chips ? `<div class="auto-chips">${chips}</div>` : ''}</div>${fotoCard}</div>${nota}` };
+      }
       if (v === 'diccionario') {
         return { clase: '', html: `<div class="a-dicc"><div class="a-col"><span class="a-tile">${svg(ico)}</span>${kicker}${h('h2', 'media')}</div>
           <div class="a-def a-dicc-def">${d.sub ? `<p class="a-def-texto">${conAcento(d.sub)}</p>` : ''}${chips ? `<div class="auto-chips">${chips}</div>` : ''}</div></div>${nota}` };
@@ -700,8 +742,11 @@ function armarDiapo(d, v, { logo = '', institucion = '' }) {
     case 'lista': {
       const filas = items.map(x => {
         const ico = elegirIcono(x.icono, x.texto) || (v === 'cuadricula' ? 'check' : '');
-        return `<div class="a-fila${v === 'cuadricula' ? ' a-fila-c' : ''}">${ico ? `<span class="a-tile chico verde">${svg(ico)}</span>` : '<span class="a-punto"></span>'}<span>${conAcento(x.texto)}</span></div>`;
+        return `<div class="a-fila${v === 'cuadricula' && !fotoCard ? ' a-fila-c' : ''}">${ico ? `<span class="a-tile chico verde">${svg(ico)}</span>` : '<span class="a-punto"></span>'}<span>${conAcento(x.texto)}</span></div>`;
       }).join('');
+      if (fotoCard) {
+        return { clase: '', html: `<div class="a-2col con-foto"><div class="a-col">${kicker}${h('h2', 'media')}${sub}<div class="a-filas a-filas-foto">${filas}</div></div>${fotoCard}</div>${nota}` };
+      }
       if (v === 'cuadricula') {
         const cols = items.length === 4 || items.length <= 2 ? 2 : 3;
         return { clase: '', html: `${kicker}${h('h2', 'ancho')}${sub}<div class="a-cuadricula" style="--c:${cols}">${filas}</div>${nota}` };
@@ -755,6 +800,10 @@ function armarDiapo(d, v, { logo = '', institucion = '' }) {
     case 'ruta': {
       const ops = items.slice(0, 5);
       const n = ops.length;
+      if (fotoCard) {
+        return { clase: '', html: `<div class="a-2col con-foto"><div class="a-col">${kicker}${h('h2', 'media')}${sub}
+          ${n ? `<div class="a-ruta-mini">${ops.map((x, i) => `<div class="a-op" ${i === n - 1 ? 'data-on="1"' : 'data-ok="1"'}><b>${i + 1}</b><span>${esc(x.texto)}</span></div>`).join('')}</div>` : ''}</div>${fotoCard}</div>${nota}` };
+      }
       const pos = posCursor(Math.max(0, n - 1));
       return { clase: '', html: `<div class="a-2col ancha"><div class="a-col">${kicker}${h('h2', 'media')}${sub}</div>
         <div class="a-app"><div class="a-barra"><i></i><i></i><i></i><span>${esc(d.app || 'Aplicación')}</span></div>
@@ -825,7 +874,7 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
     const items = (d.items || []).filter(x => x && x.texto);
     const tarjetas = (d.tarjetas || []).filter(lleno);
     if (d.tipo === 'imagen') return lamina(d, k, bloque, t0);
-    const { html, clase: extra } = htmlDiapo(d, { logo, institucion: clase.institucion, estilo: diseno.estilo, variante: diseno.variantes[k], indice: k, tinte: diseno.tinte });
+    const { html, clase: extra } = htmlDiapo(d, { logo, institucion: clase.institucion, archivo, estilo: diseno.estilo, variante: diseno.variantes[k], indice: k, tinte: diseno.tinte });
     const s = u.diapo(html, { clase: extra });
     u.mostrar(s, t0, diseno.transiciones[k]);
     const $ = sel => u.$(s, sel);
@@ -852,7 +901,8 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
         if ($$('.chip').length) u.entrar($$('.chip'), momento(bloque, null, 2, 3, 0.25), { stagger: 0.1, y: 20 });
         break;
       case 'pregunta':
-        u.entrar($('.a-q'), t0 + 0.15, { y: 40, escala: 0.7, desenfoque: 16, dur: 1 });
+        if ($('.a-q')) u.entrar($('.a-q'), t0 + 0.15, { y: 40, escala: 0.7, desenfoque: 16, dur: 1 });
+        if ($('.a-q-badge')) u.entrar($('.a-q-badge'), t0 + 0.15, { y: 18, escala: 0.7, desenfoque: 8, dur: 0.7 });
         entradaTitulo(0.4);
         if (sub) u.entrar(sub, b(bloque, 0.35));
         break;
@@ -945,23 +995,29 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
       case 'ruta': {
         entradaTitulo();
         if (sub) u.entrar(sub, t0 + 0.6);
-        u.entrar($('.a-app'), t0 + 0.3, { y: 30, desenfoque: 0 });
+        const appEl = $('.a-app');
         const ops = $$('.a-op');
         const cursor = $('.a-cursor');
-        gsap.set(ops, { attr: { 'data-on': '0', 'data-ok': '0' } });
-        const inicio = posCursor(ops.length);
-        gsap.set(cursor, { x: inicio.x + 60, y: inicio.y + 20, autoAlpha: 0 });
-        const ts = enOrden(bloque, ops.map((_, i) => momento(bloque, items[i].cuando, i, ops.length)));
-        ops.forEach((el, i) => {
-          const t = ts[i];
-          const { x, y } = posCursor(i);
-          u.entrar(el, t - 0.45, { x: 20, y: 0, desenfoque: 0, dur: 0.4 });
-          tl.to(cursor, { x, y, autoAlpha: 1, duration: 0.5, ease: 'power2.inOut' }, t - 0.5);
-          tl.to(cursor, { scale: 0.82, duration: 0.09, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t);
-          if (i) u.activar(ops[i - 1], t, 'on', '0');
-          if (i) u.activar(ops[i - 1], t, 'ok', '1');
-          u.activar(el, t, 'on', '1');
-        });
+        if (appEl && cursor) {
+          u.entrar(appEl, t0 + 0.3, { y: 30, desenfoque: 0 });
+          gsap.set(ops, { attr: { 'data-on': '0', 'data-ok': '0' } });
+          const inicio = posCursor(ops.length);
+          gsap.set(cursor, { x: inicio.x + 60, y: inicio.y + 20, autoAlpha: 0 });
+          const ts = enOrden(bloque, ops.map((_, i) => momento(bloque, items[i].cuando, i, ops.length)));
+          ops.forEach((el, i) => {
+            const t = ts[i];
+            const { x, y } = posCursor(i);
+            u.entrar(el, t - 0.45, { x: 20, y: 0, desenfoque: 0, dur: 0.4 });
+            tl.to(cursor, { x, y, autoAlpha: 1, duration: 0.5, ease: 'power2.inOut' }, t - 0.5);
+            tl.to(cursor, { scale: 0.82, duration: 0.09, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t);
+            if (i) u.activar(ops[i - 1], t, 'on', '0');
+            if (i) u.activar(ops[i - 1], t, 'ok', '1');
+            u.activar(el, t, 'on', '1');
+          });
+        } else if (ops.length) {
+          const ts = enOrden(bloque, ops.map((_, i) => momento(bloque, items[i].cuando, i, ops.length)));
+          ops.forEach((el, i) => u.entrar(el, ts[i], { x: 20, y: 0, desenfoque: 0, dur: 0.4 }));
+        }
         break;
       }
       case 'dato': {
@@ -988,6 +1044,16 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
       default: // idea sin visual (tipos desconocidos)
         entradaTitulo();
         if (sub) u.entrar(sub, b(bloque, 0.3));
+    }
+    const fotoCard = $('.a-foto-card');
+    if (fotoCard) {
+      u.entrar(fotoCard, t0 + 0.2, { y: 24, escala: 0.94, desenfoque: 8, dur: 0.9 });
+      const fotoImg = $('.a-foto-img');
+      const finDiapo = k + 1 < inicios.length ? inicios[k + 1] : tiempos.total;
+      if (fotoImg) {
+        gsap.set(fotoImg, { scale: 1.07, transformOrigin: '50% 50%' });
+        tl.to(fotoImg, { scale: 1, duration: Math.max(2, finDiapo - t0), ease: 'none' }, t0);
+      }
     }
     const nota = $(':scope > .nota');
     if (nota) u.entrar(nota, b(bloque, 0.75), { y: 10 });

@@ -73,7 +73,10 @@ export function exportarHtml(slug) {
     if (fs.existsSync(rutaAv)) archivos.avatarFoto = datoUrl(rutaAv);
   }
   for (const d of clase.diapositivas || []) {
-    if (d.tipo === 'imagen' && d.imagen && !archivos[d.imagen]) archivos[d.imagen] = datoUrl(path.join(dir, ...d.imagen.split('/')));
+    if (d.imagen && !archivos[d.imagen]) {
+      const rutaImg = path.join(dir, ...String(d.imagen).split('/'));
+      if (fs.existsSync(rutaImg)) archivos[d.imagen] = datoUrl(rutaImg);
+    }
   }
   const datos = {
     'clase.json': clase,

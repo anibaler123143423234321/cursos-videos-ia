@@ -243,19 +243,19 @@ async function prepararVoz(clase) {
   if (vozClase.elevenlabs_voz) process.env.ELEVENLABS_VOICE_ID = vozClase.elevenlabs_voz;
   const pref = (opcion('voz') || vozClase.proveedor || process.env.VOZ || 'auto').toLowerCase();
   const usarGrabaciones = pref === 'auto' || pref === 'grabacion';
-  // voces sinteticas configuradas, de mejor a peor (en auto se usa la primera que funcione)
+  // voces sinteticas configuradas: prioriza opciones gratuitas antes de proveedores con creditos/pago (ElevenLabs)
   const sinteticas = [
     { id: 'voicestudio', hay: vozVSLista(process.env), crear: vozVoiceStudio,
       nombre: () => 'tu voz clonada (VoiceStudio en esta PC)', falta: 'crear tu voz en Ajustes › Tu voz en esta PC (VoiceStudio)' },
-    { id: 'clonada', hay: vozLista(RAIZ, process.env, clase), crear: vozClonada,
-      nombre: () => `${nombreVoz(process.env, clase)} (Hugging Face)`, falta: 'tu voz de referencia (Ajustes › Voz Hugging Face) o elegir una voz del Space' },
-    { id: 'elevenlabs', hay: !!(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID), crear: vozElevenLabs,
-      nombre: () => 'ElevenLabs (' + (process.env.ELEVENLABS_MODELO || 'eleven_multilingual_v2') + ')', falta: 'ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID' },
-    { id: 'azure', hay: !!(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION), crear: vozAzure,
-      nombre: () => `Azure (${process.env.AZURE_VOZ || 'es-PE-CamilaNeural'})`, falta: 'AZURE_SPEECH_KEY o AZURE_SPEECH_REGION' },
     { id: 'local', hay: hayVozLocal(clase), crear: vozLocal,
       nombre: () => (process.env.VOZ_LOCAL_URL ? `voz local (${process.env.VOZ_LOCAL_VOZ || 'ef_dora'})` : `Piper (${vozPiper(clase)})`),
       falta: `la voz local: instala Piper con INSTALAR-VOZ-LOCAL (voz ${vozPiper(clase)}) o pon VOZ_LOCAL_URL` },
+    { id: 'clonada', hay: vozLista(RAIZ, process.env, clase), crear: vozClonada,
+      nombre: () => `${nombreVoz(process.env, clase)} (Hugging Face)`, falta: 'tu voz de referencia (Ajustes › Voz Hugging Face) o elegir una voz del Space' },
+    { id: 'azure', hay: !!(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION), crear: vozAzure,
+      nombre: () => `Azure (${process.env.AZURE_VOZ || 'es-PE-CamilaNeural'})`, falta: 'AZURE_SPEECH_KEY o AZURE_SPEECH_REGION' },
+    { id: 'elevenlabs', hay: !!(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID), crear: vozElevenLabs,
+      nombre: () => 'ElevenLabs (' + (process.env.ELEVENLABS_MODELO || 'eleven_multilingual_v2') + ')', falta: 'ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID' },
   ];
   const elegida = sinteticas.find(s => s.id === pref);
   if (elegida && !elegida.hay) console.log(`[!] Pediste la voz "${pref}" pero falta ${elegida.falta}${elegida.id === 'clonada' ? '' : ' en .env'}`);

@@ -1,0 +1,51 @@
+<div class="vista">
+  <div class="ajustes-hero">
+    <div>
+      <h1>Ajustes y Conexiones del Estudio</h1>
+      <p>Administra los proveedores de Voz Neural, Inteligencia Artificial Multimodal (Gemini, Groq, Claude) y Google Drive para la Universidad Señor de Sipán.</p>
+    </div>
+    <div class="ajustes-badges" id="aj-badges"></div>
+  </div>
+
+  <div class="comp-tabs">
+    <button type="button" class="comp-tab activo" id="tab-comp-voces"><i data-ico="volumen" data-t="15"></i><span>Cuadro Comparativo: Voces y Audio</span></button>
+    <button type="button" class="comp-tab" id="tab-comp-ia"><i data-ico="chispas" data-t="15"></i><span>Cuadro Comparativo: Motores de IA y Visión</span></button>
+  </div>
+
+  <div class="comp-box" id="box-comp-voces">
+    <table class="comp-tabla">
+      <thead>
+        <tr>
+          <th>Proveedor</th>
+          <th>Calidad y Naturalidad</th>
+          <th>Costo y Cuota</th>
+          <th>Ideal Para</th>
+          <th>Estado Actual</th>
+          <th>Configuración</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-comp-voces"></tbody>
+    </table>
+  </div>
+
+  <div class="comp-box" id="box-comp-ia" style="display:none">
+    <table class="comp-tabla">
+      <thead>
+        <tr>
+          <th>Modelo / Proveedor</th>
+          <th>Capacidad</th>
+          <th>Costo y Límites</th>
+          <th>Mejor Uso</th>
+          <th>Estado Actual</th>
+          <th>Configuración</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-comp-ia"></tbody>
+    </table>
+  </div>
+
+  <div class="ajustes-seccion-tit">
+    <i data-ico="ajustes" data-t="18"></i> Servicios adicionales del estudio <small>· Voz por defecto, almacenamiento y seguridad</small>
+  </div>
+  <div class="ajustes-cards-grid" id="aj-cards-grid"></div>
+</div>

@@ -1,0 +1,57 @@
+<div class="ed2">
+  <header class="ed2-barra">
+    <a class="icono-boton ed2-volver" href="#/" aria-label="Volver a Clases" title="Volver a Clases" data-tip="Volver a Clases" data-tip-pos="abajo-izq"><i data-ico="izq" data-t="20"></i></a>
+    <div class="ed2-titulo">
+      <h1 id="ed-tema"></h1>
+      <div class="ed-meta" id="estimado"></div>
+    </div>
+    <div class="ed2-acciones">
+      <span class="ed2-trabajo" id="trabajo-mini" hidden></span>
+      <span class="guardado" id="guardado"></span>
+      <div class="ed2-grupo">
+        <button class="icono-boton" id="b-deshacer" aria-label="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)" data-tip="Deshacer · Ctrl+Z" data-tip-pos="abajo"><i data-ico="deshacer" data-t="18"></i></button>
+        <button class="icono-boton" id="b-rehacer" aria-label="Rehacer (Ctrl+Shift+Z)" title="Rehacer (Ctrl+Shift+Z)" data-tip="Rehacer · Ctrl+Shift+Z" data-tip-pos="abajo"><i data-ico="rehacer" data-t="18"></i></button>
+      </div>
+      <button class="boton" id="b-guardar" aria-label="Guardar (Ctrl+S)" title="Guardar (Ctrl+S)" data-tip="Guardar · Ctrl+S" data-tip-pos="abajo"><i data-ico="guardar"></i><span class="ed2-txt-btn">Guardar</span></button>
+      <button class="boton prim" id="b-exportar"><i data-ico="subir"></i>Exportar</button>
+    </div>
+  </header>
+  <div class="ed2-velo" id="ed-velo" aria-hidden="true"></div>
+  <nav class="ed2-riel" id="ed-riel" aria-label="Herramientas del editor"></nav>
+  <aside class="ed2-panel" id="ed-panel" aria-labelledby="panel-titulo" hidden>
+    <header class="ed2-panel-cab"><h2 id="panel-titulo"></h2>
+      <button class="icono-boton" id="panel-cerrar" aria-label="Cerrar panel (Esc)" title="Cerrar (Esc)" data-tip="Cerrar · Esc" data-tip-pos="abajo-der"><i data-ico="x" data-t="18"></i></button></header>
+    <div class="ed2-panel-cuerpo" id="contenido"></div>
+  </aside>
+  <section class="ed2-escenario" aria-label="Vista previa del video">
+    <div class="ed2-marco" id="marco">
+      <div class="ed2-pantalla">
+        <iframe id="escena" src="escena.html" title="Vista previa del video"></iframe>
+        <div class="ed2-carga" id="escena-carga" role="status"><span class="ed2-carga-pill"><span class="anillo-carga"></span>Preparando la vista del video…</span></div>
+        <div class="ed2-voz-carga" id="voz-carga" role="status" aria-live="polite" hidden></div>
+      </div>
+    </div>
+    <div class="ed-ctx" id="ed-ctx" role="toolbar" aria-label="Edición en pantalla" hidden></div>
+    <div class="ed-ico-pop" id="ed-ico-pop" role="dialog" aria-label="Elegir ícono" hidden></div>
+    <input type="file" id="ed-lamina-file" accept="image/png,image/jpeg,image/webp" hidden>
+    <p class="ed2-subtitulo" id="subtitulo"></p>
+    <div class="ed2-controles">
+      <div class="ed2-voz" id="voz-estado"></div>
+      <div class="ed2-transporte">
+        <button class="tr-boton" id="b-ant" aria-label="Bloque anterior (↑)" title="Bloque anterior (↑)" data-tip="Bloque anterior · ↑"><i data-ico="previo" data-t="18"></i></button>
+        <button class="tr-boton" id="b-atras" aria-label="Retroceder 5 segundos (Shift+←)" title="Retroceder 5 s (Shift+←)" data-tip="Retroceder 5 s · Shift+←"><i data-ico="atras5" data-t="18"></i></button>
+        <button class="tr-boton tr-play" id="b-play" aria-label="Reproducir (Espacio)" title="Reproducir (Espacio)" data-tip="Reproducir · Espacio"><i data-ico="play" data-t="20"></i></button>
+        <button class="tr-boton" id="b-adelante" aria-label="Adelantar 5 segundos (Shift+→)" title="Adelantar 5 s (Shift+→)" data-tip="Adelantar 5 s · Shift+→"><i data-ico="adelante5" data-t="18"></i></button>
+        <button class="tr-boton" id="b-sig" aria-label="Bloque siguiente (↓)" title="Bloque siguiente (↓)" data-tip="Bloque siguiente · ↓"><i data-ico="siguiente" data-t="18"></i></button>
+      </div>
+      <div class="ed2-ver">
+        <span class="ed2-reloj" id="reloj"></span>
+        <button class="tr-boton tr-modo" id="b-editar-vivo" aria-label="Editar en pantalla (E)" title="Editar en pantalla (E)" data-tip="Editar en pantalla · E"><i data-ico="lapiz" data-t="15"></i><span>Editar</span></button>
+        <button class="tr-boton" id="b-silencio"><i data-ico="volumen" data-t="18"></i></button>
+        <button class="tr-boton" id="b-pantalla" aria-label="Ver en pantalla completa" title="Pantalla completa" data-tip="Pantalla completa" data-tip-pos="arriba-der"><i data-ico="ampliar" data-t="18"></i></button>
+      </div>
+    </div>
+  </section>
+  <aside class="ed2-props" id="props" aria-label="Propiedades del bloque"></aside>
+  <section class="ed2-tl" id="tl" aria-label="Línea de tiempo"></section>
+</div>

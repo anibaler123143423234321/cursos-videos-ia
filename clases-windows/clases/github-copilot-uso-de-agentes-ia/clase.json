@@ -1,0 +1,604 @@
+{
+  "avatar": "Docente USS",
+  "rol_avatar": "Centro de Informática USS",
+  "avatar_tipo": "docente-hombre",
+  "docente": "",
+  "institucion": "Universidad Señor de Sipán",
+  "curso": "",
+  "modulo": "",
+  "banda": "Github Copilot uso de Agentes IA",
+  "tema": "Github Copilot uso de Agentes IA",
+  "nivel": "Básico",
+  "duracion_objetivo": 120,
+  "voz": {
+    "proveedor": "auto",
+    "elevenlabs_voz": ""
+  },
+  "pronunciacion": {
+    "GitHub Copilot": "guit ab copilot",
+    "IA": "í a",
+    "HTML": "hache te eme ele"
+  },
+  "agenda": [
+    {
+      "titulo": "Qué es Copilot",
+      "desde": "05"
+    },
+    {
+      "titulo": "Cómo activarlo",
+      "desde": "06"
+    },
+    {
+      "titulo": "Tipos de agentes",
+      "desde": "07"
+    },
+    {
+      "titulo": "Buenas instrucciones",
+      "desde": "08"
+    },
+    {
+      "titulo": "Revisar resultados",
+      "desde": "09"
+    },
+    {
+      "titulo": "Práctica y cierre",
+      "desde": "10"
+    }
+  ],
+  "bloques": [
+    {
+      "id": "01",
+      "texto": "¡Hola! Soy el docente del Centro de Informática de la Universidad Señor de Sipán. Hoy descubrirás cómo usar los agentes de inteligencia artificial en GitHub Copilot para agilizar tu programación."
+    },
+    {
+      "id": "02",
+      "texto": "Tu logro de aprendizaje: al finalizar, identificas las funciones básicas de los agentes, activas el chat en Visual Studio Code y escribes instrucciones claras para obtener código útil."
+    },
+    {
+      "id": "03",
+      "texto": "Imagina que debes documentar una función compleja. Con un agente, describes lo que necesita el código y la IA genera las primeras líneas, ahorrándote tiempo para enfocarte en la lógica."
+    },
+    {
+      "id": "04",
+      "texto": "Veremos cinco temas: qué es Copilot, cómo activarlo, los tipos de agentes, cómo escribir buenas instrucciones y la importancia de revisar el resultado."
+    },
+    {
+      "id": "05",
+      "texto": "Empecemos por la base. GitHub Copilot es un asistente que sugiere código mientras escribes. Piensa en él como un par programador que te ofrece soluciones basadas en el contexto de tu proyecto."
+    },
+    {
+      "id": "06",
+      "texto": "Para usarlo, necesitas Visual Studio Code y la extensión instalada. Abre el panel lateral y busca la opción de chat. Ahí empezarás a escribirle a la IA usando lenguaje natural, tal como lo harías con un compañero."
+    },
+    {
+      "id": "07",
+      "texto": "Existen agentes específicos para tareas distintas: uno para generar código, otro para encontrar errores y otro para explicar líneas difíciles. En la interfaz, verás iconos que te permiten elegir el especialista adecuado para tu necesidad."
+    },
+    {
+      "id": "08",
+      "texto": "El secreto está en ser claro. No escribas solo «hazme un registro»; mejor indica: «Crea un formulario en HTML para registrar usuarios con validación de correo electrónico». Cuanto más precisa sea tu descripción, más útil será el resultado."
+    },
+    {
+      "id": "09",
+      "texto": "Nunca copies sin revisar. Fíjate en la lógica y en la seguridad. La IA puede cometer errores sutiles o usar librerías obsoletas. Tu rol es validar que el código funcione y cumpla con los estándares de clase."
+    },
+    {
+      "id": "10",
+      "texto": "Ahora te toca practicar: abre tu editor, pide a la IA que te explique una línea confusa y genera una función simple de suma. Además, revisa las pautas y actividades que tu docente asignará en el aula virtual."
+    },
+    {
+      "id": "11",
+      "texto": "Repasemos: identificaste el valor de los agentes para acelerar el desarrollo, aprendiste a activar el chat en tu editor y descubriste que la claridad en tus instrucciones es clave para obtener código de calidad."
+    },
+    {
+      "id": "12",
+      "texto": "Gracias por acompañarme. ¡Nos vemos en la próxima sesión del Centro de Informática!"
+    }
+  ],
+  "diapositivas": [
+    {
+      "bloque": "01",
+      "tipo": "portada",
+      "imagen": "laminas/auto_01.jpg",
+      "variante": "",
+      "kicker": "Centro de Informática · Básico",
+      "titulo": "Agentes de IA en *Copilot*",
+      "sub": "Descubre cómo agilizar tu programación con asistentes inteligentes.",
+      "nota": "",
+      "icono": "robot",
+      "items": [
+        {
+          "texto": "Copilot",
+          "cuando": ""
+        },
+        {
+          "texto": "Agentes",
+          "cuando": ""
+        },
+        {
+          "texto": "VS Code",
+          "cuando": ""
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "02",
+      "tipo": "definicion",
+      "variante": "",
+      "kicker": "Logro de aprendizaje",
+      "titulo": "Al finalizar la *sesión*",
+      "sub": "Identificas funciones, activas el chat y escribes instrucciones claras para Generar código útil.",
+      "nota": "",
+      "icono": "objetivo",
+      "items": [
+        {
+          "texto": "Identificas",
+          "cuando": "identificas"
+        },
+        {
+          "texto": "Activas",
+          "cuando": "activas"
+        },
+        {
+          "texto": "Escribes",
+          "cuando": "escribes"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "03",
+      "tipo": "pregunta",
+      "imagen": "laminas/auto_03.jpg",
+      "variante": "",
+      "kicker": "Motivación",
+      "titulo": "¿Cómo documentar *código complejo*?",
+      "sub": "Describe las necesidades y deja que la IA genere las primeras líneas.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "04",
+      "tipo": "temario",
+      "variante": "",
+      "kicker": "Temario",
+      "titulo": "Lo que veremos *hoy*",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Qué es Copilot",
+          "cuando": "Copilot",
+          "icono": "robot"
+        },
+        {
+          "texto": "Cómo activarlo",
+          "cuando": "activarlo",
+          "icono": "engranaje"
+        },
+        {
+          "texto": "Tipos de agentes",
+          "cuando": "agentes",
+          "icono": "usuario"
+        },
+        {
+          "texto": "Buenas instrucciones",
+          "cuando": "instrucciones",
+          "icono": "chat"
+        },
+        {
+          "texto": "Revisar resultados",
+          "cuando": "revisar",
+          "icono": "check"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "05",
+      "tipo": "idea",
+      "imagen": "laminas/auto_05.jpg",
+      "variante": "",
+      "kicker": "Tema 1 · Concepto",
+      "titulo": "Tu par *programador*",
+      "sub": "Sugiere código contextual mientras escribes en tu editor.",
+      "nota": "",
+      "icono": "robot",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "06",
+      "tipo": "ruta",
+      "variante": "",
+      "kicker": "Tema 2 · Activación",
+      "titulo": "Abre el *chat*",
+      "sub": "Accede al asistente desde tu entorno de desarrollo favorito.",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Panel lateral",
+          "cuando": "panel lateral"
+        },
+        {
+          "texto": "Opción de chat",
+          "cuando": "opción de chat"
+        },
+        {
+          "texto": "Escribe en natural",
+          "cuando": "lenguaje natural"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "Visual Studio Code",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "07",
+      "tipo": "tarjetas",
+      "variante": "",
+      "kicker": "Tema 3 · Agentes",
+      "titulo": "Especialistas por *tarea*",
+      "sub": "Elige el icono correcto según tus necesidades de desarrollo.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Generación",
+          "texto": "Crea nueva lógica y funciones.",
+          "cuando": "generar código",
+          "icono": "codigo"
+        },
+        {
+          "titulo": "Depuración",
+          "texto": "Encontrar errores y bugs.",
+          "cuando": "encontrar errores"
+        },
+        {
+          "titulo": "Explicación",
+          "texto": "Clarifica líneas difíciles.",
+          "cuando": "explicar líneas",
+          "icono": "idea"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "08",
+      "tipo": "comparacion",
+      "variante": "",
+      "kicker": "Tema 4 · Instrucciones",
+      "titulo": "Sé *específico* con la IA",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "MAL",
+        "titulo": "Vago",
+        "texto": "«Hazme un registro»",
+        "cuando": "solo «hazme un registro»",
+        "icono": "alerta"
+      },
+      "der": {
+        "etiqueta": "BIEN",
+        "titulo": "Claro",
+        "texto": "«Crea un formulario en HTML...»",
+        "cuando": "mejor indica: «Crea un formulario",
+        "icono": "check"
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "09",
+      "tipo": "lista",
+      "imagen": "laminas/auto_09.jpg",
+      "variante": "",
+      "kicker": "Tema 5 · Revisión",
+      "titulo": "Valida el *código* generado",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Verifica la lógica del negocio",
+          "cuando": "Fíjate en la lógica",
+          "icono": "engranaje"
+        },
+        {
+          "texto": "Revisa la seguridad de la data",
+          "cuando": "en la seguridad",
+          "icono": "escudo"
+        },
+        {
+          "texto": "Actualiza librerías obsoletas",
+          "cuando": "librerías obsoletas",
+          "icono": "subir"
+        },
+        {
+          "texto": "Confirma el estándar de clase",
+          "cuando": "estándares de clase",
+          "icono": "check"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "10",
+      "tipo": "tarjetas",
+      "variante": "",
+      "kicker": "Práctica",
+      "titulo": "Pon en *práctica* lo aprendido",
+      "sub": "Revisa las pautas y actividades del aula virtual.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Explica código",
+          "texto": "Pide ayuda con una línea confusa.",
+          "cuando": "explique una línea confusa",
+          "icono": "libro"
+        },
+        {
+          "titulo": "Genera función",
+          "texto": "Crea una función simple de suma.",
+          "cuando": "función simple de suma",
+          "icono": "codigo"
+        },
+        {
+          "titulo": "Aula virtual",
+          "texto": "Completa las actividades del docente.",
+          "cuando": "actividades que tu docente",
+          "icono": "laptop"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "11",
+      "tipo": "cierre",
+      "variante": "",
+      "kicker": "Qué aprendí",
+      "titulo": "Lo que *aprendiste* hoy",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Valores de los agentes IA",
+          "cuando": "valor de los agentes"
+        },
+        {
+          "texto": "Activación del chat en VS Code",
+          "cuando": "activar el chat"
+        },
+        {
+          "texto": "Claridad en las instrucciones",
+          "cuando": "claridad en tus instrucciones"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "12",
+      "tipo": "logo",
+      "variante": "",
+      "kicker": "",
+      "titulo": "¡Nos vemos en la *próxima sesión*!",
+      "sub": "Docente USS · Centro de Informática USS",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    }
+  ],
+  "semilla": 719345,
+  "slug": "github-copilot-uso-de-agentes-ia"
+}

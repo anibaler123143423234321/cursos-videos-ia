@@ -1,0 +1,35 @@
+<div class="vista vista-clases">
+  <header class="cabecera cab-clases">
+    <div class="cab-clases-tit">
+      <span class="cab-eyebrow"><i class="punto on"></i>Centro de Informática · USS</span>
+      <h1>Tus clases</h1>
+      <p class="muted">Produce videos académicos de 2 a 3 minutos con IA, imágenes reales y avatar USS.</p>
+    </div>
+    <div class="acciones">
+      <button type="button" class="boton" id="b-seleccionar" aria-pressed="false"><i data-ico="check" data-t="16"></i><span>Seleccionar</span></button>
+      <a class="boton prim boton-crear-hero" href="#/nueva"><i data-ico="chispas" data-t="16"></i>Nueva clase</a>
+    </div>
+  </header>
+
+  <div class="cifras" id="cifras"></div>
+
+  <div class="clases-toolbar">
+    <div class="filtros-pills" id="filtros-estado" role="tablist" aria-label="Filtrar clases por estado">
+      <button type="button" class="filtro-pill activo" data-filtro="todas" role="tab" aria-selected="true">Todas <b id="cnt-todas">0</b></button>
+      <button type="button" class="filtro-pill" data-filtro="video" role="tab" aria-selected="false">Video listo <b id="cnt-video">0</b></button>
+      <button type="button" class="filtro-pill" data-filtro="borrador" role="tab" aria-selected="false">En preparación <b id="cnt-borrador">0</b></button>
+    </div>
+    <div class="clases-toolbar-der">
+      <label class="buscar"><span class="sr">Buscar clase</span><i data-ico="buscar" data-t="16"></i><input type="search" id="buscar" placeholder="Buscar por tema, curso o nivel…"></label>
+      <label class="orden-wrap"><span class="sr">Ordenar clases</span><select id="ordenar-clases" aria-label="Ordenar clases">
+        <option value="recientes">Más recientes</option>
+        <option value="titulo">Título (A–Z)</option>
+        <option value="duracion">Mayor duración</option>
+      </select></label>
+    </div>
+  </div>
+
+  <div class="barra-seleccion oculto" id="barra-seleccion" role="region" aria-label="Selección múltiple"></div>
+  <div class="rejilla" id="lista"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div>
+  <div id="paginas-lista"></div>
+</div>

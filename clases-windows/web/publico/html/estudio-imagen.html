@@ -1,0 +1,90 @@
+<div class="modal-cab">
+  <h3><i data-ico="imagen" data-t="18"></i> <span id="img-est-titulo"></span></h3>
+  <button type="button" class="icono-boton modal-cerrar-x" aria-label="Cerrar"><i data-ico="x" data-t="18"></i></button>
+</div>
+<div class="img-est-tabs" role="tablist">
+  <button type="button" class="img-est-tab" data-tab="captura" role="tab"><i data-ico="camara" data-t="14"></i> Captura real (Web / PC)</button>
+  <button type="button" class="img-est-tab" data-tab="ia" role="tab"><i data-ico="chispas" data-t="14"></i> IA gratis (Fotos / Escenas)</button>
+  <button type="button" class="img-est-tab" data-tab="stock" role="tab"><i data-ico="buscar" data-t="14"></i> Buscar foto gratis</button>
+  <button type="button" class="img-est-tab" data-tab="archivo" role="tab"><i data-ico="subir" data-t="14"></i> Subir / Gemini web</button>
+</div>
+<div class="img-est-cuerpo">
+  <div class="img-est-panel" data-panel="captura">
+    <div class="img-est-bloque">
+      <h4>1 · Capturar página web real (1920 × 1080)</h4>
+      <p class="ayuda">Ideal para Gmail, Google Drive, Docs o sitios web. Si pide cuenta, abre sesión una sola vez y queda guardada.</p>
+      <div class="img-est-fila">
+        <input type="url" id="img-web-url" placeholder="https://mail.google.com" class="mono">
+        <button type="button" class="boton chico prim" id="img-web-cap"><i data-ico="camara" data-t="14"></i> Capturar web</button>
+      </div>
+      <div class="acciones" style="margin-top:8px">
+        <button type="button" class="boton chico" id="img-web-login"><i data-ico="usuario" data-t="14"></i> Abrir navegador para iniciar sesión</button>
+      </div>
+    </div>
+    <div class="img-est-bloque">
+      <h4>2 · Capturar ventana o escritorio de tu PC (Windows / Mac)</h4>
+      <p class="ayuda">Abre Gmail, Excel o el Explorador de Windows, pulsa capturar y cambia a esa ventana durante la cuenta regresiva (3 s).</p>
+      <div class="acciones">
+        <button type="button" class="boton chico" id="img-pc-cap"><i data-ico="reloj" data-t="14"></i> Capturar pantalla en 3 s</button>
+        <span class="ayuda" id="img-pc-estado"></span>
+      </div>
+    </div>
+    <div class="img-est-bloque">
+      <h4>3 · Pegar captura desde el portapapeles (<kbd>Ctrl+V</kbd>)</h4>
+      <p class="ayuda">Presiona <kbd>Win + Shift + S</kbd> en Windows, recorta lo que necesites y presiona <kbd>Ctrl+V</kbd> aquí.</p>
+    </div>
+  </div>
+
+  <div class="img-est-panel" data-panel="ia">
+    <div class="aviso-caja oculto" id="img-ia-aviso" style="margin-bottom:10px"><i data-ico="info" data-t="15"></i><span>Este espacio pide una <b>captura real de pantalla</b>. Las IAs gratuitas deforman menús y texto; para pantallas reales usa la pestaña <b>Captura real</b>.</span></div>
+    <label for="img-ia-prompt">Descripción (prompt) para la imagen</label>
+    <div class="campo-mic area">
+      <textarea id="img-ia-prompt" rows="3" placeholder="Ej.: Fotografía real y luminosa de una oficina moderna con ventanales y plantas, sin texto"></textarea>
+      <button type="button" class="icono-boton mic-btn" data-dictar="#img-ia-prompt" aria-pressed="false" aria-label="Dictar descripción" title="Dictar por voz (Google)"><i data-ico="mic" data-t="15"></i></button>
+    </div>
+    <div class="img-est-fila" style="margin-top:10px">
+      <select id="img-ia-prov" aria-label="Motor de imagen">
+        <option value="auto">Automático (el mejor disponible)</option>
+        <option value="cloudflare">Cloudflare FLUX.1 (gratis 10k/día)</option>
+        <option value="huggingface">Hugging Face FLUX.1 (sin clave, cuota diaria)</option>
+        <option value="openai">API compatible OpenAI / local</option>
+      </select>
+      <button type="button" class="boton chico prim" id="img-ia-gen"><i data-ico="chispas" data-t="14"></i> Generar imagen</button>
+    </div>
+    <p class="ayuda" id="img-ia-ayuda" style="margin-top:8px">Cargando estado de motores…</p>
+  </div>
+
+  <div class="img-est-panel" data-panel="stock">
+    <p class="ayuda" style="margin:0 0 8px">Busca fotografías reales gratuitas (Wikimedia Commons, sin API key).</p>
+    <div class="img-est-fila">
+      <input type="search" id="img-stock-q" placeholder="Ej.: laptop, oficina moderna, aula, servidor…">
+      <button type="button" class="boton chico prim" id="img-stock-buscar"><i data-ico="buscar" data-t="14"></i> Buscar</button>
+    </div>
+    <div class="img-stock-grid" id="img-stock-res"></div>
+  </div>
+
+  <div class="img-est-panel" data-panel="archivo">
+    <label class="soltar" id="img-soltar">
+      <input type="file" id="img-file-up" accept="image/png,image/jpeg,image/webp">
+      <span class="modo-ico"><i data-ico="subir" data-t="17"></i></span>
+      <span><b>Subir imagen o arrastrar aquí</b><small>JPG, PNG o WebP · o presiona Ctrl+V para pegar una captura</small></span>
+    </label>
+    <div class="img-est-bloque oculto" id="img-gemini-caja" style="margin-top:12px">
+      <h4>Generar gratis en Gemini Web (manual)</h4>
+      <p class="ayuda" style="margin-bottom:8px">Copia el prompt, créala en Gemini y luego pégala aquí con <kbd>Ctrl+V</kbd> o súbela arriba.</p>
+      <div class="acciones">
+        <button type="button" class="boton chico" id="img-copiar-p"><i data-ico="duplicar" data-t="14"></i> Copiar prompt</button>
+        <a class="boton chico" href="https://gemini.google.com/app" target="_blank" rel="noopener"><i data-ico="externo" data-t="14"></i> Abrir Gemini web</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="img-est-prev" id="img-prev">
+    <span class="muted">Vista previa: elige, captura o genera una imagen arriba (o pega con Ctrl+V).</span>
+  </div>
+</div>
+<div class="modal-pie">
+  <span class="ayuda" id="img-prev-info" style="margin-right:auto"></span>
+  <button type="button" class="boton" id="img-cancelar">Cancelar</button>
+  <button type="button" class="boton prim" id="img-usar" disabled><i data-ico="check" data-t="14"></i> Usar esta imagen</button>
+</div>
