@@ -87,7 +87,7 @@ export function crearRobot(cont, opciones = {}) {
   const foto = opciones && opciones.foto ? String(opciones.foto) : '';
   if (tipo === 'docente-anim-hombre') return crearDocenteAnimado(cont, 'hombre');
   if (tipo === 'docente-anim-mujer') return crearDocenteAnimado(cont, 'mujer');
-  if (foto) return crearAvatarFisico(cont, foto);
+  if (foto) return crearAvatarFisico(cont, foto, tipo);
   if (tipo === 'robot') return crearRobotSvg(cont);
   return crearDocenteAnimado(cont, 'hombre');
 }
@@ -347,35 +347,122 @@ function crearDocenteAnimado(cont, genero = 'hombre') {
 }
 
 // ---------------------------------------------------------------- avatar fotográfico USS (o foto propia)
-function crearAvatarFisico(cont, fotoUrl) {
+// Landmarks normalizados (0..1 sobre 4:3) para los retratos oficiales USS: articulan mandíbula, labios y parpadeo en vivo.
+const PERFILES_CARA = {
+  'docente-hombre': {
+    mx: 0.524, upperLipY: 0.458, lowerLipY: 0.506, chinY: 0.635, jawRx: 0.122, mouthRx: 0.064,
+    maxCerrar: 0.024, maxAbrir: 0.025, slant: -0.07, pielParpado: [198, 138, 100],
+    ojos: [
+      { cx: 0.448, cy: 0.316, rx: 0.036, ry: 0.015 },
+      { cx: 0.562, cy: 0.296, rx: 0.032, ry: 0.014 },
+    ],
+  },
+  'docente-mujer': {
+    mx: 0.488, upperLipY: 0.340, lowerLipY: 0.394, chinY: 0.468, jawRx: 0.086, mouthRx: 0.041,
+    maxCerrar: 0.024, maxAbrir: 0.022, slant: -0.04, pielParpado: [216, 170, 144],
+    ojos: [
+      { cx: 0.446, cy: 0.254, rx: 0.022, ry: 0.012 },
+      { cx: 0.518, cy: 0.246, rx: 0.025, ry: 0.012 },
+    ],
+  },
+};
+
+function crearAvatarFisico(cont, fotoUrl, tipo = '') {
+  const perfil = PERFILES_CARA[tipo] || null;
   cont.innerHTML = `
 <div class="av-fisico" style="position:relative;width:100%;height:100%;overflow:hidden;background:#16181d;">
-  <img class="av-foto" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;transform-origin:50% 35%;will-change:transform;">
-  <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(10,12,16,.52) 0%,rgba(10,12,16,0) 40%);"></div>
-  <div class="av-voz" aria-hidden="true" style="position:absolute;right:11px;bottom:11px;display:flex;align-items:flex-end;gap:3px;height:24px;padding:5px 7px;border-radius:7px;background:rgba(12,14,18,.68);border:1px solid rgba(166,198,26,.34);opacity:.26;pointer-events:none;">
-    <i style="display:block;width:3px;height:4px;border-radius:2px;background:#a6c61a;"></i>
-    <i style="display:block;width:3px;height:4px;border-radius:2px;background:#a6c61a;"></i>
-    <i style="display:block;width:3px;height:4px;border-radius:2px;background:#a6c61a;"></i>
-    <i style="display:block;width:3px;height:4px;border-radius:2px;background:#a6c61a;"></i>
+  <canvas class="av-canvas" width="480" height="360" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 42%;will-change:transform;"></canvas>
+  <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(10,12,16,.52) 0%,rgba(10,12,16,0) 38%);"></div>
+  <div class="av-voz" aria-hidden="true" style="position:absolute;right:9px;bottom:9px;display:flex;align-items:flex-end;gap:2.5px;height:20px;padding:3px 6px;border-radius:6px;background:rgba(12,14,18,.72);border:1px solid rgba(166,198,26,.38);opacity:.26;pointer-events:none;transition:opacity .12s;">
+    <i style="display:block;width:2.5px;height:3px;border-radius:2px;background:#a6c61a;"></i>
+    <i style="display:block;width:2.5px;height:3px;border-radius:2px;background:#a6c61a;"></i>
+    <i style="display:block;width:2.5px;height:3px;border-radius:2px;background:#a6c61a;"></i>
+    <i style="display:block;width:2.5px;height:3px;border-radius:2px;background:#a6c61a;"></i>
   </div>
 </div>`;
 
-  const img = cont.querySelector('.av-foto');
+  const canvas = cont.querySelector('.av-canvas');
+  const g = canvas.getContext('2d', { willReadFrequently: true });
   const voz = cont.querySelector('.av-voz');
   const barras = Array.from(cont.querySelectorAll('.av-voz i'));
+  const W = canvas.width;
+  const H = canvas.height;
   let respaldo = null;
+  let baseData = null;
+  let workImg = null;
+  let box = null;
+  let ojosBox = [];
+  let imgLista = false;
 
+  const img = new Image();
   const listo = new Promise(resolve => {
+    const preparar = () => {
+      try {
+        // Ajusta object-fit: cover con focal point en 50% 22% (como antes)
+        const iw = img.naturalWidth || W;
+        const ih = img.naturalHeight || H;
+        const esc = Math.max(W / iw, H / ih);
+        const dw = iw * esc;
+        const dh = ih * esc;
+        const dx = (W - dw) * 0.5;
+        const dy = (H - dh) * 0.22;
+        g.clearRect(0, 0, W, H);
+        g.drawImage(img, dx, dy, dw, dh);
+        imgLista = true;
+        if (perfil) {
+          baseData = g.getImageData(0, 0, W, H);
+          const x0 = Math.max(0, Math.floor((perfil.mx - perfil.jawRx - 0.02) * W));
+          const x1 = Math.min(W - 1, Math.ceil((perfil.mx + perfil.jawRx + 0.02) * W));
+          const y0 = Math.max(0, Math.floor((perfil.upperLipY - 0.03) * H));
+          const y1 = Math.min(H - 1, Math.ceil((perfil.chinY + 0.04) * H));
+          box = { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+          workImg = g.createImageData(box.w, box.h);
+          ojosBox = perfil.ojos.map(o => {
+            const ox0 = Math.max(0, Math.floor((o.cx - o.rx - 0.01) * W));
+            const ox1 = Math.min(W - 1, Math.ceil((o.cx + o.rx + 0.01) * W));
+            const oy0 = Math.max(0, Math.floor((o.cy - o.ry - 0.015) * H));
+            const oy1 = Math.min(H - 1, Math.ceil((o.cy + o.ry + 0.01) * H));
+            return { ...o, x0: ox0, y0: oy0, w: ox1 - ox0 + 1, h: oy1 - oy0 + 1, buf: g.createImageData(ox1 - ox0 + 1, oy1 - oy0 + 1) };
+          });
+        }
+      } catch {
+        // Si un origen externo bloquea getImageData, queda dibujada la imagen sin warp
+        imgLista = true;
+        baseData = null;
+      }
+      resolve();
+    };
     img.onload = () => {
-      if (img.decode) img.decode().catch(() => { }).finally(resolve);
-      else resolve();
+      if (img.decode) img.decode().catch(() => { }).finally(preparar);
+      else preparar();
     };
     img.onerror = () => {
-      respaldo = crearDocenteAnimado(cont, 'hombre');
+      respaldo = crearDocenteAnimado(cont, tipo === 'docente-mujer' ? 'mujer' : 'hombre');
       resolve();
     };
     img.src = fotoUrl;
   });
+
+  const muestrear = (src, sx, sy, dst, di) => {
+    const cx = sx < 0 ? 0 : sx > W - 1.001 ? W - 1.001 : sx;
+    const cy = sy < 0 ? 0 : sy > H - 1.001 ? H - 1.001 : sy;
+    const ix = cx | 0;
+    const iy = cy | 0;
+    const fx = cx - ix;
+    const fy = cy - iy;
+    const i00 = (iy * W + ix) * 4;
+    const i10 = i00 + 4;
+    const i01 = i00 + W * 4;
+    const i11 = i01 + 4;
+    const w00 = (1 - fx) * (1 - fy);
+    const w10 = fx * (1 - fy);
+    const w01 = (1 - fx) * fy;
+    const w11 = fx * fy;
+    dst[di] = src[i00] * w00 + src[i10] * w10 + src[i01] * w01 + src[i11] * w11;
+    dst[di + 1] = src[i00 + 1] * w00 + src[i10 + 1] * w10 + src[i01 + 1] * w01 + src[i11 + 1] * w11;
+    dst[di + 2] = src[i00 + 2] * w00 + src[i10 + 2] * w10 + src[i01 + 2] * w01 + src[i11 + 2] * w11;
+    dst[di + 3] = 255;
+  };
 
   return {
     tipo: 'fisico',
@@ -383,15 +470,152 @@ function crearAvatarFisico(cont, fotoUrl) {
     actualizar(t, nivel, hablando) {
       if (respaldo) return respaldo.actualizar(t, nivel, hablando);
       const n = Math.max(0, Math.min(1, Number(nivel) || 0));
-      const escala = 1.022 + Math.sin(t * 1.15) * 0.006 + (hablando ? n * 0.011 : 0);
-      const ty = Math.sin(t * 0.85) * 1.3 - (hablando ? n * 1.6 : 0);
-      const tx = Math.sin(t * 0.45 + 0.8) * 1.0;
-      img.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${escala.toFixed(4)})`;
+
+      // Articulación labial, mandíbula y parpadeo determinísticos en canvas (para retratos oficiales USS)
+      if (imgLista && baseData && perfil && box) {
+        const src = baseData.data;
+        const dst = workImg.data;
+        // Ritmo silábico orgánico: en silencio los labios se relajan/cierran; al hablar se articulan con la envolvente de voz
+        const silaba = hablando ? 0.65 + 0.35 * Math.sin(t * 16.5 + Math.sin(t * 5.2)) : 0;
+        const apertura = hablando ? Math.max(0, Math.min(1, n * 1.15 * silaba)) : 0;
+        // Desplazamiento vertical de la mandíbula (negativo = cierra la sonrisa de la foto; positivo = abre al vocalizar)
+        const shiftPx = (apertura < 0.35
+          ? -((0.35 - apertura) / 0.35) * (perfil.maxCerrar * H)
+          : ((apertura - 0.35) / 0.65) * (perfil.maxAbrir * H));
+        // Redondeo horizontal sutil en vocales (o/u)
+        const redondoPx = hablando ? Math.sin(t * 8.4) * n * (perfil.mouthRx * W * 0.14) : 0;
+
+        const mxPx = perfil.mx * W;
+        const jawRxPx = perfil.jawRx * W;
+        const mouthRxPx = perfil.mouthRx * W;
+        const upBase = perfil.upperLipY * H;
+        const lowBase = perfil.lowerLipY * H;
+        const chinBase = perfil.chinY * H;
+        const bocaH = Math.max(4, lowBase - upBase);
+
+        for (let ry = 0; ry < box.h; ry++) {
+          const py = box.y0 + ry;
+          for (let rx = 0; rx < box.w; rx++) {
+            const px = box.x0 + rx;
+            const ddx = px - mxPx;
+            const ax = Math.abs(ddx);
+            const di = (ry * box.w + rx) * 4;
+            if (ax >= jawRxPx) {
+              const si = (py * W + px) * 4;
+              dst[di] = src[si]; dst[di + 1] = src[si + 1]; dst[di + 2] = src[si + 2]; dst[di + 3] = 255;
+              continue;
+            }
+            const cosX = Math.cos((ax / jawRxPx) * Math.PI * 0.5);
+            const wx = cosX * cosX;
+            const yTilt = ddx * perfil.slant;
+            const upY = upBase + yTilt;
+            const lowY = lowBase + yTilt;
+            const chinY = chinBase + yTilt * 0.5;
+
+            let wy = 0;
+            if (py > upY && py < chinY) {
+              if (py <= lowY) {
+                const u = (py - upY) / bocaH;
+                // Al abrir, los dientes superiores permanecen anclados (u < 0.35) y solo cae el labio inferior + cavidad
+                wy = shiftPx > 0 ? Math.pow(u, 1.85) : u * u * (3 - 2 * u);
+              } else {
+                const u = (py - lowY) / Math.max(4, chinY - lowY);
+                const c = Math.cos(u * Math.PI * 0.5);
+                wy = c * c; // la mandíbula y barbilla acompañan el labio inferior y se funden al cuello
+              }
+            }
+            const dy = shiftPx * wx * wy;
+            // Al vocalizar, las comisuras se estrechan ligeramente hacia el centro
+            let dx = 0;
+            if (redondoPx && py > upY - 4 && py < lowY + 10 && ax < mouthRxPx * 1.4) {
+              const wyLip = 1 - Math.abs(py - (upY + lowY) * 0.5) / (bocaH * 0.9 + 6);
+              if (wyLip > 0) dx = -(ddx / (mouthRxPx * 1.4)) * redondoPx * wyLip;
+            }
+            muestrear(src, px - dx, py - dy, dst, di);
+
+            // Cavidad oral natural debajo de los dientes superiores solo cuando abre al hablar
+            if (shiftPx > 1.2 && ax < mouthRxPx * 0.84) {
+              const cavTop = upY + bocaH * 0.42;
+              const cavBot = lowY + shiftPx * wx * 0.55;
+              const midY = (cavTop + cavBot) * 0.5;
+              const halfH = Math.max(1.4, (cavBot - cavTop) * 0.52);
+              const nx = ax / (mouthRxPx * 0.82);
+              const ny = (py - midY) / halfH;
+              const r2 = nx * nx + ny * ny;
+              if (r2 < 1) {
+                const sombra = Math.pow(1 - r2, 1.2) * Math.min(0.76, (shiftPx / (perfil.maxAbrir * H)) * 0.76);
+                const k = 1 - sombra;
+                dst[di] = dst[di] * k + 42 * sombra;
+                dst[di + 1] = dst[di + 1] * k + 14 * sombra;
+                dst[di + 2] = dst[di + 2] * k + 15 * sombra;
+              }
+            }
+          }
+        }
+        g.putImageData(workImg, box.x0, box.y0);
+
+        // Parpadeo natural cada ~3.6 s (dura ~150 ms) sin deformar cejas ni lentes
+        const ciclo = ((t + 1.1) % 3.6);
+        const blink = ciclo < 0.16 ? Math.sin((ciclo / 0.16) * Math.PI) : 0;
+        const [pr, pg, pb] = perfil.pielParpado || [205, 155, 125];
+        for (const o of ojosBox) {
+          const odst = o.buf.data;
+          if (blink <= 0.02) {
+            for (let ry = 0; ry < o.h; ry++) {
+              const py = o.y0 + ry;
+              for (let rx = 0; rx < o.w; rx++) {
+                const si = (py * W + (o.x0 + rx)) * 4;
+                const di = (ry * o.w + rx) * 4;
+                odst[di] = src[si]; odst[di + 1] = src[si + 1]; odst[di + 2] = src[si + 2]; odst[di + 3] = 255;
+              }
+            }
+          } else {
+            const cxPx = o.cx * W;
+            const cyPx = o.cy * H;
+            const rxPx = o.rx * W;
+            const ryPx = o.ry * H;
+            for (let ry = 0; ry < o.h; ry++) {
+              const py = o.y0 + ry;
+              for (let rx = 0; rx < o.w; rx++) {
+                const px = o.x0 + rx;
+                const di = (ry * o.w + rx) * 4;
+                const nx = (px - cxPx) / rxPx;
+                const ny = (py - cyPx) / ryPx;
+                const r2 = nx * nx + ny * ny;
+                const si = (py * W + px) * 4;
+                if (r2 >= 1) {
+                  odst[di] = src[si]; odst[di + 1] = src[si + 1]; odst[di + 2] = src[si + 2]; odst[di + 3] = 255;
+                } else {
+                  const borde = Math.pow(1 - r2, 0.75) * blink;
+                  // Sutil línea de pestaña cerrada en la parte baja del ojo + párpado tono piel arriba
+                  const lineaCierre = Math.exp(-Math.pow((ny - 0.35) * 3.8, 2)) * (1 - nx * nx) * blink * 0.62;
+                  const k = 1 - borde * 0.88;
+                  let r = src[si] * k + pr * (borde * 0.88);
+                  let gg = src[si + 1] * k + pg * (borde * 0.88);
+                  let b = src[si + 2] * k + pb * (borde * 0.88);
+                  r = r * (1 - lineaCierre) + 34 * lineaCierre;
+                  gg = gg * (1 - lineaCierre) + 22 * lineaCierre;
+                  b = b * (1 - lineaCierre) + 18 * lineaCierre;
+                  odst[di] = r; odst[di + 1] = gg; odst[di + 2] = b; odst[di + 3] = 255;
+                }
+              }
+            }
+          }
+          g.putImageData(o.buf, o.x0, o.y0);
+        }
+      }
+
+      // Movimiento natural de cabeza, respiración y postura sincronizado con la voz
+      const escala = 1.032 + Math.sin(t * 1.2) * 0.007 + (hablando ? n * 0.018 : 0);
+      const ty = Math.sin(t * 0.9) * 1.6 - (hablando ? n * 3.4 * (0.7 + 0.3 * Math.sin(t * 6.5)) : 0);
+      const tx = Math.sin(t * 0.55 + 0.7) * 1.4 + (hablando ? Math.sin(t * 2.8) * n * 1.8 : 0);
+      const rot = Math.sin(t * 0.65) * 0.45 + (hablando ? Math.sin(t * 3.1) * n * 1.15 : 0);
+      canvas.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${escala.toFixed(4)})`;
 
       voz.style.opacity = hablando ? '0.96' : '0.24';
       barras.forEach((b, k) => {
-        const fase = 0.45 + 0.55 * Math.abs(Math.sin(t * (7.2 + k * 2.15) + k * 1.25));
-        const h = hablando ? 4 + Math.min(1, n * fase * 1.35) * 11 : 4;
+        const fase = 0.42 + 0.58 * Math.abs(Math.sin(t * (7.8 + k * 2.05) + k * 1.18));
+        const h = hablando ? 3 + Math.min(1, n * fase * 1.45) * 10 : 3;
         b.style.height = `${h.toFixed(1)}px`;
       });
     },

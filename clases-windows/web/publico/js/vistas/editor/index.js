@@ -48,7 +48,7 @@ import {
   actualizarClip,
 } from './linea-tiempo.js';
 import { pintarProps, reemplazarLamina } from './propiedades.js';
-import { pintarExportar, fichaVoz, actualizarTrabajos } from './publicar.js';
+import { pintarExportar, fichaVoz, actualizarTrabajos, registrarTrabajoIniciado } from './publicar.js';
 import {
   pintarPlantillas,
   pintarDiseno,
@@ -269,10 +269,19 @@ async function pintarEditor() {
   const boton = ([id, icono, nombre]) => `<button class="riel-boton" data-panel="${id}" aria-controls="ed-panel">${ico(icono, 20)}<span>${nombre}</span></button>`;
 
   await cargarHtml('editor', ctx.app);
+  const volverEl = $('.ed2-volver');
+  if (volverEl && c.proyecto && c.proyecto.id) {
+    const titProy = `Volver al proyecto «${c.proyecto.nombre || c.proyecto.id}»`;
+    volverEl.href = `#/proyecto/${encodeURIComponent(c.proyecto.id)}`;
+    volverEl.title = titProy;
+    volverEl.setAttribute('aria-label', titProy);
+    volverEl.dataset.tip = titProy;
+  }
   const temaEl = $('#ed-tema');
   if (temaEl) {
-    temaEl.textContent = c.tema || '';
-    temaEl.title = c.tema || '';
+    const pref = c.proyecto && c.proyecto.sesion ? `S${String(c.proyecto.sesion).padStart(2, '0')} · ` : '';
+    temaEl.textContent = `${pref}${c.tema || ''}`;
+    temaEl.title = c.proyecto && c.proyecto.nombre ? `${c.proyecto.nombre} · Sesión ${c.proyecto.sesion || 1} — ${c.tema || ''}` : c.tema || '';
   }
   const rielEl = $('#ed-riel');
   if (rielEl) {
@@ -582,7 +591,9 @@ export async function lanzar(modo, { confirmado = false } = {}) {
       ed.trabajoVoz = { modo: 'voz', estado: 'en-cola', progreso: 0, mensaje: 'Preparando la voz…', inicio: Date.now() };
       pintarEstadoVoz();
     }
-    await lanzarTrabajoClase(ed.slug, modo);
+    const trabajo = await lanzarTrabajoClase(ed.slug, modo);
+    registrarTrabajoIniciado(trabajo);
+    if (modo === 'voz' && trabajo && trabajo.id) ed.ultimoTrabajoVozId = trabajo.id;
     aviso(`${TRABAJOS[modo].nombre}: en marcha`);
     actualizarTrabajos();
   } catch (e) {

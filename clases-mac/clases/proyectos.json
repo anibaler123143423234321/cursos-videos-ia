@@ -1,0 +1,174 @@
+{
+  "proyectos": [
+    {
+      "id": "github-copilot-ia",
+      "nombre": "Github Copilot IA",
+      "descripcion": "",
+      "curso": "Github Copilot IA",
+      "modulo": "1.- Qué es (y qué no es) GitHub Copilot",
+      "nivel": "Básico",
+      "banda": "Github Copilot IA",
+      "avatar": "Docente USS",
+      "rol_avatar": "Centro de Informática USS",
+      "avatar_tipo": "docente-anim-hombre",
+      "docente": "",
+      "estilo": "",
+      "transicion": "",
+      "voz": {
+        "proveedor": "auto",
+        "elevenlabs_voz": ""
+      },
+      "creado": 1796674506804,
+      "actualizado": 1796674506804
+    },
+    {
+      "id": "github-copilot-ia-2",
+      "nombre": "Github Copilot IA",
+      "descripcion": "Domina GitHub Copilot para acelerar tu código: configura la IA, entiende sus límites de contexto y automatiza tareas repetitivas con prompts efectivos.",
+      "curso": "Github Copilot IA",
+      "modulo": "1.- Qué es (y qué no es) GitHub Copilot",
+      "nivel": "Básico",
+      "banda": "Github Copilot IA",
+      "avatar": "Docente USS",
+      "rol_avatar": "Centro de Informática USS",
+      "avatar_tipo": "docente-anim-hombre",
+      "docente": "",
+      "estilo": "",
+      "transicion": "",
+      "voz": {
+        "proveedor": "auto",
+        "elevenlabs_voz": ""
+      },
+      "temario": [
+        {
+          "numero": 1,
+          "moduloNum": 1,
+          "modulo": "1.- Qué es (y qué no es) GitHub Copilot",
+          "titulo": "Más que autocompletado: el motor predictivo",
+          "objetivo": "Al terminar, el estudiante diferenciará el autocompletado tradicional del modelo de lenguaje de Copilot y sabrá distinguir cuándo sugiere y cuándo alucina.",
+          "puntos": [
+            "Diferencia entre autocompletado sintáctico y generación semántica.",
+            "Cómo el modelo interpreta el contexto del archivo actual.",
+            "Limitaciones: Copilot no ejecuta ni 'piensa' en pasos lógicos complejos sin ayuda.",
+            "Configuración inicial en VS Code: activar extensiones y verificar el estado de la cuenta."
+          ],
+          "ejemplo": "Escribe 'def sumar(a, b):' y muestra cómo Copilot completa el cuerpo de la función automáticamente, contrastándolo con un caso donde el contexto es vago y la sugerencia es errónea.",
+          "reto": "Activa Copilot en tu editor y genera una función que calcule el factorial recursivamente. Acepta la sugerencia, ejecútala y verifica si funciona o requiere corrección.",
+          "claseSlug": "mas-que-autocompletado-el-motor"
+        },
+        {
+          "numero": 2,
+          "moduloNum": 1,
+          "modulo": "1.- Qué es (y qué no es) GitHub Copilot",
+          "titulo": "El repositorio como memoria: contexto local",
+          "objetivo": "Al terminar, el estudiante explicará cómo Copilot lee múltiples archivos para mantener coherencia y cómo utilizar este contexto a su favor en proyectos pequeños.",
+          "puntos": [
+            "Qué archivos lee Copilot para generar sugerencias (ventana de contexto).",
+            "Por qué las sugerencias cambian si editas funciones en otros archivos de la carpeta.",
+            "Cómo la coherencia de estilo de código influye en la calidad de las salidas.",
+            "Limitación del token limit: qué pasa cuando el proyecto es demasiado grande para un solo contexto."
+          ],
+          "ejemplo": "Muestra el efecto de editar una variable global en 'main.py' y observa cómo las sugerencias en 'utils.py' se ajustan para usar el nuevo nombre, demostrando la conectividad local.",
+          "reto": "Renombra una variable principal en tu proyecto local y observa cómo Copilot sugiere renombrar su uso en otras funciones del mismo directorio sin que lo pidas explícitamente.",
+          "claseSlug": ""
+        },
+        {
+          "numero": 3,
+          "moduloNum": 2,
+          "modulo": "2.- Cómo funciona por dentro y primer flujo real",
+          "titulo": "Prompting en el Chat: de la pregunta a la solución",
+          "objetivo": "Al terminar, el estudiante estructurará prompts claros usando contexto, rol y objetivo para obtener código funcional en el primer intento.",
+          "puntos": [
+            "Estructura ROPCI: Rol, Objetivo, Parámetros, Contexto, Instrucción.",
+            "Cómo referenciar archivos específicos en el chat con @.",
+            "Iteración: cómo corregir una respuesta inicial con 'hazlo más eficiente' o 'usa pandas'.",
+            "Diferencias entre resumir código para mí vs. generármelo."
+          ],
+          "ejemplo": "Ejercicio en chat: 'Actúa como un desarrollador de Python senior. Revisa el archivo @app.py y optimiza la función de login para manejar excepciones de red.'",
+          "reto": "Pide a Copilot que convierta un bloque de código escrito en JavaScript a TypeScript, aplicando interfaces explícitas. Ejecuta la conversión y corrige cualquier error de tipo result",
+          "claseSlug": ""
+        },
+        {
+          "numero": 4,
+          "moduloNum": 2,
+          "modulo": "2.- Cómo funciona por dentro y primer flujo real",
+          "titulo": "Comandos de Editor: /test y /comment",
+          "objetivo": "Al terminar, el estudiante usará atajos de teclado específicos para automatizar la generación de docs y pruebas básicas sin salir del editor.",
+          "puntos": [
+            "Uso del comando '/comment' para generar docstrings estándar.",
+            "Uso del comando '/test' para crear esqueletos de pruebas unitarias.",
+            "Uso del comando '/fix' para resolver errores concretos mostrados en el panel de problemas.",
+            "Atajos de teclado para invocar comandos sin teclear manualmente."
+          ],
+          "ejemplo": "Selecciona una función compleja, pulsa Ctrl+I (o Cmd+I), escribe '/comment' y observa cómo genera la documentación. Luego selecciona un error de sintaxis, pulsa el comando de fix.",
+          "reto": "Escribe una función que procese una lista de números. Usa el comando para generar automáticamente la documentación y luego genera una prueba básica para el caso de entrada vacía.",
+          "claseSlug": ""
+        },
+        {
+          "numero": 5,
+          "moduloNum": 3,
+          "modulo": "3.- Patrones profesionales y errores comunes",
+          "titulo": "Manejo de contexto: ¿Cuándo la IA se equivoca?",
+          "objetivo": "Al terminar, el estudiante identificará señales de 'alucinación' técnica y aplicará técnicas de poda de contexto para mejorar la precisión.",
+          "puntos": [
+            "Identificar código plausible pero incorrecto (APIs que no existen, parámetros equivocados).",
+            "Técnica de 'Copypaste de contexto': pegar el encabezado de la librería a usar en el chat.",
+            "Cuándo NO usar Copilot: lógica de negocio crítica o seguridad (LLMs pueden proponer código vulnerable).",
+            "Revisión crítica: siempre ejecutar el código generado antes de validarlo."
+          ],
+          "ejemplo": "Pide a Copilot usar una API antigua de iOS. Si sugiere métodos que fueron eliminados, muestra cómo corregirlo pegando la documentación actual de la librería en el chat y pidiéndole",
+          "reto": "Pide una implementación de seguridad (autenticación). Revisa criticamente el código generado buscando debilidades conocidas (como hard-coded keys) y corrige con Copilot agregando r",
+          "claseSlug": ""
+        },
+        {
+          "numero": 6,
+          "moduloNum": 3,
+          "modulo": "3.- Patrones profesionales y errores comunes",
+          "titulo": "Integración en el flujo Git: difusiones y commit helpers",
+          "objetivo": "Al terminar, el estudiante usará Copilot para generar mensajes de commit claros y revisar diffs antes de enviar, mejorando el control de versiones.",
+          "puntos": [
+            "Generación de mensajes de commit convencionales (feat, fix, docs) desde el diff.",
+            "Revisión de código (Code Review): pedir a Copilot que señale problemas en las líneas cambiadas.",
+            "Uso de 'Copilot Chat' para preguntar '¿Qué hace este commit?' o 'Resume los cambios'.",
+            "Precaución: nunca permitir que la IA rebasea o fuerzaea push sin supervisión humana."
+          ],
+          "ejemplo": "Muestra las diferencias en el 'Source Control'. Pide a Copilot: 'Genera un mensaje de commit en formato conventional commit para estos cambios'. Luego, selecciona una línea cambiad",
+          "reto": "Realiza un cambio menor en tu código, guarda, y usa Copilot para generar el mensaje de commit. Envíalo a un branch personal y revisa si el mensaje describe准确地 la intención del camb",
+          "claseSlug": ""
+        },
+        {
+          "numero": 7,
+          "moduloNum": 3,
+          "modulo": "3.- Patrones profesionales y errores comunes",
+          "titulo": "Cómo detectar y corregir fallos silenciosos en Github Copilot IA",
+          "objetivo": "Aplicar de forma práctica «Cómo detectar y corregir fallos silenciosos en Github Copilot IA» dentro de Github Copilot IA.",
+          "puntos": [
+            "Problema real que resuelve",
+            "Paso a paso aplicado",
+            "Verificación del resultado"
+          ],
+          "ejemplo": "Caso práctico aplicado de Github Copilot IA",
+          "reto": "Replica el ejemplo con un caso propio de tu curso",
+          "claseSlug": ""
+        },
+        {
+          "numero": 8,
+          "moduloNum": 3,
+          "modulo": "3.- Patrones profesionales y errores comunes",
+          "titulo": "Proyecto integrador: aplicando Github Copilot IA de principio a fin",
+          "objetivo": "Aplicar de forma práctica «Proyecto integrador: aplicando Github Copilot IA de principio a fin» dentro de Github Copilot IA.",
+          "puntos": [
+            "Problema real que resuelve",
+            "Paso a paso aplicado",
+            "Verificación del resultado"
+          ],
+          "ejemplo": "Caso práctico aplicado de Github Copilot IA",
+          "reto": "Replica el ejemplo con un caso propio de tu curso",
+          "claseSlug": ""
+        }
+      ],
+      "creado": 1796674506805,
+      "actualizado": 1796674506805
+    }
+  ]
+}

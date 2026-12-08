@@ -12,7 +12,18 @@ export async function manejarRutasImagenes(req, res, url, { puerto }) {
     const { prompt, proveedor = 'auto', ancho, alto, pasos } = await leerJson(req);
     try {
       const img = await generarImagenIA({ prompt, proveedor, ancho, alto, pasos, env: leerEnv() });
-      return json(res, 200, { dataUrl: aDataUrl(img.buffer, img.mime), mime: img.mime, ext: img.ext, proveedor: img.proveedor });
+      return json(res, 200, {
+        dataUrl: aDataUrl(img.buffer, img.mime),
+        mime: img.mime,
+        ext: img.ext,
+        proveedor: img.proveedor,
+        modelo: img.modelo || '',
+        endpoint: img.endpoint || '',
+        pasos: img.pasos || null,
+        httpStatus: img.httpStatus || 200,
+        duracionMs: img.duracionMs || 0,
+        tamanoKB: img.tamanoKB || Math.round(img.buffer.length / 1024),
+      });
     } catch (e) {
       return json(res, 502, { error: texto(e) });
     }

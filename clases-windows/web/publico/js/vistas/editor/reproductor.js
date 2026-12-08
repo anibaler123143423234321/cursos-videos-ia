@@ -3,7 +3,16 @@ import { ico } from '../../core/iconos.js';
 import { ctx } from '../../core/estado.js';
 import { aviso } from '../../core/ui.js';
 import { obtenerTiemposVoz } from '../../api/clases.api.js';
-import { hooks, recalcular, estimar, bloqueEn, escenaWin, programarEscena } from './estado-editor.js';
+import {
+  hooks,
+  recalcular,
+  estimar,
+  bloqueEn,
+  escenaWin,
+  programarEscena,
+  inferirProveedorVoz,
+  motivoVozDesactualizada,
+} from './estado-editor.js';
 
 /**
  * Reproductor de vista previa, subtítulos karaoke, carga de audio/ondas y pantalla completa.
@@ -165,9 +174,17 @@ export function pintarCargaVoz() {
     }
   }
   if (boton) {
+    const motivo = motivoVozDesactualizada();
     boton.disabled = !!job;
     boton.classList.toggle('cargando', !!job);
-    boton.innerHTML = job ? `<span class="anillo-carga"></span>Generando la voz… ${esc(texto)}` : `${ico('ondas')}${ed.voz ? 'Generar la voz otra vez' : 'Generar la voz'} · ≈ 1 min`;
+    boton.classList.toggle('lima', !job && motivo !== '');
+    const etiqueta =
+      motivo === 'modelo'
+        ? 'Reemplazar la voz con este modelo'
+        : ed.voz
+          ? 'Generar la voz otra vez'
+          : 'Generar la voz';
+    boton.innerHTML = job ? `<span class="anillo-carga"></span>Generando la voz… ${esc(texto)}` : `${ico('ondas')}${etiqueta} · ≈ 1 min`;
   }
   return texto;
 }
@@ -178,13 +195,19 @@ export function pintarEstadoVoz() {
   if (!el || !ed) return;
   const job = ed.trabajoVoz;
   const texto = pintarCargaVoz();
-  const clave = job ? `j${job.progreso}|${texto}` : ed.real ? 'real' : ed.voz ? 'vieja' : 'sin';
+  const motivo = motivoVozDesactualizada();
+  const provCompleto = (ed.voz && ed.voz.proveedor) || '';
+  const prov = provCompleto.split(' (')[0];
+  const clave = job ? `j${job.progreso}|${texto}` : `${ed.real ? 'real' : ed.voz ? 'vieja' : 'sin'}|${motivo}|${provCompleto}`;
   if (el.dataset.k === clave) return;
   el.dataset.k = clave;
   if (job) {
     el.innerHTML = `<span class="voz-chip voz-chip--gen"><span class="anillo-carga"></span>Generando la voz · ${esc(texto)}${job.progreso ? ` · ${job.progreso}%` : ''}</span>`;
+  } else if (ed.real && motivo === 'modelo') {
+    el.innerHTML = `<span class="voz-chip voz-chip--aviso"><i class="punto ambar"></i>Audio actual: ${esc(prov || 'anterior')} · cambiaste el modelo</span>
+      <button class="boton chico lima" id="b-voz-gen" title="Reemplaza el audio anterior usando el nuevo modelo de voz">${ico('ondas', 14)}Reemplazar voz</button>`;
+    $('#b-voz-gen').onclick = () => hooks.lanzar('voz');
   } else if (ed.real) {
-    const prov = (ed.voz.proveedor || '').split(' (')[0];
     el.innerHTML = `<span class="voz-chip voz-chip--real"><i class="punto on"></i>Voz real${prov ? ` · ${esc(prov)}` : ''}</span>`;
   } else {
     el.innerHTML = `<span class="voz-chip ${ed.voz ? 'voz-chip--aviso' : 'voz-chip--sin'}"><i class="punto ${ed.voz ? 'ambar' : ''}"></i>${ed.voz ? 'La voz ya no coincide · tiempos estimados' : 'Clase sin voz · tiempos estimados'}</span>
@@ -211,6 +234,9 @@ export async function cargarVoz() {
         textos,
         audio,
         proveedor: tiempos.proveedor || '',
+        proveedorId: inferirProveedorVoz(tiempos.proveedor, tiempos.proveedor_id),
+        elevenlabsVoz: tiempos.elevenlabs_voz || '',
+        aviso: tiempos.aviso || '',
         picos: null,
         buf: mp3,
       };

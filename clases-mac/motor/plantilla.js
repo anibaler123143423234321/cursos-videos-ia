@@ -71,7 +71,7 @@ try {
     await Promise.all([...escena.querySelectorAll('img.lamina-img')].map(img => img.decode().catch(() => {
       throw new Error(`No pude abrir la lámina ${img.dataset.lamina}. ¿Está en la carpeta laminas de la clase?`);
     })));
-    await Promise.all([...escena.querySelectorAll('img.a-final-logo')].map(img => img.decode().catch(() => {})));
+    await Promise.all([...escena.querySelectorAll('img.a-final-logo, img.a-foto-img')].map(img => img.decode().catch(() => {})));
   } else {
     const mod = await import(EMB ? '@clase/diapositivas' : `${base}/diapositivas.js`);
     if (typeof mod.default !== 'function') throw new Error('diapositivas.js debe tener "export default function ({ tl, b, p, u, ... }) { ... }"');

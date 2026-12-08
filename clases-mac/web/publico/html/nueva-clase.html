@@ -1,0 +1,161 @@
+<div class="vista">
+  <header class="cabecera">
+    <div>
+      <nav class="migas"><a href="#/">Proyectos y clases</a><i data-ico="der" data-t="14"></i><span>Nueva clase</span></nav>
+      <h1>Nueva clase</h1>
+      <p class="muted">Si es la primera sesión, se guarda automáticamente como un nuevo proyecto para agrupar todos tus videos del curso.</p>
+    </div>
+  </header>
+  <div id="proy-banner-nueva" class="proy-banner-nueva oculto" role="status"></div>
+  <form id="f-nueva" class="nueva sin-resumen" novalidate>
+    <fieldset id="fs-nueva">
+      <ol class="pasos-nueva" id="pasos-nueva"></ol>
+
+      <section class="panel" data-paso="1">
+        <div class="panel-cab"><span class="paso">1</span><div><h2>¿Cómo son tus láminas?</h2><p class="muted">Se elige antes de crear la voz.</p></div></div>
+        <div class="modos dos">
+          <label class="modo">
+            <input type="radio" name="laminas" value="imagen">
+            <span class="modo-cab"><span class="modo-ico"><i data-ico="imagen" data-t="18"></i></span><span class="pildora">Opción 1</span></span>
+            <span><b>Mis láminas (imágenes)</b><small>Subes PNG, JPG o un PDF de PowerPoint o Canva. La IA las lee y escribe lo que dice la voz.</small></span>
+          </label>
+          <label class="modo">
+            <input type="radio" name="laminas" value="html" checked>
+            <span class="modo-cab"><span class="modo-ico"><i data-ico="capas" data-t="18"></i></span><span class="pildora">Opción 2</span></span>
+            <span><b>Láminas HTML animadas</b><small>La IA crea diapositivas con animaciones a partir del tema. Se editan en la web.</small></span>
+          </label>
+        </div>
+        <div id="zona-laminas" class="oculto">
+          <label class="soltar" id="soltar-laminas" style="margin-top:14px">
+            <input type="file" id="up-laminas" multiple accept="image/png,image/jpeg,image/webp,application/pdf,.pdf">
+            <span class="modo-ico"><i data-ico="subir" data-t="17"></i></span>
+            <span><b>Subir láminas</b><small>Arrastra aquí o elige · PNG, JPG o PDF · se ordenan por nombre (1, 2, 3…)</small></span>
+          </label>
+          <div class="laminas-cab">
+            <span id="laminas-estado" class="ayuda"></span>
+            <button type="button" class="boton chico oculto" id="b-quitar-laminas"><i data-ico="basura" data-t="14"></i>Quitar todas</button>
+          </div>
+          <div class="laminas-rejilla" id="laminas-rejilla"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-paso="2">
+        <div class="panel-cab"><span class="paso">2</span><div><h2>¿Quién escribe el guion?</h2><p class="muted">Siempre podrás editarlo después.</p></div></div>
+        <div class="modos" id="modos"></div>
+      </section>
+
+      <section class="panel" data-paso="3">
+        <div class="panel-cab"><span class="paso">3</span><div><h2>La clase</h2><p class="muted" id="d-clase">Con IA basta con el tema.</p></div></div>
+        <div class="proy-selector-caja" id="proy-selector-caja">
+          <div class="proy-selector-cab">
+            <strong><i data-ico="capas" data-t="15"></i>Proyecto de clases</strong>
+            <div class="segmentado" role="radiogroup" aria-label="Guardar en proyecto">
+              <label><input type="radio" name="proyecto_modo" value="nuevo" checked><span>Nuevo proyecto (Sesión 1)</span></label>
+              <label id="lbl-proy-existente"><input type="radio" name="proyecto_modo" value="existente"><span>Agregar a proyecto existente</span></label>
+            </div>
+          </div>
+          <div id="zona-proy-nuevo">
+            <label for="n-proy-nom" style="margin-top:4px">Nombre del proyecto <span class="ayuda">opcional: si lo dejas vacío usa el curso o el tema</span></label>
+            <div class="proy-temario-bar">
+              <input type="text" id="n-proy-nom" name="proyecto_nombre" placeholder="Ej.: Curso GitHub Copilot IA">
+              <select id="n-temario-cant" aria-label="Cantidad de clases del temario">
+                <option value="8" selected>8 clases (mín.)</option>
+                <option value="10">10 clases</option>
+                <option value="12">12 clases</option>
+              </select>
+              <button type="button" class="boton chico prim" id="b-gen-temario"><i data-ico="chispas" data-t="14"></i><span>Proponer temario con IA</span></button>
+            </div>
+            <p class="ayuda" style="margin-top:6px">Al proponer el temario, la IA organiza el curso en módulos y clases concretas. Al continuar se generará <b>solo el primer video</b> y los demás quedarán guardados en tu proyecto.</p>
+            <div id="zona-temario-propuesto" class="temario-prop oculto"></div>
+          </div>
+          <div id="zona-proy-existente" class="oculto">
+            <label for="n-proy-id" style="margin-top:4px">Proyecto al que pertenece esta nueva sesión</label>
+            <select id="n-proy-id" name="proyecto_id"></select>
+            <div id="proy-previas-box" class="proy-previas-box oculto" style="margin-top:8px"></div>
+          </div>
+        </div>
+        <label for="n-tema">Tema <span class="req" id="req-tema">obligatorio</span></label>
+        <div class="campo-mic">
+          <input type="text" id="n-tema" name="tema" class="grande" required placeholder="Ej.: Flexbox: alinear y distribuir elementos" autocomplete="off">
+          <button type="button" class="icono-boton mic-btn" data-dictar="#n-tema" aria-pressed="false" aria-label="Dictar tema con el micrófono" title="Dictar tema por voz (Google)"><i data-ico="mic" data-t="17"></i></button>
+        </div>
+        <div class="campos2" style="margin-top:4px">
+          <div>
+            <span class="etiqueta">Nivel</span>
+            <div class="segmentado" role="radiogroup">
+              <label><input type="radio" name="nivel" value="Básico" checked><span>Básico</span></label>
+              <label><input type="radio" name="nivel" value="Intermedio"><span>Intermedio</span></label>
+              <label><input type="radio" name="nivel" value="Avanzado"><span>Avanzado</span></label>
+            </div>
+          </div>
+          <div id="c-duracion">
+            <span class="etiqueta">Duración</span>
+            <div class="segmentado" role="radiogroup">
+              <label><input type="radio" name="duracion" value="2:00"><span>2:00</span></label>
+              <label><input type="radio" name="duracion" value="2:30" checked><span>2:30</span></label>
+              <label><input type="radio" name="duracion" value="3:00"><span>3:00</span></label>
+            </div>
+          </div>
+        </div>
+        <details class="plegable" id="guiar-ia">
+          <summary><i data-ico="chispas"></i>Guiar a la IA <span class="muted">· opcional</span><i data-ico="abajo"></i></summary>
+          <div>
+            <p class="ayuda" id="ayuda-ia" style="margin:4px 0 4px">Si lo dejas vacío, la IA decide el objetivo, las ideas clave, el ejemplo y el reto.</p>
+            <label for="n-obj">Objetivo de aprendizaje</label>
+            <div class="campo-mic">
+              <input type="text" id="n-obj" name="objetivo" placeholder="Al terminar, el estudiante podrá…">
+              <button type="button" class="icono-boton mic-btn" data-dictar="#n-obj" aria-pressed="false" aria-label="Dictar objetivo" title="Dictar por voz (Google)"><i data-ico="mic" data-t="16"></i></button>
+            </div>
+            <label for="n-pun">Puntos que debe cubrir</label>
+            <div class="campo-mic area">
+              <textarea id="n-pun" name="puntos" rows="3" placeholder="Uno por línea" data-dictado-sep="linea"></textarea>
+              <button type="button" class="icono-boton mic-btn" data-dictar="#n-pun" aria-pressed="false" aria-label="Dictar puntos" title="Dictar por voz (Google)"><i data-ico="mic" data-t="16"></i></button>
+            </div>
+            <div class="campos2">
+              <div><label for="n-eje">Ejemplo o código a mostrar</label>
+                <div class="campo-mic">
+                  <input type="text" id="n-eje" name="ejemplo">
+                  <button type="button" class="icono-boton mic-btn" data-dictar="#n-eje" aria-pressed="false" aria-label="Dictar ejemplo" title="Dictar por voz (Google)"><i data-ico="mic" data-t="16"></i></button>
+                </div>
+              </div>
+              <div><label for="n-ret">Reto o tarea final</label>
+                <div class="campo-mic">
+                  <input type="text" id="n-ret" name="reto">
+                  <button type="button" class="icono-boton mic-btn" data-dictar="#n-ret" aria-pressed="false" aria-label="Dictar reto" title="Dictar por voz (Google)"><i data-ico="mic" data-t="16"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="plegable">
+          <summary><i data-ico="bot"></i>Curso, módulo y avatar <span class="muted" id="resumen-avatar"></span><i data-ico="abajo"></i></summary>
+          <div>
+            <div class="campos2">
+              <div><label for="n-cur">Curso</label><input type="text" id="n-cur" name="curso" placeholder="Ej. Herramientas Digitales"></div>
+              <div><label for="n-mod">Módulo <span class="ayuda">carpeta en Google Drive</span></label><input type="text" id="n-mod" name="modulo" placeholder="Ej.: Módulo 1 · HTML"></div>
+              <div><label for="n-ava">Nombre del avatar</label><input type="text" id="n-ava" name="avatar" value="Docente USS"></div>
+              <div><label for="n-rol">Rol del avatar</label><input type="text" id="n-rol" name="rol_avatar" value="Centro de Informática USS"></div>
+              <div><label for="n-doc">Docente que revisa</label><input type="text" id="n-doc" name="docente" placeholder="Opcional"></div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel" id="p-guion" data-paso="4">
+        <div class="panel-cab"><span class="paso">4</span><div><h2 id="t-guion">Guion</h2><p class="muted" id="d-guion"></p></div></div>
+        <div class="dictar-barra">
+          <button type="button" class="boton chico mic-boton" data-dictar="#n-guion" aria-pressed="false"><i data-ico="mic" data-t="15"></i><span>Dictar con micrófono</span></button>
+          <span class="ayuda" data-dictar-estado="#n-guion">Dictado gratis de Google en Chrome / Edge. Habla y el texto aparece aquí.</span>
+        </div>
+        <textarea id="n-guion" name="guion" rows="8" aria-labelledby="t-guion" placeholder="¡Hola! Bienvenido a esta clase del Centro de Informática de la USS…&#10;&#10;Segundo bloque…&#10;&#10;Tercer bloque…"></textarea>
+        <div class="medidor"><div class="medidor-barra"><i id="medidor"></i></div><span id="cuenta-guion"></span></div>
+      </section>
+
+      <div class="nav-pasos">
+        <button type="button" class="boton" id="paso-atras">Atrás</button>
+        <button type="button" class="boton prim" id="paso-sigue">Siguiente</button>
+      </div>
+    </fieldset>
+    <aside class="nueva-lado oculto"><div class="panel" id="lado-nueva"></div></aside>
+  </form>
+</div>

@@ -16,6 +16,7 @@ import { json, leerJson, enviarArchivo, texto } from './lib/http.mjs';
 import { esLocal, sesionValida, iniciarSesion, cerrarSesion } from './lib/sesion.mjs';
 import { slugValido } from './lib/clases.mjs';
 import { manejarRutasClases } from './rutas/clases.mjs';
+import { manejarRutasProyectos } from './rutas/proyectos.mjs';
 import { manejarRutasImagenes } from './rutas/imagenes.mjs';
 import { manejarRutasVoces } from './rutas/voces.mjs';
 import { manejarRutasIntegraciones, driveConectando, iniciarColaRedes } from './rutas/integraciones.mjs';
@@ -145,7 +146,7 @@ async function rutaApi(req, res, url) {
   }
 
   const ctx = { puerto: PUERTO, actualizarEnv };
-  for (const fn of [manejarRutasClases, manejarRutasImagenes, manejarRutasVoces, manejarRutasIntegraciones]) {
+  for (const fn of [manejarRutasProyectos, manejarRutasClases, manejarRutasImagenes, manejarRutasVoces, manejarRutasIntegraciones]) {
     const r = await fn(req, res, url, ctx);
     if (r !== false) return r;
   }

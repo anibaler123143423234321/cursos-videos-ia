@@ -213,7 +213,10 @@ export function plan(slug) {
   const mes = previo.mes || `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
   // las dos opciones de la web van en carpetas separadas: laminas del docente (imagenes) o laminas HTML animadas
   const tipo = (clase.diapositivas || []).some(d => d.tipo === 'imagen') ? 'Video con láminas' : 'Video con HTML';
-  const ruta = [limpio(process.env.DRIVE_CARPETA) || 'Videos de clases IA', mes, limpio(clase.curso) || 'Sin curso', tipo, limpio(clase.modulo) || 'Sin modulo', slug];
+  const nombreProyecto = limpio((clase.proyecto && clase.proyecto.nombre) || clase.curso) || 'Sin curso';
+  const sesPrefijo = clase.proyecto && clase.proyecto.sesion ? `S${String(clase.proyecto.sesion).padStart(2, '0')}-` : '';
+  const carpetaNombre = previo.carpetaNombre || `${sesPrefijo}${slug}`;
+  const ruta = [limpio(process.env.DRIVE_CARPETA) || 'Videos de clases IA', mes, nombreProyecto, tipo, limpio(clase.modulo) || 'Sin modulo', carpetaNombre];
   const archivos = [];
   const agregar = (rel, nombre = path.basename(rel), sub = null) => { const a = path.join(RAIZ, rel); if (fs.existsSync(a)) archivos.push({ f: a, nombre, sub }); };
   agregar(path.join('salidas', `${slug}.mp4`));
@@ -221,7 +224,7 @@ export function plan(slug) {
   for (const n of ['clase.json', 'diapositivas.js', 'ficha.json', 'ficha.txt']) agregar(path.join('clases', slug, n));
   const laminas = path.join(dir, 'laminas');
   if (fs.existsSync(laminas)) for (const n of fs.readdirSync(laminas).sort()) if (/\.(jpe?g|png|webp)$/i.test(n)) agregar(path.join('clases', slug, 'laminas', n), n, 'laminas');
-  return { dir, mes, ruta, archivos, previo };
+  return { dir, mes, ruta, carpetaNombre, archivos, previo };
 }
 
 export async function subirClase(slug, { prueba = false } = {}) {
@@ -249,7 +252,7 @@ export async function subirClase(slug, { prueba = false } = {}) {
       fs.copyFileSync(a.f, path.join(d, a.nombre));
       console.log('ok');
     }
-    fs.writeFileSync(path.join(p.dir, 'drive.json'), JSON.stringify({ mes: p.mes, ruta: p.ruta.join(' / '), local: destino, subido: new Date().toISOString() }, null, 2));
+    fs.writeFileSync(path.join(p.dir, 'drive.json'), JSON.stringify({ mes: p.mes, ruta: p.ruta.join(' / '), carpetaNombre: p.carpetaNombre, local: destino, subido: new Date().toISOString() }, null, 2));
     console.log(`[OK] Copiado a ${destino}\n     Google Drive para escritorio lo sube solo (mira el icono de la nube).`);
     return destino;
   }
@@ -266,7 +269,7 @@ export async function subirClase(slug, { prueba = false } = {}) {
     console.log('ok');
   }
   const enlace = `https://drive.google.com/drive/folders/${padre}`;
-  fs.writeFileSync(path.join(p.dir, 'drive.json'), JSON.stringify({ mes: p.mes, ruta: p.ruta.join(' / '), carpeta: padre, enlace, subido: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(path.join(p.dir, 'drive.json'), JSON.stringify({ mes: p.mes, ruta: p.ruta.join(' / '), carpeta: padre, carpetaNombre: p.carpetaNombre, enlace, subido: new Date().toISOString() }, null, 2));
   console.log(`[OK] En Google Drive: ${p.ruta.join(' / ')}\n     ${enlace}`);
   return enlace;
 }

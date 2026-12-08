@@ -1,7 +1,7 @@
 import { $, $$, esc, mmss, dos, MB, crecer, paginador, paginaValida } from '../../core/dom.js';
 import { ico } from '../../core/iconos.js';
 import { ctx } from '../../core/estado.js';
-import { TIPOS, AVATARES_CATALOGO } from '../../core/constantes.js';
+import { TIPOS, AVATARES_CATALOGO, VOCES } from '../../core/constantes.js';
 import { aviso, confirmar, sugerirUrlApp, esPromptCaptura } from '../../core/ui.js';
 import { enlazarDictado } from '../../core/dictado.js';
 import { imagenAJpg, blobDe } from '../../core/archivos.js';
@@ -20,6 +20,7 @@ import {
 } from '../../api/clases.api.js';
 import { generarImagen } from '../../api/imagenes.api.js';
 import { planVozClonada } from '../../api/sistema.api.js';
+import { listarProyectos, agregarClaseAProyecto } from '../../api/proyectos.api.js';
 import {
   hooks,
   EJEMPLOS,
@@ -30,8 +31,9 @@ import {
   programarEscena,
   disenoClase,
   pintarVista,
+  motivoVozDesactualizada,
 } from './estado-editor.js';
-import { pintarCargaVoz } from './reproductor.js';
+import { pintarCargaVoz, pintarEstadoVoz } from './reproductor.js';
 import { seleccionar, pintarPistas, pintarMiniaturas, actualizarClip, agregarBloque, usarPlantilla } from './linea-tiempo.js';
 import { pintarProps } from './propiedades.js';
 import { fichaVoz } from './publicar.js';
@@ -672,10 +674,27 @@ export function pintarVoz(cont) {
     `<label class="opcion"><input type="radio" name="v-prov" value="${valor}" ${(v.proveedor || 'auto') === valor ? 'checked' : ''}>
     <span class="modo-ico">${ico(icono, 16)}</span><span><b>${titulo}</b><small>${detalle}</small></span></label>`;
 
+  const textoEstadoVozPanel = () => {
+    const mot = motivoVozDesactualizada();
+    const provActual = ((ed.voz && ed.voz.proveedor) || '').split(' (')[0];
+    const provElegido = VOCES[(ed.clase.voz && ed.clase.voz.proveedor) || 'auto'] || (ed.clase.voz && ed.clase.voz.proveedor) || '';
+    if (mot === 'modelo') {
+      return `Audio actual: ${provActual || 'anterior'}. Elegiste «${provElegido}»: genera la voz otra vez para reemplazar el audio anterior.`;
+    }
+    if (mot === 'texto') {
+      return 'Cambiaste el texto: la vista previa usa tiempos estimados hasta que generes la voz otra vez.';
+    }
+    if (mot === 'sin') {
+      return 'Todavía no hay voz: la vista previa usa tiempos estimados y no suena.';
+    }
+    return `La voz está al día${provActual ? ` (${provActual})` : ''}: dale play para oírla.`;
+  };
+
   cont.innerHTML = `
   <section class="panel">
-    <div class="panel-cab"><div><h2>Voz de la vista previa</h2><p class="muted">${ed.real ? 'La voz está al día con el texto: dale play para oírla.' : ed.voz ? 'Cambiaste el texto: la vista previa usa tiempos estimados hasta que generes la voz otra vez.' : 'Todavía no hay voz: la vista previa usa tiempos estimados y no suena.'}</p></div></div>
-    <button class="boton ${ed.real ? '' : 'lima'} ancho" id="b-generar-voz">${ico('ondas')}${ed.voz ? 'Generar la voz otra vez' : 'Generar la voz'} · ≈ 1 min</button>
+    <div class="panel-cab"><div><h2>Voz de la vista previa</h2><p class="muted" id="voz-panel-msg">${esc(textoEstadoVozPanel())}</p></div></div>
+    ${ed.voz && ed.voz.aviso ? `<div class="aviso-caja" style="margin-bottom:10px">${ico('alerta', 15)}<span>${esc(ed.voz.aviso)}</span></div>` : ''}
+    <button class="boton ${motivoVozDesactualizada() ? 'lima' : ''} ancho" id="b-generar-voz">${ico('ondas')}${motivoVozDesactualizada() === 'modelo' ? 'Reemplazar la voz con este modelo' : ed.voz ? 'Generar la voz otra vez' : 'Generar la voz'} · ≈ 1 min</button>
   </section>
   <section class="panel">
     <div class="panel-cab"><div><h2>Voz del avatar</h2><p class="muted">Con qué voz habla el avatar en esta clase.</p></div></div>
@@ -723,6 +742,9 @@ export function pintarVoz(cont) {
     };
     fichaVoz();
     sucio();
+    const msgEl = $('#voz-panel-msg', cont);
+    if (msgEl) msgEl.textContent = textoEstadoVozPanel();
+    pintarEstadoVoz();
   };
 
   const pintarPlanHF = async () => {
@@ -1011,7 +1033,30 @@ export function pintarDatos(cont) {
     ['docente', 'Docente que revisó'],
     ['institucion', 'Institución'],
   ];
+  const proy = c.proyecto && c.proyecto.id ? c.proyecto : null;
   cont.innerHTML = `
+    <section class="panel">
+      <div class="panel-cab">
+        <div>
+          <h2>Proyecto y sesión</h2>
+          <p class="muted">Agrupa esta clase junto con las demás sesiones del mismo curso.</p>
+        </div>
+        ${proy ? `<div class="acciones"><a class="boton chico" href="#/proyecto/${esc(proy.id)}">${ico('capas', 14)}Abrir proyecto</a></div>` : ''}
+      </div>
+      <div class="campos2">
+        <div>
+          <label for="d-proy-sel">Proyecto</label>
+          <select id="d-proy-sel"><option value="">Cargando proyectos…</option></select>
+        </div>
+        <div>
+          <label for="d-proy-ses">Número de sesión</label>
+          <input type="text" id="d-proy-ses" class="mono" value="${esc(proy ? proy.sesion || 1 : 1)}" placeholder="1">
+        </div>
+      </div>
+      <div class="acciones" style="margin-top:10px">
+        <button type="button" class="boton chico" id="b-mover-proy-ed">${ico('check', 14)}Aplicar proyecto y sesión</button>
+      </div>
+    </section>
     <section class="panel">
       <div class="panel-cab"><div><h2>Datos de la clase</h2><p class="muted">El avatar aparece en el recuadro de cámara; el docente, abajo a la derecha del video.</p></div></div>
       <div class="campos2">${campos.map(([k, n]) => `<div><label for="d-${k}">${n}</label><input type="text" id="d-${k}" data-k="${k}" value="${esc(c[k])}"></div>`).join('')}</div>
@@ -1020,6 +1065,37 @@ export function pintarDatos(cont) {
       <div class="panel-cab"><div><h2>Zona de peligro</h2><p class="muted">Elimina permanentemente la carpeta de la clase y sus videos generados de tu disco.</p></div>
         <div class="acciones"><button class="boton peligro" id="b-borrar">${ico('basura')}Eliminar del disco</button></div></div>
     </section>`;
+
+  listarProyectos()
+    .then(lista => {
+      const sel = $('#d-proy-sel', cont);
+      if (!sel) return;
+      sel.innerHTML = lista
+        .map(p => `<option value="${esc(p.id)}" ${proy && proy.id === p.id ? 'selected' : ''}>${esc(p.nombre)} (${p.totalSesiones} ${p.totalSesiones === 1 ? 'sesión' : 'sesiones'})</option>`)
+        .join('');
+    })
+    .catch(() => {});
+
+  $('#b-mover-proy-ed', cont).onclick = async () => {
+    const pid = $('#d-proy-sel', cont).value;
+    const ses = Math.max(1, parseInt($('#d-proy-ses', cont).value, 10) || 1);
+    if (!pid) return;
+    const btn = $('#b-mover-proy-ed', cont);
+    btn.disabled = true;
+    try {
+      const proyAct = await agregarClaseAProyecto(pid, ed.slug, ses);
+      c.proyecto = { id: proyAct.id, nombre: proyAct.nombre, sesion: ses };
+      const volverEl = $('.ed2-volver');
+      if (volverEl) volverEl.href = `#/proyecto/${encodeURIComponent(proyAct.id)}`;
+      const temaEl = $('#ed-tema');
+      if (temaEl) temaEl.textContent = `S${dos(ses)} · ${c.tema || ''}`;
+      aviso(`Movida a «${proyAct.nombre}» como Sesión ${dos(ses)}`);
+      pintarDatos(cont);
+    } catch (err) {
+      aviso(err.message || 'No se pudo cambiar de proyecto', true);
+      btn.disabled = false;
+    }
+  };
   $$('[data-k]', cont).forEach(i => {
     i.oninput = () => {
       c[i.dataset.k] = i.value;

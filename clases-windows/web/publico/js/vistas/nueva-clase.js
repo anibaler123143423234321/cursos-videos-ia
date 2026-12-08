@@ -6,15 +6,32 @@ import { aviso } from '../core/ui.js';
 import { enlazarDictado, detenerDictado } from '../core/dictado.js';
 import { aLaminas } from '../core/archivos.js';
 import { crearClase, crearClaseStream } from '../api/clases.api.js';
+import { listarProyectos, generarTemarioProyecto } from '../api/proyectos.api.js';
+import { crearInspectorCreacion } from '../componentes/inspector-creacion.js';
 
 /**
  * Vista asistente para crear una nueva clase (con dictado Google, IA o láminas PDF/imagen).
+ * Si es primera sesión crea automáticamente un proyecto (con opción de temario >= 8 clases);
+ * al continuar genera SOLO el video seleccionado y guarda las demás clases pendientes en el proyecto.
  */
-export async function vistaNueva() {
+export async function vistaNueva({ proyectoId = '', planNum = 0 } = {}) {
   ctx.editor = null;
   await cargarHtml('nueva-clase', ctx.app);
   const f = $('#f-nueva');
   if (!f) return;
+
+  let proyectos = [];
+  try {
+    proyectos = await listarProyectos();
+  } catch {
+    proyectos = [];
+  }
+  const proyectoPorId = id => proyectos.find(p => p.id === id) || null;
+  let proyectoAplicadoId = '';
+  let temarioPropuesto = []; // temario IA generado para un proyecto nuevo (mín. 8 clases)
+  let descripcionPropuesta = '';
+  let telemetriaTemario = null;
+  let planSeleccionado = Number(planNum) || 0;
 
   let laminas = [];
   const conImagenes = () => f.laminas.value === 'imagen';
@@ -55,7 +72,13 @@ export async function vistaNueva() {
       return false;
     }
     if (paso === 3 && (!img || f.modo.value === 'manual') && !f.tema.value.trim()) {
-      aviso('Escribe el tema de la clase', true);
+      const modoProy = (f.proyecto_modo && f.proyecto_modo.value) || 'nuevo';
+      const nomProy = f.proyecto_nombre ? f.proyecto_nombre.value.trim() : '';
+      if (!img && f.modo.value !== 'manual' && modoProy !== 'existente' && nomProy && !temarioPropuesto.length) {
+        lanzarGenerarTemario();
+        return false;
+      }
+      aviso('Escribe el tema de la clase o pulsa «Proponer temario con IA»', true);
       $('#n-tema').focus();
       return false;
     }
@@ -68,6 +91,10 @@ export async function vistaNueva() {
   f.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
       e.preventDefault();
+      if (e.target.id === 'n-proy-nom' && !temarioPropuesto.length) {
+        lanzarGenerarTemario();
+        return;
+      }
       $('#paso-sigue').click();
     }
   });
@@ -182,6 +209,7 @@ export async function vistaNueva() {
   const lado = () => {
     $('#lado-nueva').innerHTML = `<h3>Resumen</h3>
       <dl class="resumen-lista">
+        <div><dt>Proyecto</dt><dd id="r-proyecto"></dd></div>
         <div><dt>Tema</dt><dd id="r-tema"></dd></div>
         <div><dt>Láminas</dt><dd id="r-laminas"></dd></div>
         <div><dt>Guion</dt><dd id="r-modo"></dd></div>
@@ -192,11 +220,298 @@ export async function vistaNueva() {
       <div class="nota-lima">${ico('info')}<span id="r-nota"></span></div>`;
   };
 
+  const aplicarItemPlanAFormulario = item => {
+    if (!item) return;
+    planSeleccionado = Number(item.numero) || 1;
+    if (item.titulo && f.tema) f.tema.value = item.titulo;
+    if (item.modulo && f.modulo) f.modulo.value = item.modulo;
+    if (item.objetivo && f.objetivo) f.objetivo.value = item.objetivo;
+    if (Array.isArray(item.puntos) && item.puntos.length && f.puntos) f.puntos.value = item.puntos.join('\n');
+    if (item.ejemplo && f.ejemplo) f.ejemplo.value = item.ejemplo;
+    if (item.reto && f.reto) f.reto.value = item.reto;
+    actualizar();
+  };
+
+  const pintarTemarioPropuesto = () => {
+    const cont = $('#zona-temario-propuesto');
+    if (!cont) return;
+    if (!temarioPropuesto.length) {
+      cont.classList.add('oculto');
+      cont.innerHTML = '';
+      return;
+    }
+    cont.classList.remove('oculto');
+    if (!temarioPropuesto.some(x => x.numero === planSeleccionado)) {
+      planSeleccionado = temarioPropuesto[0].numero;
+    }
+
+    // Agrupar por módulo manteniendo orden
+    const grupos = [];
+    for (const it of temarioPropuesto) {
+      let g = grupos.find(x => x.modulo === it.modulo);
+      if (!g) {
+        g = { modulo: it.modulo, items: [] };
+        grupos.push(g);
+      }
+      g.items.push(it);
+    }
+
+    const metaIA = telemetriaTemario && telemetriaTemario.modelo
+      ? `${telemetriaTemario.proveedor || 'IA'} · ${telemetriaTemario.modelo}${telemetriaTemario.duracionMs ? ` · ${(telemetriaTemario.duracionMs / 1000).toFixed(1)}s` : ''}`
+      : 'Temario con IA';
+
+    cont.innerHTML = `
+      <div class="temario-prop-cab">
+        <div>
+          <strong>Temario del proyecto (${temarioPropuesto.length} clases en ${grupos.length} módulos)</strong>
+          <small class="ayuda">${esc(metaIA)} · Al pulsar Siguiente se generará <b>solo el video marcado</b>; el resto queda guardado en el proyecto.</small>
+        </div>
+        <div class="acciones">
+          <button type="button" class="boton chico" id="b-temario-agregar">${ico('mas', 13)}Agregar tema</button>
+          <button type="button" class="boton chico" id="b-temario-regen">${ico('recargar', 13)}Regenerar</button>
+        </div>
+      </div>
+      <div class="temario-modulos">
+        ${grupos
+          .map(
+            g => `
+          <div class="temario-mod">
+            <div class="temario-mod-tit">${ico('capas', 14)}<span>${esc(g.modulo)}</span></div>
+            <ol class="temario-lista">
+              ${g.items
+                .map(it => {
+                  const sel = it.numero === planSeleccionado;
+                  return `
+                <li class="temario-item ${sel ? 'activo' : ''}" data-plan-num="${it.numero}">
+                  <button type="button" class="temario-sel-btn" data-sel-plan="${it.numero}" title="Elegir esta clase para generar primero">
+                    <span class="temario-num">${dos(it.numero)}</span>
+                  </button>
+                  <div class="temario-item-body">
+                    <div class="temario-item-fila">
+                      <input type="text" class="temario-inp" data-edit-plan="${it.numero}" value="${esc(it.titulo)}" aria-label="Título de clase ${it.numero}">
+                      ${sel ? '<span class="pildora lima">Video a generar ahora</span>' : '<span class="pildora">Pendiente en proyecto</span>'}
+                      ${temarioPropuesto.length > 1 ? `<button type="button" class="icono-boton peligro" data-del-plan="${it.numero}" title="Quitar tema">${ico('x', 14)}</button>` : ''}
+                    </div>
+                    ${it.objetivo ? `<small class="temario-obj">${esc(it.objetivo)}</small>` : ''}
+                  </div>
+                </li>`;
+                })
+                .join('')}
+            </ol>
+          </div>`,
+          )
+          .join('')}
+      </div>`;
+
+    cont.querySelectorAll('[data-sel-plan]').forEach(b => {
+      b.onclick = () => {
+        const it = temarioPropuesto.find(x => x.numero === +b.dataset.selPlan);
+        if (it) {
+          aplicarItemPlanAFormulario(it);
+          pintarTemarioPropuesto();
+        }
+      };
+    });
+    cont.querySelectorAll('[data-edit-plan]').forEach(inp => {
+      inp.oninput = () => {
+        const it = temarioPropuesto.find(x => x.numero === +inp.dataset.editPlan);
+        if (!it) return;
+        it.titulo = inp.value;
+        if (it.numero === planSeleccionado && f.tema) {
+          f.tema.value = inp.value;
+          resumen();
+        }
+      };
+    });
+    cont.querySelectorAll('[data-del-plan]').forEach(btn => {
+      btn.onclick = () => {
+        const num = +btn.dataset.delPlan;
+        temarioPropuesto = temarioPropuesto
+          .filter(x => x.numero !== num)
+          .map((x, idx) => ({ ...x, numero: idx + 1 }));
+        if (planSeleccionado === num && temarioPropuesto[0]) {
+          aplicarItemPlanAFormulario(temarioPropuesto[0]);
+        }
+        pintarTemarioPropuesto();
+      };
+    });
+    const bAgr = $('#b-temario-agregar', cont);
+    if (bAgr) {
+      bAgr.onclick = () => {
+        const ult = temarioPropuesto[temarioPropuesto.length - 1];
+        const nuevo = {
+          numero: temarioPropuesto.length + 1,
+          moduloNum: ult ? ult.moduloNum : 1,
+          modulo: ult ? ult.modulo : '1.- Módulo principal',
+          titulo: `Nueva clase práctica ${temarioPropuesto.length + 1}`,
+          objetivo: '',
+          puntos: [],
+          ejemplo: '',
+          reto: '',
+          claseSlug: '',
+        };
+        temarioPropuesto.push(nuevo);
+        pintarTemarioPropuesto();
+      };
+    }
+    const bReg = $('#b-temario-regen', cont);
+    if (bReg) bReg.onclick = () => lanzarGenerarTemario();
+  };
+
+  const lanzarGenerarTemario = async () => {
+    const nombreProy = (f.proyecto_nombre && f.proyecto_nombre.value.trim()) || (f.tema && f.tema.value.trim()) || (f.curso && f.curso.value.trim());
+    if (!nombreProy) {
+      aviso('Escribe primero el nombre del proyecto (ej.: GitHub Copilot IA)', true);
+      $('#n-proy-nom')?.focus();
+      return;
+    }
+    if (f.proyecto_nombre && !f.proyecto_nombre.value.trim()) f.proyecto_nombre.value = nombreProy;
+    const btn = $('#b-gen-temario');
+    const cant = Math.max(8, Number($('#n-temario-cant')?.value || 8));
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="anillo-carga"></span><span>Diseñando ${cant} clases…</span>`;
+    }
+    try {
+      const res = await generarTemarioProyecto({
+        nombre: nombreProy,
+        nivel: (f.nivel && f.nivel.value) || 'Básico',
+        curso: (f.curso && f.curso.value.trim()) || nombreProy,
+        cantidad: cant,
+        modo: (f.modo && f.modo.value === 'claude') ? 'claude' : 'gratis',
+      });
+      temarioPropuesto = Array.isArray(res.temario) ? res.temario : [];
+      descripcionPropuesta = res.descripcion || '';
+      telemetriaTemario = res.telemetria || null;
+      if (f.curso && !f.curso.value.trim()) f.curso.value = nombreProy;
+      if (temarioPropuesto[0]) {
+        aplicarItemPlanAFormulario(temarioPropuesto[0]);
+      }
+      pintarTemarioPropuesto();
+      aviso(`Temario listo con ${temarioPropuesto.length} clases · Video 1 seleccionado`);
+    } catch (err) {
+      aviso(err.message || 'No se pudo generar el temario', true);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `${ico('chispas', 14)}<span>Proponer temario con IA</span>`;
+      }
+    }
+  };
+
+  const sincronizarUIProyecto = ({ heredar = false } = {}) => {
+    const modoProy = (f.proyecto_modo && f.proyecto_modo.value) || 'nuevo';
+    const sel = $('#n-proy-id');
+    const lblEx = $('#lbl-proy-existente');
+    if (lblEx) {
+      const inpEx = lblEx.querySelector('input');
+      if (inpEx) inpEx.disabled = !proyectos.length;
+      lblEx.style.opacity = proyectos.length ? '' : '.5';
+    }
+    const esExistente = modoProy === 'existente' && proyectos.length > 0;
+    $('#zona-proy-nuevo')?.classList.toggle('oculto', esExistente);
+    $('#zona-proy-existente')?.classList.toggle('oculto', !esExistente);
+
+    const pActivo = esExistente && sel ? proyectoPorId(sel.value) : null;
+    const prevBox = $('#proy-previas-box');
+    const banner = $('#proy-banner-nueva');
+
+    if (pActivo) {
+      const itemPlan = planSeleccionado
+        ? (pActivo.temario || []).find(it => it.numero === planSeleccionado)
+        : pActivo.siguientePendiente || null;
+      if (heredar && proyectoAplicadoId !== pActivo.id) {
+        proyectoAplicadoId = pActivo.id;
+        if (pActivo.curso) f.curso.value = pActivo.curso;
+        if (pActivo.modulo) f.modulo.value = pActivo.modulo;
+        if (pActivo.nivel && f.nivel) f.nivel.value = pActivo.nivel;
+        if (pActivo.avatar) f.avatar.value = pActivo.avatar;
+        if (pActivo.rol_avatar) f.rol_avatar.value = pActivo.rol_avatar;
+        if (pActivo.docente) f.docente.value = pActivo.docente;
+        if (itemPlan && !f.tema.value.trim()) {
+          aplicarItemPlanAFormulario(itemPlan);
+        }
+      }
+      if (banner) {
+        banner.classList.remove('oculto');
+        const numMostrar = itemPlan ? itemPlan.numero : pActivo.siguienteSesion;
+        banner.innerHTML = `${ico('capas', 18)}<div><b>Proyecto «${esc(pActivo.nombre)}» · Creando Clase ${dos(numMostrar)}${pActivo.planTotal ? ` de ${pActivo.planTotal}` : ''}${itemPlan ? `: ${esc(itemPlan.titulo)}` : ''}</b>
+          Hereda curso, nivel, estilo visual, avatar y voz. Además la IA conoce las ${pActivo.totalSesiones} sesiones previas para continuar sin repetirse.</div>
+          <a class="boton chico" href="#/proyecto/${esc(pActivo.id)}">Ver proyecto</a>`;
+      }
+      if (prevBox) {
+        const prevs = pActivo.sesiones || [];
+        const pendientes = (pActivo.temario || []).filter(it => !it.claseSlug);
+        prevBox.classList.toggle('oculto', !prevs.length && !pendientes.length);
+        if (prevs.length || pendientes.length) {
+          prevBox.innerHTML = `
+            ${
+              pendientes.length
+                ? `<div class="proy-pend-picks"><b>Clases pendientes en el temario (clic para rellenar):</b>
+                    <div class="proy-pend-chips">${pendientes
+                      .slice(0, 8)
+                      .map(
+                        it =>
+                          `<button type="button" class="proy-pend-chip ${itemPlan && itemPlan.numero === it.numero ? 'activo' : ''}" data-pick-pend="${it.numero}"><b>${dos(it.numero)}</b>${esc(it.titulo)}</button>`,
+                      )
+                      .join('')}</div></div>`
+                : ''
+            }
+            ${
+              prevs.length
+                ? `<div style="${pendientes.length ? 'margin-top:8px' : ''}"><b>Contexto automático para la IA (${prevs.length} ${prevs.length === 1 ? 'sesión previa' : 'sesiones previas'}):</b>
+                    <ul>${prevs.slice(-5).map(s => `<li><b>S${dos((s.proyecto && s.proyecto.sesion) || 1)}:</b> ${esc(s.tema)}</li>`).join('')}</ul></div>`
+                : ''
+            }`;
+          prevBox.querySelectorAll('[data-pick-pend]').forEach(btn => {
+            btn.onclick = () => {
+              const elegido = (pActivo.temario || []).find(it => it.numero === +btn.dataset.pickPend);
+              if (elegido) {
+                aplicarItemPlanAFormulario(elegido);
+                sincronizarUIProyecto({ heredar: false });
+              }
+            };
+          });
+        }
+      }
+    } else {
+      proyectoAplicadoId = '';
+      if (banner) banner.classList.add('oculto');
+      if (prevBox) prevBox.classList.add('oculto');
+    }
+  };
+
+  const poblarProyectos = () => {
+    const sel = $('#n-proy-id');
+    if (!sel) return;
+    sel.innerHTML = proyectos
+      .map(p => `<option value="${esc(p.id)}">${esc(p.nombre)} · ${p.totalSesiones} ${p.totalSesiones === 1 ? 'sesión' : 'sesiones'} → Sesión ${dos(p.siguienteSesion)}</option>`)
+      .join('');
+    if (proyectoId && proyectoPorId(proyectoId)) {
+      const rEx = f.querySelector('input[name="proyecto_modo"][value="existente"]');
+      if (rEx) rEx.checked = true;
+      sel.value = proyectoId;
+      sincronizarUIProyecto({ heredar: true });
+    } else {
+      sincronizarUIProyecto({ heredar: false });
+    }
+  };
+
   const resumen = () => {
     const modo = f.modo.value;
     const img = conImagenes();
     const manual = modo === 'manual';
     const n = laminas.length;
+    const modoProy = (f.proyecto_modo && f.proyecto_modo.value) || 'nuevo';
+    const pSel = modoProy === 'existente' ? proyectoPorId($('#n-proy-id')?.value) : null;
+    if ($('#r-proyecto')) {
+      const nomNuevo = (f.proyecto_nombre && f.proyecto_nombre.value.trim()) || f.curso.value.trim() || f.tema.value.trim() || 'Automático';
+      $('#r-proyecto').textContent = pSel
+        ? `${pSel.nombre} · S${dos(planSeleccionado || pSel.siguienteSesion)}`
+        : temarioPropuesto.length
+          ? `Nuevo (${nomNuevo}) · Video ${dos(planSeleccionado || 1)} de ${temarioPropuesto.length}`
+          : `Nuevo (${nomNuevo}) · S01`;
+    }
     $('#r-tema').textContent = f.tema.value.trim() || (img && !manual ? 'Según la 1.ª lámina' : 'Sin tema');
     $('#r-laminas').textContent = img ? `${n} imagen${n === 1 ? '' : 'es'}` : 'HTML animadas';
     $('#r-modo').textContent = manual ? 'Tu texto' : modo === 'gratis' ? 'IA gratis' : 'Claude';
@@ -254,10 +569,16 @@ export async function vistaNueva() {
   f.addEventListener('input', actualizar);
   f.addEventListener('change', e => {
     if (e.target.name === 'laminas') pintarModos();
+    if (e.target.name === 'proyecto_modo' || e.target.name === 'proyecto_id') {
+      sincronizarUIProyecto({ heredar: true });
+    }
     actualizar();
   });
+  const btnTemario = $('#b-gen-temario');
+  if (btnTemario) btnTemario.onclick = lanzarGenerarTemario;
   pintarModos();
   lado();
+  poblarProyectos();
   pintarLaminas();
   enlazarDictado(f);
   irPaso(1);
@@ -271,6 +592,17 @@ export async function vistaNueva() {
     delete ficha.modo;
     delete ficha.guion;
     delete ficha.laminas;
+    if (ficha.proyecto_modo === 'existente') {
+      delete ficha.proyecto_nombre;
+      if (planSeleccionado) ficha.plan_numero = planSeleccionado;
+    } else {
+      delete ficha.proyecto_id;
+      if (temarioPropuesto.length) {
+        ficha.proyecto_temario = temarioPropuesto;
+        if (descripcionPropuesta) ficha.proyecto_descripcion = descripcionPropuesta;
+        ficha.plan_numero = planSeleccionado || 1;
+      }
+    }
     if (img && !laminas.length) {
       aviso('Sube tus láminas (PNG, JPG o PDF)', true);
       irPaso(1);
@@ -298,76 +630,77 @@ export async function vistaNueva() {
     const lateral = $('.nueva-lado', f);
     if (lateral) lateral.classList.remove('oculto');
     f.classList.remove('sin-resumen');
-    if (modo !== 'manual') f.classList.add('en-vivo');
-    const inicio = Date.now();
-    $('#lado-nueva').innerHTML =
-      modo === 'manual'
-        ? '<div class="generando"><div class="orbita"></div><h3>Creando la clase…</h3></div>'
-        : `<div class="generando">
-        <div class="orbita"></div>
-        <h3>${img ? 'La IA está mirando tus láminas' : 'La IA está escribiendo tu clase'}</h3>
-        <p class="ia-fase-txt" id="ia-fase-txt">${img ? 'Preparando láminas…' : 'Conectando con la IA…'}</p>
-        <div class="ia-stream-meta">
-          <div class="cronometro" id="crono">0:00</div>
-          <span class="pildora lima" id="ia-palabras">0 palabras</span>
-        </div>
-        <div class="ia-stream-box" id="ia-stream" aria-live="polite"><span id="ia-stream-txt">${ctx.estado && ctx.estado.streaming ? 'Esperando las primeras palabras…' : 'El servidor local es de una versión anterior: la clase se está creando, pero para ver las palabras en vivo cierra y vuelve a abrir INICIAR-WEB.bat.'}</span><span class="ia-cursor" aria-hidden="true"></span></div>
-        <ol class="pasos-ia" id="pasos-ia">
-          <li data-step="1" class="activo"><b>1</b>${img ? 'Lo que dice la voz en cada lámina' : 'Guion, agenda y pronunciación'}</li>
-          <li data-step="2"><b>2</b>${img ? 'Agenda y pronunciación' : 'Diapositivas HTML animadas'}</li>
-          ${img ? '' : '<li data-step="3"><b>3</b>Imágenes reales automáticas</li>'}
-          <li data-step="${img ? 3 : 4}"><b>${img ? 3 : 4}</b>Se abre el editor para que revises</li>
-        </ol>
-        <p class="ayuda" style="margin-top:14px">No cierres esta pestaña.</p></div>`;
-    const reloj = setInterval(() => {
-      const c = $('#crono');
-      if (c) c.textContent = mmss((Date.now() - inicio) / 1000);
-      else clearInterval(reloj);
-    }, 500);
-    let textoVivo = '';
-    const actualizarPasoIa = n => {
-      const lista = $('#pasos-ia');
-      if (!lista) return;
-      lista.querySelectorAll('li[data-step]').forEach(li => {
-        const k = +li.dataset.step;
-        li.classList.toggle('hecho', k < n);
-        li.classList.toggle('activo', k === n);
-      });
+
+    if (modo === 'manual') {
+      $('#lado-nueva').innerHTML = '<div class="generando"><div class="orbita"></div><h3>Creando la clase…</h3></div>';
+      try {
+        const cuerpo = { ficha, modo, guion };
+        if (img) cuerpo.laminas = laminas.map(l => l.url);
+        const r = await crearClase(cuerpo);
+        location.hash = `#/clase/${r.slug}`;
+        const msgMan = r.proyecto
+          ? `${r.proyectoCreado ? 'Proyecto creado' : 'Sesión agregada'}: «${r.proyecto.nombre}» · Sesión ${dos(r.sesion || 1)}`
+          : 'Clase creada: revisa el guion y las diapositivas';
+        setTimeout(() => aviso(msgMan), 600);
+      } catch (err) {
+        aviso(err.message, true);
+        $('#fs-nueva').disabled = false;
+        lado();
+        resumen();
+      }
+      return;
+    }
+
+    f.classList.add('en-vivo', 'modo-inspector');
+    let inspector = null;
+    const limpiarInspector = () => {
+      if (inspector) {
+        inspector.destruir();
+        inspector = null;
+      }
     };
-    try {
-      const cuerpo = { ficha, modo, guion };
-      if (img) cuerpo.laminas = laminas.map(l => l.url);
-      const r =
-        modo === 'manual'
-          ? await crearClase(cuerpo)
-          : await crearClaseStream(cuerpo, {
-              onFase: ({ paso: pFase, mensaje }) => {
-                const el = $('#ia-fase-txt');
-                if (el && mensaje) el.textContent = mensaje;
-                if (pFase) actualizarPasoIa(pFase);
-              },
-              onDelta: ({ texto: trozo }) => {
-                if (!trozo) return;
-                textoVivo += trozo;
-                const txtEl = $('#ia-stream-txt');
-                const boxEl = $('#ia-stream');
-                const cntEl = $('#ia-palabras');
-                if (txtEl) txtEl.textContent = textoVivo;
-                if (cntEl) cntEl.textContent = `${palabras(textoVivo)} palabras`;
-                if (boxEl) boxEl.scrollTop = boxEl.scrollHeight;
-              },
-            });
-      clearInterval(reloj);
-      location.hash = `#/clase/${r.slug}`;
-      const msgOk = r.aviso || (r.imagenesAuto ? `Clase creada con ${r.imagenesAuto} imágenes reales automáticas` : 'Clase creada: revisa el guion y las diapositivas');
-      setTimeout(() => aviso(msgOk, !!r.aviso), 600);
-    } catch (err) {
-      clearInterval(reloj);
-      aviso(err.message, true);
-      f.classList.remove('en-vivo');
+    const volverAlFormulario = () => {
+      limpiarInspector();
+      f.classList.remove('en-vivo', 'modo-inspector');
       $('#fs-nueva').disabled = false;
       lado();
       resumen();
+      irPaso(paso);
+    };
+    const abrirEditor = slugCreado => {
+      limpiarInspector();
+      if (slugCreado) location.hash = `#/clase/${slugCreado}`;
+    };
+
+    inspector = crearInspectorCreacion($('#lado-nueva'), {
+      esLaminas: img,
+      temaInicial: String(ficha.tema || '').trim(),
+      modo,
+      alVolver: volverAlFormulario,
+      alAbrirEditor: abrirEditor,
+    });
+    window.addEventListener('hashchange', limpiarInspector, { once: true });
+
+    try {
+      const cuerpo = { ficha, modo, guion };
+      if (img) cuerpo.laminas = laminas.map(l => l.url);
+      const r = await crearClaseStream(cuerpo, {
+        onEvento: (ev, payload) => {
+          if (inspector) inspector.manejarEvento(ev, payload);
+        },
+      });
+      if (inspector) inspector.marcarListo(r);
+      const msgOk =
+        r.aviso ||
+        (r.proyecto
+          ? `${r.proyectoCreado ? 'Nuevo proyecto creado' : 'Agregada a proyecto'}: «${r.proyecto.nombre}» · Sesión ${dos(r.sesion || 1)}`
+          : r.imagenesAuto
+            ? `Clase lista con ${r.imagenesAuto} imágenes IA · revisa todo o abre el editor`
+            : 'Clase lista · revisa peticiones, HTML e imágenes o abre el editor');
+      aviso(msgOk, !!r.aviso);
+    } catch (err) {
+      if (inspector) inspector.marcarError(err.message);
+      aviso(err.message, true);
     }
   };
 }

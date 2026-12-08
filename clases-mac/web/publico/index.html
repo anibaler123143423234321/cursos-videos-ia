@@ -33,34 +33,13 @@
   <link rel="stylesheet" href="assets/ui/window/fragment.css">
   <link rel="stylesheet" href="assets/ui/pipeline-board/fragment.css">
   <link rel="stylesheet" href="assets/diagrams/diagram.css">
-  <link rel="stylesheet" href="estilos.css">
-  <style>
-    :root {
-      --p-bg: #ffffff;
-      --p-surface: #f3f3f3;
-      --p-ink: #232323;
-      --p-muted: #686868;
-      --p-accent: #a1ffcb;
-      --p-accent-ink: #232323;
-      --p-action: #232323;
-      --p-action-ink: #ffffff;
-      --p-inv-bg: #232323;
-      --p-inv-surface: #303030;
-      --p-inv-ink: #ffffff;
-      --p-inv-muted: #a4a4a4;
-      --p-inv-accent: #a1ffcb;
-      --p-inv-accent-ink: #232323;
-      --p-inv-action: #a1ffcb;
-      --p-inv-action-ink: #232323;
-      --font-display: "Manrope", system-ui, sans-serif;
-      --font-text: "Manrope", system-ui, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      --display-weight: 500;
-      --display-tracking: -0.035em;
-      --display-tracking-xl: -0.045em;
-      --ly-scale: 0.97;
-    }
-  </style>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/portada.css">
+  <link rel="stylesheet" href="css/estudio.css">
+  <link rel="stylesheet" href="css/ajustes.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/inspector-creacion.css">
+  <link rel="stylesheet" href="css/proyectos.css">
   <script>document.documentElement.classList.add('m-enter'); setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700)</script>
   <script src="assets/backgrounds/backgrounds.js"></script>
   <script>document.documentElement.classList.add('mo-js'); setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500)</script>
@@ -598,31 +577,11 @@
     <a class="btn btn--primary" href="#acceso">Entrar al estudio</a>
   </nav>
 
-  <!-- PLANTILLA DEL ESPACIO DE TRABAJO AUTENTICADO (se monta al iniciar sesión) -->
-  <template id="tpl-workspace">
-    <a class="saltar" href="#app">Ir al contenido</a>
-    <aside id="barra" class="lateral">
-      <a href="#/" class="marca"><span class="marca-u" aria-hidden="true">U</span><span>Estudio de clases<small>Centro
-            de Informática USS</small></span></a>
-      <nav class="menu" id="menu" aria-label="Principal"></nav>
-      <div class="lateral-pie">
-        <button id="requisitos" class="req-lateral" type="button" hidden></button>
-        <p class="lateral-tit">Servicios</p>
-        <ul class="servicios" id="servicios"></ul>
-        <button id="salir" class="menu-item" type="button"></button>
-      </div>
-    </aside>
-    <main id="app" tabindex="-1">
-      <div class="pantalla-carga"><span class="anillo-carga"></span></div>
-    </main>
-    <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
-  </template>
-
   <script type="module" src="assets/system.js"></script>
   <script type="module" src="assets/layout/layout.js"></script>
   <script type="module" src="assets/motion/motion.js"></script>
   <script type="module" src="assets/diagrams/mount.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 
 </html>

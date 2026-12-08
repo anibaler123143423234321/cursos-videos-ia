@@ -35,6 +35,7 @@ export async function abrirEstudioImagen({
   let tab = tabInicial || (capAuto ? 'captura' : 'ia');
   let elegida = '';
   let infoElegida = '';
+  let metaElegida = {};
 
   await cargarHtml('estudio-imagen', d);
   $('#img-est-titulo', d).textContent = titulo;
@@ -55,9 +56,10 @@ export async function abrirEstudioImagen({
   $('.modal-cerrar-x', d).onclick = () => d.close();
   $('#img-cancelar', d).onclick = () => d.close();
 
-  const ponerPreview = (dataUrl, info = '') => {
+  const ponerPreview = (dataUrl, info = '', meta = {}) => {
     elegida = dataUrl;
     infoElegida = info;
+    metaElegida = meta;
     $('#img-prev', d).innerHTML = `<img src="${dataUrl}" alt="Vista previa de imagen">`;
     $('#img-prev-info', d).textContent = info;
     $('#img-usar', d).disabled = false;
@@ -169,11 +171,21 @@ export async function abrirEstudioImagen({
     if (!prompt) return aviso('Escribe una descripción para generar la imagen', true);
     b.disabled = true;
     b.innerHTML = '<span class="anillo-carga"></span> Generando…';
+    const ayuda = $('#img-ia-ayuda', d);
+    if (ayuda) {
+      ayuda.innerHTML = `Enviando petición a <b>${esc(proveedor)}</b> · prompt (${prompt.length} chars)…`;
+    }
     try {
       const r = await generarImagen({ prompt, proveedor });
-      ponerPreview(r.dataUrl, `Generada con ${r.proveedor}`);
+      const seg = r.duracionMs ? `${(r.duracionMs / 1000).toFixed(2)}s` : '';
+      const detalles = [r.modelo, r.pasos ? `${r.pasos} steps` : '', r.httpStatus ? `HTTP ${r.httpStatus}` : '', seg, r.tamanoKB ? `${r.tamanoKB} KB` : ''].filter(Boolean).join(' · ');
+      ponerPreview(r.dataUrl, `${r.proveedor}${detalles ? ` · ${detalles}` : ''}`, { prompt, proveedor: r.proveedor || proveedor });
+      if (ayuda) {
+        ayuda.innerHTML = `<b>${esc(r.proveedor)}</b>${detalles ? ` · <span class="mono">${esc(detalles)}</span>` : ''}${r.endpoint ? `<br><code class="mono">${esc(r.endpoint)}</code>` : ''}`;
+      }
       aviso(`Imagen generada con ${r.proveedor}`);
     } catch (err) {
+      if (ayuda) ayuda.innerHTML = `<span style="color:var(--rojo)"><b>Error:</b> ${esc(err.message)}</span>`;
       aviso(err.message, true);
     }
     b.disabled = false;
@@ -260,7 +272,7 @@ export async function abrirEstudioImagen({
     b.disabled = true;
     b.textContent = 'Guardando…';
     try {
-      await alElegir(elegida, infoElegida);
+      await alElegir(elegida, infoElegida, metaElegida);
       d.close();
     } catch (err) {
       aviso(err.message || 'No se pudo guardar la imagen', true);

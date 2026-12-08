@@ -243,19 +243,19 @@ async function prepararVoz(clase) {
   if (vozClase.elevenlabs_voz) process.env.ELEVENLABS_VOICE_ID = vozClase.elevenlabs_voz;
   const pref = (opcion('voz') || vozClase.proveedor || process.env.VOZ || 'auto').toLowerCase();
   const usarGrabaciones = pref === 'auto' || pref === 'grabacion';
-  // voces sinteticas configuradas, de mejor a peor (en auto se usa la primera que funcione)
+  // voces sinteticas configuradas: prioriza opciones gratuitas antes de proveedores con creditos/pago (ElevenLabs)
   const sinteticas = [
     { id: 'voicestudio', hay: vozVSLista(process.env), crear: vozVoiceStudio,
       nombre: () => 'tu voz clonada (VoiceStudio en esta PC)', falta: 'crear tu voz en Ajustes › Tu voz en esta PC (VoiceStudio)' },
-    { id: 'clonada', hay: vozLista(RAIZ, process.env, clase), crear: vozClonada,
-      nombre: () => `${nombreVoz(process.env, clase)} (Hugging Face)`, falta: 'tu voz de referencia (Ajustes › Voz Hugging Face) o elegir una voz del Space' },
-    { id: 'elevenlabs', hay: !!(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID), crear: vozElevenLabs,
-      nombre: () => 'ElevenLabs (' + (process.env.ELEVENLABS_MODELO || 'eleven_multilingual_v2') + ')', falta: 'ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID' },
-    { id: 'azure', hay: !!(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION), crear: vozAzure,
-      nombre: () => `Azure (${process.env.AZURE_VOZ || 'es-PE-CamilaNeural'})`, falta: 'AZURE_SPEECH_KEY o AZURE_SPEECH_REGION' },
     { id: 'local', hay: hayVozLocal(clase), crear: vozLocal,
       nombre: () => (process.env.VOZ_LOCAL_URL ? `voz local (${process.env.VOZ_LOCAL_VOZ || 'ef_dora'})` : `Piper (${vozPiper(clase)})`),
       falta: `la voz local: instala Piper con INSTALAR-VOZ-LOCAL (voz ${vozPiper(clase)}) o pon VOZ_LOCAL_URL` },
+    { id: 'clonada', hay: vozLista(RAIZ, process.env, clase), crear: vozClonada,
+      nombre: () => `${nombreVoz(process.env, clase)} (Hugging Face)`, falta: 'tu voz de referencia (Ajustes › Voz Hugging Face) o elegir una voz del Space' },
+    { id: 'azure', hay: !!(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION), crear: vozAzure,
+      nombre: () => `Azure (${process.env.AZURE_VOZ || 'es-PE-CamilaNeural'})`, falta: 'AZURE_SPEECH_KEY o AZURE_SPEECH_REGION' },
+    { id: 'elevenlabs', hay: !!(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID), crear: vozElevenLabs,
+      nombre: () => 'ElevenLabs (' + (process.env.ELEVENLABS_MODELO || 'eleven_multilingual_v2') + ')', falta: 'ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID' },
   ];
   const elegida = sinteticas.find(s => s.id === pref);
   if (elegida && !elegida.hay) console.log(`[!] Pediste la voz "${pref}" pero falta ${elegida.falta}${elegida.id === 'clonada' ? '' : ' en .env'}`);
@@ -285,33 +285,59 @@ async function prepararVoz(clase) {
 
   // 3) voz sintetica para lo que falte
   let proveedor = Object.keys(propias).length ? 'tu voz grabada' : '';
+  let proveedorId = Object.keys(propias).length && !faltan.length ? 'grabacion' : '';
+  let avisoVoz = '';
   let fuentes = { ...propias };
   if (faltan.length) {
+    const porPartesHF = pref === 'clonada' && !!(clase.voz && clase.voz.por_partes);
+    if (elegida && !elegida.hay) {
+      throw new Error(`No se puede usar «${pref}»: falta ${elegida.falta}${elegida.id === 'clonada' ? '' : ' en .env'}.`);
+    }
+    if (pref === 'grabacion') {
+      throw new Error(`Elegiste «Solo mi grabación», pero faltan los audios de los bloques ${faltan.map(b => b.id).join(', ')}.`);
+    }
     let usado = null;
-    // si la voz clonada falla (cuota de Hugging Face, sin internet), la clase entera sale con la voz local gratis
-    const candidatas = sinteticas.filter(s => s.hay && (pref === 'auto' || pref === s.id || ((pref === 'clonada' || pref === 'voicestudio') && s.id === 'local')));
+    let usadoId = '';
+    // Solo se hace respaldo automático a otra voz en modo "auto" o cuando el docente activó "Avanzar por partes" en Hugging Face.
+    // Si el docente eligió explícitamente otro modelo (VoiceStudio, ElevenLabs, Azure, Hugging Face sin partes, Piper), no se silencia el fallo con Piper.
+    const candidatas = pref === 'sistema'
+      ? []
+      : sinteticas.filter(s => s.hay && (pref === 'auto' || pref === s.id || (porPartesHF && s.id === 'local')));
+    const fallos = [];
     for (const s of candidatas) {
       try {
         Object.assign(fuentes, await s.crear(clase, faltan, dirVoz));
         usado = s.nombre();
+        usadoId = s.id;
         break;
       } catch (e) {
+        const motivo = texto(e);
+        fallos.push({ id: s.id, nombre: s.nombre(), motivo, esAviso: !!e.aviso });
         const otra = candidatas[candidatas.indexOf(s) + 1];
+        if (pref !== 'auto' && !(porPartesHF && otra)) {
+          throw new Error(`${s.nombre()}: ${motivo}`);
+        }
         // e.aviso: no es un fallo, el estudio decidio no usar esa voz hoy (por ejemplo, el cupo de Hugging Face no alcanza)
-        console.log(`${e.aviso ? `[i] ${texto(e)}` : `[!] ${s.nombre()} fallo: ${texto(e)}`}\n    Uso ${otra ? otra.nombre() : 'la voz del sistema'} para TODA la clase (para que no se mezclen voces).`);
+        console.log(`${e.aviso ? `[i] ${motivo}` : `[!] ${s.nombre()} fallo: ${motivo}`}\n    Uso ${otra ? otra.nombre() : 'la voz del sistema'} para TODA la clase (para que no se mezclen voces).`);
       }
     }
     if (!usado) {
       try {
         Object.assign(fuentes, vozSistema(clase, faltan, dirVoz));
         usado = 'voz del sistema';
+        usadoId = 'sistema';
       } catch (e) {
         console.log(`[!] Voz del sistema no disponible: ${texto(e)}\n    Genero SILENCIO con la duracion estimada (solo sirve para probar la imagen).`);
         Object.assign(fuentes, vozSilencio(clase, faltan, dirVoz));
         usado = 'silencio (sin voz)';
+        usadoId = 'silencio';
       }
     }
+    if (fallos.length && usadoId && fallos[0].id !== usadoId) {
+      avisoVoz = `${fallos[0].nombre}: ${fallos[0].motivo}. Se generó la clase completa con ${usado}.`;
+    }
     proveedor = proveedor ? `${proveedor} + ${usado}` : usado;
+    proveedorId = usadoId || proveedorId;
   }
 
   // normaliza cada bloque a WAV 48 kHz mono y mide duraciones
@@ -347,7 +373,16 @@ async function prepararVoz(clase) {
   ff('-i', crudo, '-af', filtro, '-ar', '48000', '-ac', '1', '-t', String(total), final);
   ff('-i', final, '-c:a', 'libmp3lame', '-b:a', '192k', path.join(SAL, 'voz-completa.mp3'));
 
-  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, bloques, textos: textosDe(clase) };
+  const tiempos = {
+    total,
+    fps_boca: FPS_BOCA,
+    proveedor,
+    proveedor_id: proveedorId || '',
+    ...(proveedorId === 'elevenlabs' && process.env.ELEVENLABS_VOICE_ID ? { elevenlabs_voz: process.env.ELEVENLABS_VOICE_ID } : {}),
+    ...(avisoVoz ? { aviso: avisoVoz } : {}),
+    bloques,
+    textos: textosDe(clase),
+  };
   fs.writeFileSync(path.join(SAL, 'tiempos.json'), JSON.stringify(tiempos, null, 2));
   fs.writeFileSync(path.join(SAL, 'boca.json'), JSON.stringify(envolvente(final)));
   return { tiempos, proveedor };
@@ -476,7 +511,7 @@ function vozDeCamara(clase, archivo, dirVoz) {
   ff('-i', base, '-af', `${LIMPIAR_GRABACION},loudnorm=I=-16:TP=-1.5:LRA=11`, '-ar', '48000', '-ac', '1', '-t', String(total), final);
   ff('-i', final, '-c:a', 'libmp3lame', '-b:a', '192k', path.join(SAL, 'voz-completa.mp3'));
   const proveedor = 'tu video de camara';
-  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, camara: path.basename(archivo), bloques, textos: textosDe(clase) };
+  const tiempos = { total, fps_boca: FPS_BOCA, proveedor, proveedor_id: 'grabacion', camara: path.basename(archivo), bloques, textos: textosDe(clase) };
   fs.writeFileSync(path.join(SAL, 'tiempos.json'), JSON.stringify(tiempos, null, 2));
   fs.writeFileSync(path.join(SAL, 'boca.json'), JSON.stringify(envolvente(final)));
   return { tiempos, proveedor };

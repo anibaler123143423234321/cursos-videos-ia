@@ -1,0 +1,602 @@
+{
+  "avatar": "Docente USS",
+  "rol_avatar": "Centro de Informática USS",
+  "avatar_tipo": "docente-anim-hombre",
+  "docente": "",
+  "institucion": "Universidad Señor de Sipán",
+  "curso": "Github Copilot IA",
+  "modulo": "1.- Qué es (y qué no es) GitHub Copilot",
+  "banda": "Github Copilot IA",
+  "tema": "Más que autocompletado: el motor predictivo",
+  "nivel": "Básico",
+  "duracion_objetivo": 150,
+  "voz": {
+    "proveedor": "auto",
+    "elevenlabs_voz": ""
+  },
+  "pronunciacion": {
+    "GitHub Copilot": "ji ti hub co pi lot",
+    "VS Code": "vi es código"
+  },
+  "agenda": [
+    {
+      "titulo": "Sintaxis vs. Semántica",
+      "desde": "05"
+    },
+    {
+      "titulo": "Análisis de contexto",
+      "desde": "06"
+    },
+    {
+      "titulo": "Límites del modelo",
+      "desde": "07"
+    },
+    {
+      "titulo": "Configuración en VS Code",
+      "desde": "08"
+    },
+    {
+      "titulo": "Aplicación práctica",
+      "desde": "09"
+    },
+    {
+      "titulo": "Práctica y cierre",
+      "desde": "10"
+    }
+  ],
+  "bloques": [
+    {
+      "id": "01",
+      "texto": "¡Hola! Soy tu docente del Centro de Informática de la Universidad Señor de Sipán. Hoy entenderás cómo funciona realmente el motor predictivo de GitHub Copilot."
+    },
+    {
+      "id": "02",
+      "texto": "Tu logro de aprendizaje: al finalizar, diferenciarás el autocompletado tradicional del modelo de lenguaje y reconocerás cuándo la herramienta sugiere correctamente y cuándo alucina."
+    },
+    {
+      "id": "03",
+      "texto": "¿Te has sentido frustrado cuando la IA escribe código que parece correcto pero falla al ejecutarlo? Comprender su lógica interna te permitirá confiar en sus sugerencias y corregirlas a tiempo."
+    },
+    {
+      "id": "04",
+      "texto": "Primero distinguimos la sintaxis de la semántica. Luego analizamos cómo usa el contexto. Después veremos sus límites, la configuración inicial en el editor y finalmente aplicaremos un caso práctico real."
+    },
+    {
+      "id": "05",
+      "texto": "Empecemos. El autocompletado clásico solo predice la siguiente palabra basándose en palabras clave y reglas. Copilot, en cambio, predice intención. Por ejemplo, si escribes «guardar tabla», puede sugerir las líneas necesarias para insertar datos, no solo la palabra «insertar»."
+    },
+    {
+      "id": "06",
+      "texto": "Fíjate en cómo lee tu archivo. Copilot analiza el contexto inmediato: nombres de variables, importaciones y lógica cercana. Si ya definiste una clase «Usuario», asumirá que quieres usar sus métodos. Si el contexto es vago, la sugerencia será genérica o errónea."
+    },
+    {
+      "id": "07",
+      "texto": "Ahora, las limitaciones. Copilot no ejecuta el código ni piensa en pasos lógicos complejos por sí solo. Es un generador probabilístico. Por eso, debes verificar siempre si la lógica cumple lo que realmente necesitabas y no solo si la sintaxis es válida."
+    },
+    {
+      "id": "08",
+      "texto": "Para empezar, ve a la barra lateral de VS Code, busca la extensión GitHub Copilot e instálala. Inicia sesión con tu cuenta y verifica el estado de la suscripción en la parte inferior derecha. Asegúrate de que el indicador verde esté visible."
+    },
+    {
+      "id": "09",
+      "texto": "Mira este ejemplo. Escribes la función sumar, recibiendo los parámetros a y b, y el modelo predice el retorno. Pero si escribes «calcula algo vago», inventará un código que no funciona. La claridad del encabezado define la calidad de la sugerencia que recibirás."
+    },
+    {
+      "id": "10",
+      "texto": "Ahora te toca practicar: activa Copilot, genera una función que calcule el factorial recursivamente, acepta la sugerencia y ejecútala para verificar si funciona o requiere corrección. Además, revisa las pautas y actividades que tu docente asignará en el aula virtual."
+    },
+    {
+      "id": "11",
+      "texto": "Repasemos lo que aprendiste: Copilot es generativo, no sintáctico. Depende del contexto escrito y sus limitaciones exigen tu revisión crítica. Ahora puedes usarlo como un asistente que propone, pero tú decides."
+    },
+    {
+      "id": "12",
+      "texto": "Gracias por tu atención. ¡Nos vemos en la próxima sesión del Centro de Informática!"
+    }
+  ],
+  "diapositivas": [
+    {
+      "bloque": "01",
+      "tipo": "portada",
+      "variante": "",
+      "kicker": "GitHub Copilot · Básico",
+      "titulo": "El motor *predictivo* de Copilot",
+      "sub": "Comprende cómo genera código y dónde fallas.",
+      "nota": "",
+      "icono": "robot",
+      "items": [
+        {
+          "texto": "Contexto",
+          "cuando": ""
+        },
+        {
+          "texto": "Limitaciones",
+          "cuando": ""
+        },
+        {
+          "texto": "Configuración",
+          "cuando": ""
+        },
+        {
+          "texto": "Práctica",
+          "cuando": ""
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": "",
+      "imagen": "laminas/auto_01.webp",
+      "imagenPrompt": "Extreme macro close-up of a glowing holographic computer cursor hovering over floating fragmented code blocks in a dark void, cinematic lighting, deep blues and cyans, glass texture on the cursor, shallow depth of field, abstract digital particles drifting in the background, high contrast, editorial style, 8k resolution. no readable text, no letters, no words, no numbers, no watermarks",
+      "imagenEscena": "Vista macro cinematográfica de un cursor holográfico interactuando con bloques de código flotantes en un espacio oscuro, simbolizando el motor predictivo que construye texto carácter a carácter.",
+      "imagenProveedor": "Hugging Face FLUX.1"
+    },
+    {
+      "bloque": "02",
+      "tipo": "definicion",
+      "variante": "",
+      "kicker": "Logro de aprendizaje",
+      "titulo": "Al finalizar la *sesión*",
+      "sub": "Diferenciarás el autocompletado tradicional del modelo de lenguaje y reconocerás cuándo la herramienta sugiere correctamente y cuándo alucina.",
+      "nota": "",
+      "icono": "objetivo",
+      "items": [
+        {
+          "texto": "Autocompletado vs. lenguaje",
+          "cuando": "diferenciarás el autocompletado"
+        },
+        {
+          "texto": "Detección de alucinaciones",
+          "cuando": "reconocerás cuándo la herramienta"
+        },
+        {
+          "texto": "Uso crítico",
+          "cuando": "correctamente y cuándo alucina"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": "",
+      "imagen": "laminas/auto_02.webp",
+      "imagenPrompt": "Conceptual 3D render of two opposing streams of light, one rigid and linear like a pipeline, the other fluid and branching like a neural network, matte finish, studio lighting, clean minimal composition, dark background, elegant and sophisticated, vibrant orange and teal color palette, no readable text, no letters, no words, no numbers, no watermarks",
+      "imagenEscena": "Concepto 3D de dos flujos divergentes: uno lineal y rígido (autocompletado) y otro fluido y complejo (IA), representando la distinción entre los sistemas.",
+      "imagenProveedor": "Hugging Face FLUX.1"
+    },
+    {
+      "bloque": "03",
+      "tipo": "pregunta",
+      "variante": "",
+      "kicker": "Motivación",
+      "titulo": "¿Por qué el código *falla*?",
+      "sub": "Entiende la lógica interna para confiar y corregir a tiempo.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": "",
+      "imagen": "laminas/auto_03.webp",
+      "imagenPrompt": "Over-the-shoulder documentary style shot of a developer's hand pointing at a dark monitor displaying abstract jagged error waveforms, dramatic side lighting, moody atmosphere, focus on the interaction between human and machine, shallow depth of field, cinematic grain, editorial photography, no readable text, no letters, no words, no numbers, no watermarks",
+      "imagenEscena": "Imagen de tensión mostrando una mano corrigiendo código en una pantalla oscura donde se ven errores sutiles, ilustrando la frustración y la necesidad de verificación humana.",
+      "imagenProveedor": "Hugging Face FLUX.1"
+    },
+    {
+      "bloque": "04",
+      "tipo": "temario",
+      "variante": "",
+      "kicker": "Temario",
+      "titulo": "Lo que veremos *hoy*",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Sintaxis vs. semántica",
+          "cuando": "distinguimos la sintaxis",
+          "icono": "codigo"
+        },
+        {
+          "texto": "Análisis de contexto",
+          "cuando": "analizamos cómo usa",
+          "icono": "buscar"
+        },
+        {
+          "texto": "Límites del modelo",
+          "cuando": "veremos sus límites",
+          "icono": "alerta"
+        },
+        {
+          "texto": "Configuración en VS Code",
+          "cuando": "configuración inicial",
+          "icono": "engranaje"
+        },
+        {
+          "texto": "Aplicación práctica",
+          "cuando": "aplicaremos un caso",
+          "icono": "check"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "05",
+      "tipo": "comparacion",
+      "variante": "",
+      "kicker": "Tema 1 · Autocompletado vs IA",
+      "titulo": "Predicción de *palabras* vs intención",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "SINTÁCTICO",
+        "titulo": "Reglas y diccionarios",
+        "texto": "Sugiere la próxima palabra probable.",
+        "cuando": "palabra",
+        "icono": "lista"
+      },
+      "der": {
+        "etiqueta": "SEMAN'TICO",
+        "titulo": "Entendimiento del contexto",
+        "texto": "Predice bloques basado en la intención tú.",
+        "cuando": "intención"
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "06",
+      "tipo": "flujo",
+      "variante": "",
+      "kicker": "Tema 2 · Contexto",
+      "titulo": "Cómo lee tu *código*",
+      "sub": "Analiza variables, importaciones y lógica cercana para sugerir.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Variables",
+          "texto": "Nombres definidos arriba.",
+          "cuando": "variables",
+          "icono": "datos"
+        },
+        {
+          "titulo": "Importaciones",
+          "texto": "Bibliotecas cargadas en el archivo.",
+          "cuando": "importaciones"
+        },
+        {
+          "titulo": "Lógica",
+          "texto": "Estructura cercana al cursor.",
+          "cuando": "lógica",
+          "icono": "engranaje"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "07",
+      "tipo": "idea",
+      "variante": "",
+      "kicker": "Tema 3 · Limitaciones",
+      "titulo": "No ejecuta ni *piensa*",
+      "sub": "Es probabilístico: valida sintaxis, pero no la lógica compleja.",
+      "nota": "",
+      "icono": "alerta",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": "",
+      "imagen": "laminas/auto_07.webp",
+      "imagenPrompt": "Minimalist 3D render of a single isolated glass node vibrating slightly, surrounded by faint probabilistic fog, no connections to other nodes, stark white studio background, soft diffused lighting, clean and sterile aesthetic, symbolic of isolation and lack of complex logic, high detail, editorial 3D art. no readable text, no letters, no words, no numbers, no watermarks",
+      "imagenEscena": "Representación visual de la limitación 'no ejecuta ni piensa': un nodo aislado que procesa solo sin conexión a lógica externa, sugiriendo probabilismo puro y vacío de entendimiento profundo.",
+      "imagenProveedor": "Hugging Face FLUX.1"
+    },
+    {
+      "bloque": "08",
+      "tipo": "ruta",
+      "variante": "",
+      "kicker": "Tema 4 · Configuración",
+      "titulo": "Instala en *VS Code*",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Barra lateral: Extensiones",
+          "cuando": "Barra lateral"
+        },
+        {
+          "texto": "Buscar: GitHub Copilot",
+          "cuando": "GitHub Copilot"
+        },
+        {
+          "texto": "Iniciar sesión y verificar suscripción",
+          "cuando": "suscripción"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "Visual Studio Code",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "09",
+      "tipo": "codigo",
+      "variante": "",
+      "kicker": "Tema 5 · Ejemplo",
+      "titulo": "Contexto claro vs *vago*",
+      "sub": "La precisión del encabezado define la calidad de la sugerencia.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "def sumar(a, b):\n    return a + b\n\ndef calcula_algo_vago(x):\n    # Sugerencia errónea aquí",
+      "archivo": "ejemplo.py",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "10",
+      "tipo": "tarjetas",
+      "variante": "",
+      "kicker": "Práctica",
+      "titulo": "Genera tu *función factorial*",
+      "sub": "Revisa las pautas y actividades del aula virtual.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Activa la IA",
+          "texto": "Verifica que Copilot esté habilitado",
+          "cuando": "activa",
+          "icono": "engranaje"
+        },
+        {
+          "titulo": "Escribe la función",
+          "texto": "Calcula el factorial recursivamente",
+          "cuando": "factorial",
+          "icono": "codigo"
+        },
+        {
+          "titulo": "Verifica el resultado",
+          "texto": "Ejecuta y corrige si falla",
+          "cuando": "ejecútala",
+          "icono": "check"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "11",
+      "tipo": "cierre",
+      "variante": "",
+      "kicker": "Qué aprendí",
+      "titulo": "El asistente que *propone*",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Copilot es generativo, no sintáctico",
+          "cuando": "generativo"
+        },
+        {
+          "texto": "Depende del contexto escrito",
+          "cuando": "contexto"
+        },
+        {
+          "texto": "Requiere tu revisión crítica",
+          "cuando": "revisión"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "12",
+      "tipo": "logo",
+      "variante": "",
+      "kicker": "",
+      "titulo": "¡Nos vemos en la *próxima sesión*!",
+      "sub": "Docente USS · Centro de Informática USS",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    }
+  ],
+  "semilla": 991551,
+  "slug": "mas-que-autocompletado-el-motor",
+  "proyecto": {
+    "id": "github-copilot-ia-2",
+    "nombre": "Github Copilot IA",
+    "sesion": 1
+  }
+}

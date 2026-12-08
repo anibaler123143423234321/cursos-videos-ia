@@ -8,6 +8,7 @@ import { comprobarEstado, cerrarSesionApi } from './api/sistema.api.js';
 import { faltanRequisitos, abrirRequisitos } from './componentes/requisitos.js';
 import { mostrarLogin } from './vistas/login.js';
 import { vistaLista } from './vistas/clases.js';
+import { vistaProyecto } from './vistas/proyecto.js';
 import { vistaNueva } from './vistas/nueva-clase.js';
 import { vistaAjustes } from './vistas/ajustes.js';
 import { vistaEditor, guardar } from './vistas/editor/index.js';
@@ -56,9 +57,10 @@ function pintarLateral(h) {
   const estado = ctx.estado;
   document.body.classList.add('con-sesion');
   if ($('#barra')) $('#barra').hidden = false;
-  const actual = h.startsWith('/clase/') ? '/' : h;
+  const pathBase = h.split('?')[0];
+  const actual = pathBase.startsWith('/clase/') || pathBase.startsWith('/proyecto/') ? '/' : pathBase;
   $('#menu').innerHTML = [
-    ['/', 'clases', 'Clases'],
+    ['/', 'clases', 'Proyectos y clases'],
     ['/nueva', 'mas', 'Nueva clase'],
     ['/ajustes', 'ajustes', 'Ajustes'],
   ]
@@ -108,6 +110,8 @@ export async function ir() {
   clearTimeout(ctx.sondeo);
   const rawHash = location.hash.replace(/^#/, '');
   const h = rawHash.startsWith('/') ? rawHash : '/';
+  const [ruta, queryStr = ''] = h.split('?');
+  const params = new URLSearchParams(queryStr);
   try {
     const est = await comprobarEstado();
     if (!est) {
@@ -131,14 +135,16 @@ export async function ir() {
       },
     });
   }
-  document.body.classList.toggle('en-editor', h.startsWith('/clase/'));
+  document.body.classList.toggle('en-editor', ruta.startsWith('/clase/'));
   window.scrollTo(0, 0);
   try {
-    titulo(h === '/nueva' ? 'Nueva clase' : h === '/ajustes' ? 'Ajustes' : h === '/' ? 'Clases' : 'Editor');
-    if (h === '/') return await vistaLista();
-    if (h === '/nueva') return await vistaNueva();
-    if (h === '/ajustes') return await vistaAjustes({ onActualizarLateral: pintarLateral });
-    const m = /^\/clase\/([a-z0-9-]+)$/.exec(h);
+    titulo(ruta === '/nueva' ? 'Nueva clase' : ruta === '/ajustes' ? 'Ajustes' : ruta === '/' ? 'Proyectos y clases' : ruta.startsWith('/proyecto/') ? 'Proyecto' : 'Editor');
+    if (ruta === '/') return await vistaLista();
+    if (ruta === '/nueva') return await vistaNueva({ proyectoId: params.get('proyecto') || '', planNum: Number(params.get('plan')) || 0 });
+    if (ruta === '/ajustes') return await vistaAjustes({ onActualizarLateral: pintarLateral });
+    const mp = /^\/proyecto\/([a-z0-9-]+)$/.exec(ruta);
+    if (mp) return await vistaProyecto(mp[1]);
+    const m = /^\/clase\/([a-z0-9-]+)$/.exec(ruta);
     if (m) return await vistaEditor(m[1]);
     location.hash = '#/';
   } catch (e) {

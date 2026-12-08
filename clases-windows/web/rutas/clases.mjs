@@ -3,10 +3,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { generarClase, normalizar } from '../ia.mjs';
 import { estadoHyperframes, generarProyecto } from '../hf-proyecto.mjs';
-import { decodificarDataUrl, guardarImagenClase, ilustrarClaseAutomatico } from '../imagenes.mjs';
+import { decodificarDataUrl, generarImagenIA, guardarImagenClase, ilustrarClaseAutomatico } from '../imagenes.mjs';
 import { CLASES, RAIZ, leerEnv } from '../lib/env.mjs';
 import { json, leerJson, enviarArchivo, texto } from '../lib/http.mjs';
 import { slugValido, dirClase, slugDe, leerClase, guardarClase, eliminarClase, archivosDe, resumen, guardarLaminas, laminasDe } from '../lib/clases.mjs';
+import { sincronizarProyectos, prepararFichaConProyecto, vincularClaseAProyecto } from '../lib/proyectos.mjs';
 import { trabajos, MODOS, encolar } from '../lib/trabajos.mjs';
 
 export async function manejarRutasClases(req, res, url) {
@@ -15,6 +16,7 @@ export async function manejarRutasClases(req, res, url) {
   let r;
 
   if (p === '/api/clases' && req.method === 'GET') {
+    sincronizarProyectos();
     const lista = fs.existsSync(CLASES) ? fs.readdirSync(CLASES).filter(slugValido).map(resumen).filter(Boolean) : [];
     lista.sort((a, b) => ((b.video && b.video.fecha) || 0) - ((a.video && a.video.fecha) || 0) || a.tema.localeCompare(b.tema));
     return json(res, 200, lista);
@@ -26,26 +28,30 @@ export async function manejarRutasClases(req, res, url) {
     if (!esLaminas && !String(ficha.tema || '').trim()) return json(res, 400, { error: 'Escribe el tema de la clase' });
 
     const ejecutar = async (onEvento = null) => {
+      const fichaPrep = prepararFichaConProyecto(ficha);
       if (esLaminas) {
         const tmp = path.join(CLASES, `.nueva-${crypto.randomBytes(4).toString('hex')}`);
         try {
           const rutas = guardarLaminas(tmp, laminas);
-          const { clase, uso, aviso } = await generarClase({ ficha, modo, guion, env: leerEnv(), laminas: rutas, dir: tmp, onEvento });
+          const { clase, uso, aviso } = await generarClase({ ficha: fichaPrep, modo, guion, env: leerEnv(), laminas: rutas, dir: tmp, onEvento });
           if (!clase.tema) clase.tema = 'Clase con láminas';
           const slug = slugDe(clase.tema);
           fs.renameSync(tmp, dirClase(slug));
           guardarClase(slug, clase);
-          fs.writeFileSync(path.join(dirClase(slug), 'ficha.json'), JSON.stringify({ ...ficha, modo, laminas: rutas.length, creada: new Date().toISOString() }, null, 2));
-          return { slug, uso, aviso };
+          const { proyecto, creado: proyectoCreado, sesion } = vincularClaseAProyecto(slug, clase, fichaPrep);
+          fs.writeFileSync(path.join(dirClase(slug), 'ficha.json'), JSON.stringify({ ...fichaPrep, modo, laminas: rutas.length, creada: new Date().toISOString() }, null, 2));
+          if (onEvento) onEvento({ tipo: 'fase', paso: 3, mensaje: 'Clase lista para revisar' });
+          return { slug, clase, proyecto, proyectoCreado, sesion, uso, aviso };
         } catch (e) {
           fs.rmSync(tmp, { recursive: true, force: true });
           throw e;
         }
       }
       const env = leerEnv();
-      const { clase, uso, aviso } = await generarClase({ ficha, modo, guion, env, onEvento });
+      const { clase, uso, aviso } = await generarClase({ ficha: fichaPrep, modo, guion, env, onEvento });
       const slug = slugDe(clase.tema);
       guardarClase(slug, clase);
+      const { proyecto, creado: proyectoCreado, sesion } = vincularClaseAProyecto(slug, clase, fichaPrep);
       let imagenesAuto = 0;
       let avisoFinal = aviso || '';
       if (modo !== 'manual' && !ficha.sin_imagenes) {
@@ -57,8 +63,9 @@ export async function manejarRutasClases(req, res, url) {
           avisoFinal = avisoFinal ? `${avisoFinal} · ${notaCf}` : notaCf;
         }
       }
-      fs.writeFileSync(path.join(dirClase(slug), 'ficha.json'), JSON.stringify({ ...ficha, modo, imagenesAuto, creada: new Date().toISOString() }, null, 2));
-      return { slug, uso, aviso: avisoFinal, imagenesAuto };
+      fs.writeFileSync(path.join(dirClase(slug), 'ficha.json'), JSON.stringify({ ...fichaPrep, modo, imagenesAuto, creada: new Date().toISOString() }, null, 2));
+      if (onEvento) onEvento({ tipo: 'fase', paso: 4, mensaje: 'Clase lista para revisar' });
+      return { slug, clase, proyecto, proyectoCreado, sesion, uso, aviso: avisoFinal, imagenesAuto };
     };
 
     if (!conStream) return json(res, 200, await ejecutar());
@@ -195,6 +202,40 @@ export async function manejarRutasClases(req, res, url) {
       ? await generarProyecto({ slug, env: leerEnv(), reconstruir: true })
       : null;
     return json(res, 200, { ok: true, ...guardada, hyperframes });
+  }
+  if ((r = m(/^\/api\/clases\/([a-z0-9-]+)\/imagen-bloque$/)) && req.method === 'POST') {
+    const slug = r[1];
+    const clase = leerClase(slug);
+    if (!clase) return json(res, 404, { error: 'No existe esa clase' });
+    const { bloque, prompt, proveedor = 'auto', pasos = 6 } = await leerJson(req);
+    const bId = String(bloque || '').trim();
+    const diapo = (clase.diapositivas || []).find(d => String(d.bloque) === bId);
+    if (!diapo) return json(res, 404, { error: `No existe la diapositiva del bloque ${bId}` });
+    try {
+      const img = await generarImagenIA({ prompt, proveedor, pasos, env: leerEnv() });
+      const baseId = bId.replace(/[^a-z0-9_-]/gi, '') || '01';
+      const guardada = guardarImagenClase({ raiz: RAIZ, slug, destino: `laminas/auto_${baseId}.${img.ext}`, buffer: img.buffer });
+      diapo.imagen = guardada.ruta;
+      diapo.imagenPrompt = String(prompt || '').trim();
+      diapo.imagenProveedor = img.proveedor || '';
+      guardarClase(slug, clase);
+      return json(res, 200, {
+        ok: true,
+        bloque: bId,
+        ruta: guardada.ruta,
+        url: `/clases/${slug}/${guardada.ruta}?v=${Date.now()}`,
+        proveedor: img.proveedor || '',
+        modelo: img.modelo || '',
+        endpoint: img.endpoint || '',
+        pasos: img.pasos || pasos,
+        httpStatus: img.httpStatus || 200,
+        duracionMs: img.duracionMs || 0,
+        tamanoKB: img.tamanoKB || Math.round(img.buffer.length / 1024),
+        prompt: String(prompt || '').trim(),
+      });
+    } catch (e) {
+      return json(res, 502, { error: texto(e) });
+    }
   }
   if ((r = m(/^\/api\/clases\/([a-z0-9-]+)\/hyperframes\/imagen\/(l\d{2})$/))) {
     const imagen = estadoHyperframes(r[1]).imagenes.find(i => i.id === r[2]);

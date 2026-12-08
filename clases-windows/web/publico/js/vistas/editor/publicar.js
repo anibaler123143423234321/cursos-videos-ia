@@ -21,6 +21,10 @@ const ESTADO_PUB = {
 
 let ultimoEstado = {};
 
+export function registrarTrabajoIniciado(t) {
+  if (t && t.id) ultimoEstado[t.id] = t.estado === 'listo' ? 'trabajando' : t.estado || 'en-cola';
+}
+
 export function programarSondeo(ms) {
   clearTimeout(ctx.sondeo);
   ctx.sondeo = setTimeout(actualizarTrabajos, ms);
@@ -301,22 +305,33 @@ export async function actualizarTrabajos() {
   }
   for (const t of mios) {
     const antes = ultimoEstado[t.id];
-    if (t.estado === 'listo' && antes && antes !== 'listo') {
+    const esVozEsperada = t.modo === 'voz' && ed.esperoVista && (!ed.ultimoTrabajoVozId || t.id === ed.ultimoTrabajoVozId);
+    if (t.estado === 'listo' && ((antes && antes !== 'listo') || esVozEsperada)) {
       if (t.modo === 'voz') {
         ed.esperoVista = false;
+        ed.ultimoTrabajoVozId = '';
         ed.mostrar = 'vista';
-        hooks.cargarVoz();
+        await hooks.cargarVoz();
         if (ed.refrescarPlanHF) ed.refrescarPlanHF();
+        const provNuevo = ((ed.voz && ed.voz.proveedor) || '').split(' (')[0];
+        if (ed.voz && ed.voz.aviso) aviso(ed.voz.aviso, true);
+        else aviso(`Voz lista${provNuevo ? ` (${provNuevo})` : ''}: dale play para oír la clase`);
+      } else {
+        if (t.modo === 'capturas') ed.mostrar = 'capturas';
+        if (t.modo === 'video' || t.modo === 'borrador') ed.mostrar = t.modo;
+        if (t.modo === 'drive') ed.mostrar = 'video';
+        if (t.modo === 'hyperframes' && ed.pestana === 'imagenes') hooks.pintarPestana();
+        aviso(`${(TRABAJOS[t.modo] || {}).nombre || t.modo}: listo`);
       }
-      if (t.modo === 'capturas') ed.mostrar = 'capturas';
-      if (t.modo === 'video' || t.modo === 'borrador') ed.mostrar = t.modo;
-      if (t.modo === 'drive') ed.mostrar = 'video';
-      if (t.modo === 'hyperframes' && ed.pestana === 'imagenes') hooks.pintarPestana();
-      aviso(t.modo === 'voz' ? 'Voz lista: dale play para oír la clase' : `${(TRABAJOS[t.modo] || {}).nombre || t.modo}: listo`);
       pintarResultado();
     }
-    if (t.estado === 'error' && antes && antes !== 'error') {
-      aviso(`${(TRABAJOS[t.modo] || {}).nombre || t.modo}: falló. Mira el detalle en Exportar.`, true);
+    if (t.estado === 'error' && ((antes && antes !== 'error') || esVozEsperada)) {
+      if (t.modo === 'voz') {
+        ed.esperoVista = false;
+        ed.ultimoTrabajoVozId = '';
+      }
+      const detalle = (t.mensaje && t.mensaje !== 'Falló: revisa el detalle') ? t.mensaje : 'falló. Mira el detalle en Exportar.';
+      aviso(`${(TRABAJOS[t.modo] || {}).nombre || t.modo}: ${detalle}`, true);
     }
     ultimoEstado[t.id] = t.estado;
   }

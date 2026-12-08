@@ -14,7 +14,12 @@ export const listarClases = () => api('/api/clases');
 export const crearClase = cuerpo =>
   api('/api/clases', { method: 'POST', body: JSON.stringify(cuerpo) });
 
-export async function crearClaseStream(cuerpo, { onFase = () => {}, onDelta = () => {} } = {}) {
+export async function crearClaseStream(cuerpo, handlers = {}) {
+  const {
+    onFase = () => {},
+    onDelta = () => {},
+    onEvento = () => {},
+  } = handlers;
   const r = await fetch('/api/clases?stream=1', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
@@ -48,6 +53,7 @@ export async function crearClaseStream(cuerpo, { onFase = () => {}, onDelta = ()
     else if (ev === 'delta') onDelta(payload);
     else if (ev === 'listo') resultado = payload;
     else if (ev === 'error') errorSse = new Error(payload.error || 'No se pudo crear la clase');
+    onEvento(ev, payload);
   };
 
   while (true) {
@@ -107,6 +113,12 @@ export const guardarImagenClase = (slug, destino, dataUrl) =>
     body: JSON.stringify({ destino, dataUrl }),
   });
 
+export const regenerarImagenBloque = (slug, { bloque, prompt, proveedor = 'auto', pasos = 6 }) =>
+  api(`/api/clases/${slug}/imagen-bloque`, {
+    method: 'POST',
+    body: JSON.stringify({ bloque, prompt, proveedor, pasos }),
+  });
+
 export const subirArchivoClase = (slug, nombre, blob) =>
   subirBinario(`/api/clases/${slug}/archivo?nombre=${encodeURIComponent(nombre)}`, blob);
 
@@ -139,12 +151,13 @@ export const generarHyperframes = (slug, reconstruir = false) =>
 
 export const obtenerTiemposVoz = async slug => {
   const base = `/clases/${slug}/salida`;
-  const r = await fetch(`${base}/tiempos.json`, { cache: 'no-store' });
+  const q = `?v=${Date.now()}`;
+  const r = await fetch(`${base}/tiempos.json${q}`, { cache: 'no-store' });
   if (!r.ok) return null;
   const tiempos = await r.json();
   const [boca, mp3] = await Promise.all([
-    pedirJsonSiExiste(`${base}/boca.json`),
-    pedirBufferSiExiste(`${base}/voz-completa.mp3`),
+    pedirJsonSiExiste(`${base}/boca.json${q}`),
+    pedirBufferSiExiste(`${base}/voz-completa.mp3${q}`),
   ]);
   return { tiempos, boca, mp3 };
 };

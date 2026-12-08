@@ -2,26 +2,36 @@
   <header class="cabecera cab-clases">
     <div class="cab-clases-tit">
       <span class="cab-eyebrow"><i class="punto on"></i>Centro de Informática · USS</span>
-      <h1>Tus clases</h1>
-      <p class="muted">Produce videos académicos de 2 a 3 minutos con IA, imágenes reales y avatar USS.</p>
+      <h1>Tus proyectos y clases</h1>
+      <p class="muted">Cada primera sesión crea automáticamente su proyecto para guardar todas las sesiones y videos del curso juntos.</p>
     </div>
     <div class="acciones">
-      <button type="button" class="boton" id="b-seleccionar" aria-pressed="false"><i data-ico="check" data-t="16"></i><span>Seleccionar</span></button>
+      <button type="button" class="boton" id="b-nuevo-proyecto"><i data-ico="capas" data-t="16"></i><span>Nuevo proyecto</span></button>
+      <button type="button" class="boton oculto" id="b-seleccionar" aria-pressed="false"><i data-ico="check" data-t="16"></i><span>Seleccionar</span></button>
       <a class="boton prim boton-crear-hero" href="#/nueva"><i data-ico="chispas" data-t="16"></i>Nueva clase</a>
     </div>
   </header>
 
   <div class="cifras" id="cifras"></div>
 
+  <div class="vista-modo-tabs" role="tablist" aria-label="Modo de visualización">
+    <button type="button" class="vista-modo-tab activo" data-vista-modo="proyectos" role="tab" aria-selected="true">
+      <i data-ico="capas" data-t="15"></i><span>Proyectos</span><b id="cnt-proyectos">0</b>
+    </button>
+    <button type="button" class="vista-modo-tab" data-vista-modo="sesiones" role="tab" aria-selected="false">
+      <i data-ico="clases" data-t="15"></i><span>Todas las sesiones</span><b id="cnt-sesiones-tab">0</b>
+    </button>
+  </div>
+
   <div class="clases-toolbar">
-    <div class="filtros-pills" id="filtros-estado" role="tablist" aria-label="Filtrar clases por estado">
+    <div class="filtros-pills" id="filtros-estado" role="tablist" aria-label="Filtrar por estado">
       <button type="button" class="filtro-pill activo" data-filtro="todas" role="tab" aria-selected="true">Todas <b id="cnt-todas">0</b></button>
       <button type="button" class="filtro-pill" data-filtro="video" role="tab" aria-selected="false">Video listo <b id="cnt-video">0</b></button>
       <button type="button" class="filtro-pill" data-filtro="borrador" role="tab" aria-selected="false">En preparación <b id="cnt-borrador">0</b></button>
     </div>
     <div class="clases-toolbar-der">
-      <label class="buscar"><span class="sr">Buscar clase</span><i data-ico="buscar" data-t="16"></i><input type="search" id="buscar" placeholder="Buscar por tema, curso o nivel…"></label>
-      <label class="orden-wrap"><span class="sr">Ordenar clases</span><select id="ordenar-clases" aria-label="Ordenar clases">
+      <label class="buscar"><span class="sr">Buscar proyecto o sesión</span><i data-ico="buscar" data-t="16"></i><input type="search" id="buscar" placeholder="Buscar por proyecto, tema, curso o nivel…"></label>
+      <label class="orden-wrap"><span class="sr">Ordenar</span><select id="ordenar-clases" aria-label="Ordenar">
         <option value="recientes">Más recientes</option>
         <option value="titulo">Título (A–Z)</option>
         <option value="duracion">Mayor duración</option>
@@ -30,6 +40,7 @@
   </div>
 
   <div class="barra-seleccion oculto" id="barra-seleccion" role="region" aria-label="Selección múltiple"></div>
-  <div class="rejilla" id="lista"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div>
+  <div id="zona-proyectos" class="proy-grid"></div>
+  <div class="rejilla oculto" id="lista"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div>
   <div id="paginas-lista"></div>
 </div>

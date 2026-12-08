@@ -4,24 +4,27 @@
 const FALTA = /Executable doesn't exist|playwright install/i;
 let canal; // el que funcionó la primera vez (undefined = el de Playwright): las ventanas siguientes van directo
 
-export async function abrirNavegador(opciones = {}) {
+async function lanzarConRespaldo(fn) {
   const { chromium } = await import('playwright');
-  if (canal) return chromium.launch({ ...opciones, channel: canal });
+  if (canal) return fn(chromium, { channel: canal });
   try {
-    return await chromium.launch(opciones);
+    return await fn(chromium, {});
   } catch (e) {
     if (!FALTA.test(String((e && e.message) || e))) throw e;
     for (const channel of ['chrome', 'msedge']) {
       try {
-        const nav = await chromium.launch({ ...opciones, channel });
+        const res = await fn(chromium, { channel });
         console.log(`[i] Playwright no tiene su navegador descargado: se usa ${channel === 'chrome' ? 'Google Chrome' : 'Microsoft Edge'}.`);
         canal = channel;
-        return nav;
+        return res;
       } catch { /* prueba el siguiente */ }
     }
     throw new Error('Falta el navegador que dibuja el video. Instala Google Chrome o vuelve a abrir INSTALAR-TODO.');
   }
 }
+
+export const abrirNavegador = (opciones = {}) => lanzarConRespaldo((chromium, extra) => chromium.launch({ ...opciones, ...extra }));
+export const abrirPerfilNavegador = (dir, opciones = {}) => lanzarConRespaldo((chromium, extra) => chromium.launchPersistentContext(dir, { ...opciones, ...extra }));
 
 // ¿Hay con qué dibujar el video? Lo revisa sin abrir nada (para el aviso de la web): primero el Chromium
 // de Playwright y, si falta, Google Chrome o Microsoft Edge instalados. Devuelve 'playwright', 'chrome', 'msedge' o null.

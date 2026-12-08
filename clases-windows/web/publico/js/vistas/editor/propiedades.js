@@ -48,15 +48,19 @@ export function edDiapo(d, i) {
         <span class="modo-ico">${ico('imagen', 16)}</span><span><b>Reemplazar esta lámina</b><small>${esc(d.imagen)} · PNG o JPG</small></span></label>`,
           )
         : `<input type="hidden" data-k="imagen" value="${esc(d.imagen || '')}">
+          <input type="hidden" data-k="imagenPrompt" value="${esc(d.imagenPrompt || '')}">
+          <input type="hidden" data-k="imagenEscena" value="${esc(d.imagenEscena || '')}">
+          <input type="hidden" data-k="imagenProveedor" value="${esc(d.imagenProveedor || '')}">
           ${campo(
             CON_FOTO_INTEGRADA,
             d.imagen
               ? `<div class="foto-int-box">
                   <img class="foto-int-thumb" src="${esc(urlLamina(d.imagen))}" alt="">
                   <div class="foto-int-info">
-                    <b>Foto integrada</b>
+                    <b>Foto integrada${d.imagenProveedor ? ` · ${esc(d.imagenProveedor)}` : ''}</b>
+                    ${d.imagenEscena ? `<small class="ayuda" style="display:block;margin:2px 0 4px">${esc(d.imagenEscena)}</small>` : ''}
                     <div class="foto-int-acc">
-                      <button type="button" class="boton chico" data-foto-integrada>${ico('imagen', 13)}Cambiar</button>
+                      <button type="button" class="boton chico" data-foto-integrada>${ico('imagen', 13)}Cambiar / editar prompt</button>
                       <button type="button" class="boton chico fantasma" data-quitar-foto>${ico('x', 13)}Quitar</button>
                     </div>
                   </div>
@@ -134,9 +138,15 @@ export function leerDiapo(edEl) {
   const partes = l => l.split('|').map(x => x.trim());
   const filas = k => v(k).split('\n').map(x => x.trim()).filter(Boolean);
   const imagenIntegrada = v('imagen');
+  const imagenPrompt = v('imagenPrompt');
+  const imagenEscena = v('imagenEscena');
+  const imagenProveedor = v('imagenProveedor');
   const d = {
     tipo,
     ...(imagenIntegrada ? { imagen: imagenIntegrada } : {}),
+    ...(imagenIntegrada && imagenPrompt ? { imagenPrompt } : {}),
+    ...(imagenIntegrada && imagenEscena ? { imagenEscena } : {}),
+    ...(imagenIntegrada && imagenProveedor ? { imagenProveedor } : {}),
     variante: v(`variante-${tipo}`),
     kicker: v('kicker'),
     titulo: v('titulo'),
@@ -315,18 +325,29 @@ export function pintarProps() {
   const elegirFotoIntegrada = () => {
     const tema = edObj.clase.tema || '';
     const dActual = it.diapo || {};
-    const promptSug = `Fotografía real y limpia para la diapositiva «${dActual.titulo || tema}» (${it.texto.slice(0, 120)}), luz natural, sin texto y sin marcas de agua, 16:9.`;
+    const promptSug =
+      dActual.imagenPrompt ||
+      `Cinematic editorial close-up photography focused on "${dActual.titulo || tema}" (${it.texto.slice(0, 120)}), authentic high-contrast studio lighting, no empty white offices, no potted plants, no readable text, no letters, no watermarks.`;
     abrirEstudioImagen({
       titulo: `Foto integrada · bloque ${dos(i + 1)}`,
       promptInicial: promptSug,
       consultaInicial: dActual.app || dActual.titulo || tema,
       urlSugerida: sugerirUrlApp(`${dActual.app || ''} ${tema} ${it.texto}`),
-      tabInicial: dActual.app || /gmail|drive|windows|excel|word|navegador|clic/i.test(`${dActual.tipo || ''} ${it.texto}`) ? 'captura' : 'ia',
-      alElegir: async dataUrl => {
+      tabInicial: dActual.imagenPrompt
+        ? 'ia'
+        : dActual.app || /gmail|drive|windows|excel|word|navegador|clic/i.test(`${dActual.tipo || ''} ${it.texto}`)
+          ? 'captura'
+          : 'ia',
+      alElegir: async (dataUrl, _info, meta = {}) => {
         const base = String(it.id || dos(i + 1)).replace(/[^a-z0-9_-]/gi, '') || dos(i + 1);
         const destino = dActual.imagen || `laminas/auto_${base}.png`;
         const res = await guardarImagenClase(edObj.slug, destino, dataUrl);
-        it.diapo = { ...(it.diapo || {}), imagen: res.ruta };
+        it.diapo = {
+          ...(it.diapo || {}),
+          imagen: res.ruta,
+          ...(meta.prompt ? { imagenPrompt: meta.prompt } : {}),
+          ...(meta.proveedor ? { imagenProveedor: meta.proveedor } : {}),
+        };
         edObj.version = Date.now();
         sucio({ corte: true });
         pintarProps();

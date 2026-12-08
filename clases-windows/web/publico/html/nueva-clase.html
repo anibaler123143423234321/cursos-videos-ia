@@ -1,11 +1,12 @@
 <div class="vista">
   <header class="cabecera">
     <div>
-      <nav class="migas"><a href="#/">Clases</a><i data-ico="der" data-t="14"></i><span>Nueva clase</span></nav>
+      <nav class="migas"><a href="#/">Proyectos y clases</a><i data-ico="der" data-t="14"></i><span>Nueva clase</span></nav>
       <h1>Nueva clase</h1>
-      <p class="muted">Completa lo esencial. Podrás corregir todo antes de crear el video.</p>
+      <p class="muted">Si es la primera sesión, se guarda automáticamente como un nuevo proyecto para agrupar todos tus videos del curso.</p>
     </div>
   </header>
+  <div id="proy-banner-nueva" class="proy-banner-nueva oculto" role="status"></div>
   <form id="f-nueva" class="nueva sin-resumen" novalidate>
     <fieldset id="fs-nueva">
       <ol class="pasos-nueva" id="pasos-nueva"></ol>
@@ -45,6 +46,34 @@
 
       <section class="panel" data-paso="3">
         <div class="panel-cab"><span class="paso">3</span><div><h2>La clase</h2><p class="muted" id="d-clase">Con IA basta con el tema.</p></div></div>
+        <div class="proy-selector-caja" id="proy-selector-caja">
+          <div class="proy-selector-cab">
+            <strong><i data-ico="capas" data-t="15"></i>Proyecto de clases</strong>
+            <div class="segmentado" role="radiogroup" aria-label="Guardar en proyecto">
+              <label><input type="radio" name="proyecto_modo" value="nuevo" checked><span>Nuevo proyecto (Sesión 1)</span></label>
+              <label id="lbl-proy-existente"><input type="radio" name="proyecto_modo" value="existente"><span>Agregar a proyecto existente</span></label>
+            </div>
+          </div>
+          <div id="zona-proy-nuevo">
+            <label for="n-proy-nom" style="margin-top:4px">Nombre del proyecto <span class="ayuda">opcional: si lo dejas vacío usa el curso o el tema</span></label>
+            <div class="proy-temario-bar">
+              <input type="text" id="n-proy-nom" name="proyecto_nombre" placeholder="Ej.: Curso GitHub Copilot IA">
+              <select id="n-temario-cant" aria-label="Cantidad de clases del temario">
+                <option value="8" selected>8 clases (mín.)</option>
+                <option value="10">10 clases</option>
+                <option value="12">12 clases</option>
+              </select>
+              <button type="button" class="boton chico prim" id="b-gen-temario"><i data-ico="chispas" data-t="14"></i><span>Proponer temario con IA</span></button>
+            </div>
+            <p class="ayuda" style="margin-top:6px">Al proponer el temario, la IA organiza el curso en módulos y clases concretas. Al continuar se generará <b>solo el primer video</b> y los demás quedarán guardados en tu proyecto.</p>
+            <div id="zona-temario-propuesto" class="temario-prop oculto"></div>
+          </div>
+          <div id="zona-proy-existente" class="oculto">
+            <label for="n-proy-id" style="margin-top:4px">Proyecto al que pertenece esta nueva sesión</label>
+            <select id="n-proy-id" name="proyecto_id"></select>
+            <div id="proy-previas-box" class="proy-previas-box oculto" style="margin-top:8px"></div>
+          </div>
+        </div>
         <label for="n-tema">Tema <span class="req" id="req-tema">obligatorio</span></label>
         <div class="campo-mic">
           <input type="text" id="n-tema" name="tema" class="grande" required placeholder="Ej.: Flexbox: alinear y distribuir elementos" autocomplete="off">

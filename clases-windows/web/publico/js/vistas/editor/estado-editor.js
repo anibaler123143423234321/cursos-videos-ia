@@ -139,13 +139,46 @@ export function pintarHistoria() {
   if ($('#b-rehacer')) $('#b-rehacer').disabled = !ed.rehacer.length;
 }
 
-export function vozAlDia() {
+export function inferirProveedorVoz(proveedor = '', proveedorId = '') {
+  if (proveedorId) return proveedorId;
+  const s = String(proveedor || '').toLowerCase();
+  if (!s) return '';
+  if (s.includes('voicestudio')) return 'voicestudio';
+  if (s.includes('elevenlabs')) return 'elevenlabs';
+  if (s.includes('azure')) return 'azure';
+  if (s.includes('hugging face')) return 'clonada';
+  if (s.includes('piper') || s.includes('voz local')) return 'local';
+  if (s.includes('grabada') || s.includes('camara') || s.includes('cámara')) return 'grabacion';
+  if (s.includes('sistema')) return 'sistema';
+  return '';
+}
+
+export function vozCoincideTexto() {
   const ed = ctx.editor;
-  const v = ed.voz;
+  const v = ed && ed.voz;
   if (!v) return false;
   const b = v.tiempos.bloques;
   if (Object.keys(b).length !== ed.items.length) return false;
   return ed.items.every((it, i) => b[it.id] && v.textos[it.id] === it.texto && (i === 0 || b[it.id].inicio > b[ed.items[i - 1].id].inicio));
+}
+
+export function motivoVozDesactualizada() {
+  const ed = ctx.editor;
+  const v = ed && ed.voz;
+  if (!v) return 'sin';
+  if (!vozCoincideTexto()) return 'texto';
+  const elegida = (ed.clase.voz && ed.clase.voz.proveedor) || 'auto';
+  const actualId = inferirProveedorVoz(v.proveedor, v.proveedorId);
+  if (elegida && elegida !== 'auto' && actualId && elegida !== actualId) return 'modelo';
+  if (elegida === 'elevenlabs') {
+    const idPedido = String((ed.clase.voz && ed.clase.voz.elevenlabs_voz) || '').trim();
+    if (idPedido && v.elevenlabsVoz && idPedido !== v.elevenlabsVoz) return 'modelo';
+  }
+  return '';
+}
+
+export function vozAlDia() {
+  return vozCoincideTexto();
 }
 
 export function recalcular() {
