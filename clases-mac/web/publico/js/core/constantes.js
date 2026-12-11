@@ -56,6 +56,9 @@ export const ESTADO_TRABAJO = {
 };
 
 export const OBJETIVO_PALABRAS = {
+  '0:45': 108,
+  '1:00': 144,
+  '1:30': 216,
   '2:00': 270,
   '2:30': 345,
   '3:00': 420,

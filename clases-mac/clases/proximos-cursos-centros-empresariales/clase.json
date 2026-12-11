@@ -1,0 +1,307 @@
+{
+  "slug": "proximos-cursos-centros-empresariales",
+  "tipo": "anuncio",
+  "proyecto": {
+    "id": "anuncios-proximos-cursos",
+    "nombre": "Anuncios · Próximos cursos",
+    "sesion": 1
+  },
+  "avatar": "Docente USS",
+  "rol_avatar": "Centros Empresariales USS",
+  "avatar_tipo": "docente-anim-hombre",
+  "docente": "",
+  "institucion": "Universidad Señor de Sipán",
+  "curso": "Centros Empresariales USS",
+  "modulo": "Anuncios",
+  "banda": "Centros Empresariales USS",
+  "tema": "Lo que se viene: nuevos cursos en Centros Empresariales USS",
+  "nivel": "Lanzamiento",
+  "duracion_objetivo": 60,
+  "estilo": "vibrante",
+  "semilla": 42,
+  "voz": {
+    "proveedor": "elevenlabs",
+    "elevenlabs_voz": ""
+  },
+  "pronunciacion": {
+    "USS": "u ese ese",
+    "IA": "i a",
+    "uss.edu.pe": "u ese ese punto edu punto pe"
+  },
+  "agenda": [
+    {
+      "titulo": "Lo que se viene",
+      "desde": "01"
+    },
+    {
+      "titulo": "Los 3 centros",
+      "desde": "03"
+    },
+    {
+      "titulo": "Cómo prepararte",
+      "desde": "05"
+    }
+  ],
+  "bloques": [
+    {
+      "id": "01",
+      "texto": "¡Atención comunidad USS! En Centros Empresariales preparamos una nueva temporada de cursos pensados para impulsar tu futuro profesional."
+    },
+    {
+      "id": "02",
+      "texto": "¿Quieres actualizarte en tecnología, dominar otro idioma o lanzar tu propio proyecto? Esta nueva programación reúne todo en un solo lugar."
+    },
+    {
+      "id": "03",
+      "texto": "Muy pronto llegan novedades en nuestros tres centros: Informática con cursos de inteligencia artificial y código, Idiomas con inglés práctico, y Emprendimiento con innovación aplicada."
+    },
+    {
+      "id": "04",
+      "texto": "Cada programa está diseñado con sesiones dinámicas, casos reales y acompañamiento docente para que apliques lo aprendido desde el primer día."
+    },
+    {
+      "id": "05",
+      "texto": "Las inscripciones abrirán muy pronto para estudiantes, egresados y público general. Mantente atento a nuestras redes oficiales y a uss.edu.pe."
+    },
+    {
+      "id": "06",
+      "texto": "¡Prepárate y no te quedes fuera! Nos vemos muy pronto en Centros Empresariales de la USS."
+    }
+  ],
+  "diapositivas": [
+    {
+      "bloque": "01",
+      "tipo": "portada",
+      "variante": "",
+      "kicker": "Próximos cursos · USS",
+      "titulo": "Lo que *se viene* en Centros Empresariales",
+      "sub": "Nueva temporada de formación práctica para tu perfil profesional.",
+      "nota": "",
+      "icono": "campana",
+      "items": [
+        {
+          "texto": "Informática",
+          "cuando": "",
+          "icono": "robot"
+        },
+        {
+          "texto": "Idiomas",
+          "cuando": "",
+          "icono": "idioma"
+        },
+        {
+          "texto": "Emprendimiento",
+          "cuando": "",
+          "icono": "cohete"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "02",
+      "tipo": "pregunta",
+      "variante": "",
+      "kicker": "Tu siguiente paso",
+      "titulo": "¿Listo para *actualizar* tu perfil?",
+      "sub": "Tecnología, idiomas y emprendimiento en una sola ruta de aprendizaje.",
+      "nota": "",
+      "icono": "idea",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "03",
+      "tipo": "tarjetas",
+      "variante": "",
+      "kicker": "Nuestros 3 centros",
+      "titulo": "Cursos *a futuro* que se vienen",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Centro de Informática",
+          "texto": "Inteligencia artificial aplicada, automatización y programación.",
+          "cuando": "Informática",
+          "icono": "robot"
+        },
+        {
+          "titulo": "Centro de Idiomas",
+          "texto": "Inglés práctico y certificación para el entorno laboral.",
+          "cuando": "Idiomas",
+          "icono": "idioma"
+        },
+        {
+          "titulo": "Centro de Emprendimiento",
+          "texto": "Innovación, validación de ideas y modelos de negocio.",
+          "cuando": "Emprendimiento",
+          "icono": "cohete"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "04",
+      "tipo": "flujo",
+      "variante": "",
+      "kicker": "Metodología USS",
+      "titulo": "Aprende *haciendo* desde el día uno",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Sesiones dinámicas",
+          "texto": "Clases claras y enfocadas en lo que pide el mercado.",
+          "cuando": "dinámicas",
+          "icono": "play"
+        },
+        {
+          "titulo": "Casos reales",
+          "texto": "Proyectos prácticos aplicados a tu carrera o negocio.",
+          "cuando": "reales",
+          "icono": "laptop"
+        },
+        {
+          "titulo": "Guía docente",
+          "texto": "Acompañamiento constante durante todo el programa.",
+          "cuando": "docente",
+          "icono": "equipo"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "05",
+      "tipo": "dato",
+      "variante": "",
+      "kicker": "Lanzamiento",
+      "titulo": "Inscripciones *muy pronto*",
+      "sub": "Para estudiantes, egresados y público general en uss.edu.pe",
+      "nota": "Revisa nuestras redes oficiales para enterarte de las fechas de inicio.",
+      "icono": "calendario",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "3 centros",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "06",
+      "tipo": "logo",
+      "variante": "",
+      "kicker": "",
+      "titulo": "¡Prepárate para lo que *se viene*!",
+      "sub": "Centros Empresariales · uss.edu.pe",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": "¡Muy pronto en Centros Empresariales USS!"
+    }
+  ]
+}

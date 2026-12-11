@@ -473,7 +473,9 @@ const MAPA_VISUAL_ES = [
     ['cybersecurity laptop', 'server room technology', 'computer security screen', 'network cables server', 'digital privacy laptop']],
   [/\b(base\s+de\s+datos|sql|mysql|postgres|servidor|redes|internet|dns|wifi)/i,
     ['server room rack', 'data center technology', 'network cables computer', 'database programmer laptop', 'fiber optics network']],
-  [/\b(marketing|redes\s+sociales|ventas|negocio|empresa|emprendimiento|gesti[oó]n|liderazgo)/i,
+  [/\b(emprendimiento|emprendedor|innovaci[oó]n|startup|modelo\s+de\s+negocio|propuesta\s+de\s+valor|validaci[oó]n|prototipo|canvas|oportunidad\s+de\s+negocio)/i,
+    ['startup founders sketching business model on glass whiteboard', 'entrepreneur reviewing product prototype at wooden studio table', 'business team analyzing customer feedback with sticky notes', 'founder presenting startup growth metrics on tablet', 'modern coworking workshop brainstorming session']],
+  [/\b(marketing|redes\s+sociales|ventas|negocio|empresa|gesti[oó]n|liderazgo)/i,
     ['office team meeting laptop', 'business strategy desk', 'modern office collaboration', 'digital marketing laptop', 'coworking space desk']],
   [/\b(contabilidad|finanzas|presupuesto|econom[ií]a|impuestos|costos)/i,
     ['financial analysis laptop', 'accounting calculator desk', 'business office desk', 'finance charts computer', 'modern office finance']],
@@ -568,30 +570,41 @@ export function seleccionarDiaposParaFoto(diapositivas = []) {
 function construirPromptYConsultas(clase, diapo, bloqueTexto, orden, estilo = 'vibrante') {
   const titulo = planoAuto(diapo.titulo || clase.tema || '');
   const sub = planoAuto(diapo.sub || '');
-  const contexto = [clase.tema, clase.curso, diapo.app, titulo, sub, String(bloqueTexto || '').slice(0, 160)].filter(Boolean).join(' ');
+  const contexto = [clase.tema, clase.curso, diapo.app, titulo, sub, String(bloqueTexto || '').slice(0, 200)].filter(Boolean).join(' ');
   const grupos = temasVisualesIngles(contexto);
   const grupoSlide = temasVisualesIngles(`${diapo.app || ''} ${titulo} ${sub}`);
-  const listaPrincipal = (grupoSlide[0] || grupos[0] || ['modern computer screen dark code editor', 'software developer hands on mechanical keyboard', 'abstract 3d geometric tech nodes glowing', 'engineer reviewing system architecture on tablet']);
-  const listaSecundaria = (grupos[1] || ['technology workstation close-up', 'developer dual monitor dark studio', 'digital workflow glowing display', 'modern university tech lab']);
+  const listaPrincipal = (grupoSlide[0] || grupos[0] || [
+    'focused professional working with notebook and laptop in modern studio',
+    'collaborative university workshop table with sketches and tablet',
+    'close-up of hands mapping structured ideas on desk',
+    'specialist reviewing real project materials in sunlit workspace',
+  ]);
+  const listaSecundaria = (grupos[1] || [
+    'modern university studio workspace',
+    'team discussion around bright table',
+    'organized desk with notebook and pen',
+    'modern classroom presentation setting',
+  ]);
   const temaOrden = listaPrincipal[orden % listaPrincipal.length];
   const temaAlt = listaSecundaria[orden % listaSecundaria.length];
-  const esOscuro = estilo === 'noche' || diapo.tipo === 'pregunta' || /copilot|github|c[oó]digo|programaci|ia\b|inteligencia artificial|agentes|ciber|servidor|python|javascript|sql/i.test(contexto);
+  const esTech = /\b(copilot|github|c[oó]digo|programaci[oó]n|software|python|javascript|sql|html|css|ciber|servidor|algoritmo|inteligencia\s+artificial)\b/i.test(contexto);
+  const esOscuro = estilo === 'noche' || diapo.tipo === 'pregunta';
 
   const direcciones = esOscuro
     ? [
-        'Cinematic dark studio close-up photograph, deep navy-slate ambient shadows with subtle lime-emerald rim light, dramatic depth of field, 85mm lens',
-        'Editorial moody tech photography, glowing high-contrast dark display reflecting subtle emerald and cool indigo light, crisp macro focus',
-        'Focused developer or specialist in a modern dark-toned tech studio, warm key light and cool rim accent on dual monitors, 50mm documentary lens',
-        'Clean high-end 3D isometric glass and matte-obsidian conceptual visual on a dark slate studio backdrop with subtle lime and soft indigo glow',
+        'Cinematic dark studio close-up photograph, deep navy-slate ambient shadows with subtle warm key light and crisp depth of field, 85mm lens',
+        'Editorial moody photography, dramatic side lighting on real-world work subject, natural textures, crisp macro focus',
+        'Focused specialist in a modern low-key studio, warm key light and subtle cool rim accent, 50mm documentary lens',
+        'Clean high-contrast editorial composition on a dark slate studio backdrop, authentic materials and sharp focus',
       ]
     : [
         'Sharp editorial close-up photography focused tightly on the active work subject, rich depth of field, crisp natural studio lighting, 85mm lens',
-        'Dynamic over-the-shoulder documentary shot of hands actively using the tool on a high-resolution screen, natural contrast, 50mm lens',
-        'Clean conceptual editorial 3D illustration with tactile matte materials and crisp lighting, focused directly on the core technical concept',
-        'Candid close-up of a focused university specialist working actively with real tools in a modern sunlit tech lab, shallow depth of field',
+        'Dynamic over-the-shoulder documentary shot of hands actively working with real materials or tools, natural contrast, 50mm lens',
+        'Authentic candid scene in a modern sunlit workspace or studio, natural colors and shallow depth of field, 35mm editorial lens',
+        'Candid close-up of a focused university specialist working actively with real tools in a modern studio, shallow depth of field',
       ];
 
-  const prompt = `${direcciones[orden % direcciones.length]}, tightly framed subject: ${temaOrden}. High visual impact, authentic details, no empty white rooms, no empty chairs, no potted plants, zero readable text, zero letters, zero words, zero numbers, zero typography, zero watermarks.`;
+  const prompt = `${direcciones[orden % direcciones.length]}, tightly framed subject: ${temaOrden}. Authentic real-world details, no abstract glowing neon rings, no empty white rooms, no empty chairs, zero readable text, zero letters, zero words, zero numbers, zero typography, zero watermarks.`;
 
   const kwSlide = palabrasClaveAuto(`${diapo.app || ''} ${titulo}`, 2);
   const consultas = [
@@ -599,7 +612,7 @@ function construirPromptYConsultas(clase, diapo, bloqueTexto, orden, estilo = 'v
     temaAlt,
     listaPrincipal[(orden + 1) % listaPrincipal.length],
     kwSlide.length >= 2 ? kwSlide.join(' ') : '',
-    'software developer dark screen code',
+    esTech ? 'software developer dark screen code' : 'modern university workshop collaboration',
   ].map(s => s.trim()).filter((s, i, a) => s && a.indexOf(s) === i);
 
   return {
@@ -610,26 +623,28 @@ function construirPromptYConsultas(clase, diapo, bloqueTexto, orden, estilo = 'v
   };
 }
 
-// Director de arte por IA: analiza el tema, el estilo de la clase y cada diapositiva elegida para redactar
-// prompts concretos, variados y relevantes para FLUX.1 (adiós oficinas blancas vacías con macetas).
+// Director de arte por IA: analiza el tema real de la clase, su disciplina y cada diapositiva elegida para redactar
+// prompts concretos, variados y relevantes para FLUX.1.
 async function planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, env, onEvento }) {
   const esOscuro = estilo === 'noche';
   const sistema = [
-    'Eres un director de arte y director de fotografía especializado en clases universitarias de tecnología, software e inteligencia artificial.',
-    'Tu trabajo es redactar prompts fotográficos o editoriales 3D EN INGLÉS, ultra-concretos y distintos entre sí, para generar las imágenes de cada diapositiva con FLUX.1-schnell.',
+    'Eres un director de arte y director de fotografía especializado en clases universitarias de cualquier disciplina (emprendimiento, negocios, ingeniería, derecho, salud, educación, diseño, software e IA).',
+    'Tu trabajo es redactar prompts fotográficos o editoriales EN INGLÉS, ultra-concretos, realistas y distintos entre sí, para generar las imágenes de cada diapositiva con FLUX.1-schnell.',
     '',
     'REGLAS ESTRICTAS DE CALIDAD VISUAL:',
-    '- Cada imagen DEBE ilustrar visualmente el concepto ESPECÍFICO de esa diapositiva (su título, subtítulo y lo que dice la voz), no una foto genérica.',
+    '- PRIMERO identifica la disciplina y el tema real de la clase (ej. Emprendimiento, Contabilidad, Derecho, Medicina, Software, etc.). TODAS las imágenes deben pertenecer al mundo real de ese tema.',
+    '- Cada imagen DEBE ilustrar visualmente el concepto ESPECÍFICO de esa diapositiva (su título, subtítulo, puntos y lo que dice la voz), no una metáfora genérica.',
+    '- PROHIBIDO generar renders 3D abstractos genéricos con anillos infinitos neón, esferas brillantes moradas/azules o nodos futuristas de ciencia ficción, a menos que la clase trate literalmente de redes o gráficos 3D.',
     '- PROHIBIDO generar oficinas blancas vacías, paredes beige lisas, sillas vacías, escritorios vacíos con una laptop cerrada o macetas de plantas genéricas.',
-    '- Si el tema es software, programación, GitHub Copilot, IA, agentes, datos o arquitectura: usa planos cerrados cinematográficos de pantallas oscuras con bloques de código abstractos iluminados, flujos de nodos 3D de vidrio/obsidiana, manos sobre teclado mecánico frente a monitores oscuros, ingenieros depurando en estudio con iluminación de contraste, o diagramas físicos/holográficos elegantes (sin letras legibles).',
+    '- Ejemplos según disciplina: si es Emprendimiento/Negocios → emprendedores trazando un modelo en pizarra de vidrio, prototipando un producto en mesa de trabajo, analizando métricas reales en tablet o entrevistando clientes; si es Salud → laboratorio clínico o consulta real; si es Derecho → biblioteca jurídica o análisis de expediente; si es Software/IA → planos cerrados de código/arquitectura o desarrollador depurando.',
     esOscuro
-      ? '- El diseño de la clase es OSCURO (fondo azul-noche profundo #101325 con acentos verde lima #b8e900 y lavanda suave): TODAS las imágenes deben usar iluminación moody/cinematográfica oscura o de alto contraste para integrarse de forma impecable con la diapositiva.'
+      ? '- El diseño de la clase es OSCURO (fondo azul-noche profundo #101325 con acentos verde lima): usa iluminación cinematográfica oscura o de alto contraste para integrar bien cada escena real con la diapositiva.'
       : `- El estilo visual de la clase es «${estilo}»: armoniza la paleta e iluminación de cada imagen con ese estilo.`,
     '- NUNCA incluyas texto legible, letras, palabras, títulos, números ni marcas de agua (FLUX.1 deforma texto). Termina cada prompt_en con: "no readable text, no letters, no words, no numbers, no watermarks".',
-    '- Varía el encuadre entre láminas: p. ej. macro close-up, over-the-shoulder documentary, conceptual 3D glass/matte render, dramatic side-lit portrait/action.',
+    '- Varía el encuadre entre láminas: p. ej. macro close-up, over-the-shoulder documentary, wide environmental portrait, dramatic side-lit action shot.',
     '',
     'Responde SOLO con un objeto JSON válido:',
-    '{"imagenes": [{"bloque": "01", "escena_es": "descripción corta en español de qué mostrará la imagen y por qué encaja", "prompt_en": "detailed English FLUX.1 prompt (45-85 words)", "busqueda_stock": "3-5 English keywords"}]}',
+    '{"imagenes": [{"bloque": "01", "escena_es": "descripción corta en español de qué mostrará la imagen y por qué encaja con el tema", "prompt_en": "detailed English FLUX.1 prompt (45-85 words)", "busqueda_stock": "3-5 English keywords"}]}',
   ].join('\n');
 
   const resumenSlides = objetivos.map(({ diapo }, idx) => ({
@@ -639,17 +654,23 @@ async function planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, e
     kicker: planoAuto(diapo.kicker || ''),
     titulo: planoAuto(diapo.titulo || ''),
     sub: planoAuto(diapo.sub || ''),
-    voz: String(textoBloque(diapo.bloque) || '').slice(0, 260),
+    puntos: Array.isArray(diapo.items)
+      ? diapo.items.slice(0, 4).map(x => planoAuto(x && x.texto)).filter(Boolean)
+      : Array.isArray(diapo.tarjetas)
+        ? diapo.tarjetas.slice(0, 4).map(x => planoAuto(x && (x.titulo || x.texto))).filter(Boolean)
+        : [],
+    voz: String(textoBloque(diapo.bloque) || '').slice(0, 350),
   }));
 
   const usuario = [
     `CLASE: ${clase.tema || ''}`,
     `CURSO / NIVEL: ${[clase.curso, clase.nivel].filter(Boolean).join(' · ') || 'Universitario'}`,
+    clase.objetivo ? `OBJETIVO: ${planoAuto(clase.objetivo)}` : '',
     `ESTILO VISUAL DE LA CLASE: ${estilo}${esOscuro ? ' (fondo oscuro con acento verde lima)' : ''}`,
     '',
-    'DIAPOSITIVAS QUE LLEVAN IMAGEN (genera 1 prompt distinto y específico para cada una):',
+    'DIAPOSITIVAS QUE LLEVAN IMAGEN (genera 1 prompt distinto, realista y específico del tema para cada una):',
     JSON.stringify(resumenSlides, null, 2),
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 
   try {
     const { datos } = await pedirJsonIA({

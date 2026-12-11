@@ -1,0 +1,111 @@
+<div class="vista vista-anuncio">
+  <header class="cabecera">
+    <div>
+      <nav class="migas"><a href="#/">Proyectos y clases</a><i data-ico="der" data-t="14"></i><span>Video anuncio</span></nav>
+      <h1>Video de anuncio · Próximos cursos</h1>
+      <p class="muted">Crea un video corto de lanzamiento para presentar lo que se viene en Centros Empresariales USS.</p>
+    </div>
+  </header>
+
+  <form id="f-anuncio" class="nueva" novalidate>
+    <fieldset id="fs-anuncio">
+      <section class="panel">
+        <div class="panel-cab">
+          <span class="paso"><i data-ico="anuncio" data-t="16"></i></span>
+          <div>
+            <h2>¿Qué cursos se vienen?</h2>
+            <p class="muted">Escribe el título del anuncio y los cursos a futuro que quieres presentar.</p>
+          </div>
+        </div>
+
+        <label for="an-centro">Centro que anuncia</label>
+        <select id="an-centro" name="centro" style="margin-bottom:12px">
+          <option value="Centros Empresariales USS" selected>Centros Empresariales USS (todos)</option>
+          <option value="Centro de Informática USS">Centro de Informática USS</option>
+          <option value="Centro de Idiomas USS">Centro de Idiomas USS</option>
+          <option value="Centro de Emprendimiento USS">Centro de Emprendimiento USS</option>
+        </select>
+
+        <label for="an-tema">Título del anuncio <span class="req">obligatorio</span></label>
+        <div class="campo-mic">
+          <input type="text" id="an-tema" name="tema" class="grande" required placeholder="Ej.: Lo que se viene: nuevos cursos de IA y Programación" autocomplete="off">
+          <button type="button" class="icono-boton mic-btn" data-dictar="#an-tema" aria-pressed="false" aria-label="Dictar título" title="Dictar por voz (Google)"><i data-ico="mic" data-t="17"></i></button>
+        </div>
+
+        <div class="anuncio-cursos-cab">
+          <label style="margin:0">Cursos a futuro <span class="ayuda">2 a 6 cursos recomendados</span></label>
+          <button type="button" class="boton chico" id="an-agregar-curso"><i data-ico="mas" data-t="14"></i><span>Agregar curso</span></button>
+        </div>
+
+        <div id="an-chips-proy" class="anuncio-chips-proy oculto" aria-label="Importar desde tus proyectos"></div>
+        <div id="an-lista-cursos" class="anuncio-cursos"></div>
+
+        <div class="campos2" style="margin-top:14px">
+          <div>
+            <label for="an-publico">Público objetivo <span class="ayuda">opcional</span></label>
+            <input type="text" id="an-publico" name="publico" placeholder="Ej.: Estudiantes, egresados y docentes USS">
+          </div>
+          <div>
+            <label for="an-fecha">Fecha o temporada <span class="ayuda">opcional</span></label>
+            <input type="text" id="an-fecha" name="fecha_lanzamiento" placeholder="Ej.: Próximo mes · Ciclo 2027">
+          </div>
+        </div>
+
+        <label for="an-cta">Llamada a la acción <span class="ayuda">opcional</span></label>
+        <input type="text" id="an-cta" name="llamada_accion" placeholder="Ej.: Infórmate en el aula virtual o en uss.edu.pe">
+      </section>
+
+      <section class="panel">
+        <div class="panel-cab">
+          <span class="paso">2</span>
+          <div>
+            <h2>Duración, estilo y guion</h2>
+            <p class="muted">Los anuncios son más ágiles que una clase completa.</p>
+          </div>
+        </div>
+
+        <div class="campos2">
+          <div>
+            <span class="etiqueta">Duración del anuncio</span>
+            <div class="segmentado" role="radiogroup" aria-label="Duración del anuncio">
+              <label><input type="radio" name="duracion" value="0:45"><span>0:45 s</span></label>
+              <label><input type="radio" name="duracion" value="1:00" checked><span>1:00 min</span></label>
+              <label><input type="radio" name="duracion" value="1:30"><span>1:30 min</span></label>
+            </div>
+          </div>
+          <div>
+            <span class="etiqueta">Estilo visual</span>
+            <div class="segmentado" role="radiogroup" aria-label="Estilo visual">
+              <label><input type="radio" name="estilo" value="vibrante" checked><span>Vibrante</span></label>
+              <label><input type="radio" name="estilo" value="editorial"><span>Editorial</span></label>
+              <label><input type="radio" name="estilo" value="noche"><span>Oscuro</span></label>
+            </div>
+          </div>
+        </div>
+
+        <label style="margin-top:14px">¿Quién escribe el guion?</label>
+        <div class="modos" id="an-modos"></div>
+
+        <div id="an-zona-guion" class="oculto" style="margin-top:14px">
+          <label for="an-guion" id="an-t-guion">Guion</label>
+          <textarea id="an-guion" name="guion" rows="6" placeholder="¡Atención comunidad USS! Se vienen nuevos cursos a Centros Empresariales USS…&#10;&#10;Segundo bloque…&#10;&#10;Cierre…"></textarea>
+          <div class="medidor"><div class="medidor-barra"><i id="an-medidor"></i></div><span id="an-cuenta-guion"></span></div>
+        </div>
+
+        <details class="plegable" style="margin-top:14px">
+          <summary><i data-ico="bot"></i>Presentador y carpeta del proyecto <span class="muted" id="an-resumen-meta"></span><i data-ico="abajo"></i></summary>
+          <div>
+            <div class="campos2">
+              <div><label for="an-ava">Nombre del avatar</label><input type="text" id="an-ava" name="avatar" value="Docente USS"></div>
+              <div><label for="an-rol">Rol del avatar</label><input type="text" id="an-rol" name="rol_avatar" value="Centros Empresariales USS"></div>
+              <div><label for="an-proy">Guardar en proyecto</label><select id="an-proy" name="proyecto_id"></select></div>
+              <div><label for="an-mod">Módulo <span class="ayuda">carpeta Drive</span></label><input type="text" id="an-mod" name="modulo" value="Anuncios"></div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </fieldset>
+
+    <aside class="nueva-lado"><div class="panel" id="lado-anuncio"></div></aside>
+  </form>
+</div>

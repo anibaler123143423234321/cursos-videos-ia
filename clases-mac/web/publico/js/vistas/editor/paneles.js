@@ -19,7 +19,7 @@ import {
   eliminarClase,
 } from '../../api/clases.api.js';
 import { generarImagen } from '../../api/imagenes.api.js';
-import { planVozClonada } from '../../api/sistema.api.js';
+import { planVozClonada, catalogoVoces, probarVoz } from '../../api/sistema.api.js';
 import { listarProyectos, agregarClaseAProyecto } from '../../api/proyectos.api.js';
 import {
   hooks,
@@ -670,9 +670,10 @@ export function pintarVoz(cont) {
   const soltar = (id, titulo, detalle, acepta) =>
     `<label class="soltar" data-soltar="${id}"><input type="file" id="${id}" accept="${acepta}">
     <span class="modo-ico">${ico('subir', 17)}</span><span><b>${titulo}</b><small>${detalle}</small></span></label>`;
-  const opcion = (valor, icono, titulo, detalle) =>
-    `<label class="opcion"><input type="radio" name="v-prov" value="${valor}" ${(v.proveedor || 'auto') === valor ? 'checked' : ''}>
-    <span class="modo-ico">${ico(icono, 16)}</span><span><b>${titulo}</b><small>${detalle}</small></span></label>`;
+  const opcion = (valor, icono, titulo, detalle, conPrueba = false) =>
+    `<label class="opcion opcion-voz"><input type="radio" name="v-prov" value="${valor}" ${(v.proveedor || 'auto') === valor ? 'checked' : ''}>
+    <span class="modo-ico">${ico(icono, 16)}</span><span><b>${titulo}</b><small>${detalle}</small></span>
+    ${conPrueba ? `<button type="button" class="boton chico btn-probar-voz" data-probar-prov="${valor}" title="Escuchar cómo suena la intro con ${esc(titulo)}">${ico('play', 12)}<span>Escuchar</span></button>` : ''}</label>`;
 
   const textoEstadoVozPanel = () => {
     const mot = motivoVozDesactualizada();
@@ -690,6 +691,8 @@ export function pintarVoz(cont) {
     return `La voz está al día${provActual ? ` (${provActual})` : ''}: dale play para oírla.`;
   };
 
+  const fraseIntro = String((ed.items[0] && ed.items[0].texto) || '¡Hola! Así suena mi voz para los videos de Centros Empresariales de la Universidad Señor de Sipán.').slice(0, 220);
+
   cont.innerHTML = `
   <section class="panel">
     <div class="panel-cab"><div><h2>Voz de la vista previa</h2><p class="muted" id="voz-panel-msg">${esc(textoEstadoVozPanel())}</p></div></div>
@@ -697,17 +700,26 @@ export function pintarVoz(cont) {
     <button class="boton ${motivoVozDesactualizada() ? 'lima' : ''} ancho" id="b-generar-voz">${ico('ondas')}${motivoVozDesactualizada() === 'modelo' ? 'Reemplazar la voz con este modelo' : ed.voz ? 'Generar la voz otra vez' : 'Generar la voz'} · ≈ 1 min</button>
   </section>
   <section class="panel">
-    <div class="panel-cab"><div><h2>Voz del avatar</h2><p class="muted">Con qué voz habla el avatar en esta clase.</p></div></div>
+    <div class="panel-cab"><div><h2>Voz del avatar</h2><p class="muted">Escucha una intro de prueba antes de generar todo el video.</p></div></div>
+    <div class="voz-prueba-barra">
+      <label for="v-frase-prueba">Frase de intro para escuchar</label>
+      <input type="text" id="v-frase-prueba" value="${esc(fraseIntro)}" placeholder="Escribe una frase corta para probar las voces…">
+      <div class="voz-prueba-repro" id="voz-prueba-repro" hidden>
+        <span id="voz-prueba-estado" class="ayuda"></span>
+        <audio id="voz-prueba-audio" controls></audio>
+      </div>
+    </div>
     <div class="opciones">
       ${opcion('auto', 'rayo', 'Automática (gratis primero)', 'Tu grabación si existe; si no, prioriza voces gratuitas (tu voz en esta PC › Piper local › Hugging Face › Azure › ElevenLabs › sistema).')}
-      ${opcion('voicestudio', 'mic', 'Tu voz (en esta PC)', estado.voz.voicestudio ? 'Tu voz clonada con VoiceStudio: sin internet, sin cuota y sin costo. Rápida: en un Mac M4 hace la voz en casi lo mismo que dura (una clase de 3 min, unos 4 min).' : 'Primero crea tu voz en Ajustes › Tu voz en esta PC.')}
-      ${opcion('clonada', 'mic', 'Voz gratis de Hugging Face', estado.voz.clonada ? `Muy natural, pero rinde unos ${(estado.voz.cupoClonada || {}).limite || 6} bloques al día: ideal para videos cortos. Abajo ves si alcanza hoy.` : 'Elegiste tu voz clonada pero aún no la grabas: hazlo en Ajustes › Voz Hugging Face.')}
-      ${opcion('local', 'volumen', 'Voz local gratis', estado.voz.local ? `Piper en la PC del estudio: sin internet, sin cuenta, sin límite. Voz de ${/mujer/.test(ed.clase.avatar_tipo || '') ? 'mujer' : /hombre/.test(ed.clase.avatar_tipo || 'docente-anim-hombre') ? 'hombre' : 'mujer'}, como el avatar.` : 'Instálala con INSTALAR-VOZ-LOCAL en la PC del estudio.')}
-      ${opcion('azure', 'ondas', 'Azure', estado.voz.azure ? 'Voces neurales de Perú y México. 0,5 M caracteres gratis al mes.' : 'Configúrala en Ajustes.')}
-      ${opcion('elevenlabs', 'ondas', 'ElevenLabs', estado.voz.elevenlabs ? 'Voz natural (clonada o elegida).' : 'Configúrala en Ajustes.')}
+      ${opcion('voicestudio', 'mic', 'Tu voz (en esta PC)', estado.voz.voicestudio ? 'Tu voz clonada con VoiceStudio: sin internet, sin cuota y sin costo.' : 'Primero crea tu voz en Ajustes › Tu voz en esta PC.', !!estado.voz.voicestudio)}
+      ${opcion('clonada', 'mic', 'Voz gratis de Hugging Face', estado.voz.clonada ? `Muy natural, rinde unos ${(estado.voz.cupoClonada || {}).limite || 6} bloques al día: ideal para videos cortos.` : 'Configúrala en Ajustes › Voz Hugging Face.', !!estado.voz.clonada)}
+      ${opcion('local', 'volumen', 'Voz local gratis (Piper)', estado.voz.local ? 'Piper en la PC del estudio: sin internet, sin cuenta, sin límite.' : 'Instálala con INSTALAR-VOZ-LOCAL en la PC del estudio.', !!estado.voz.local)}
+      ${opcion('azure', 'ondas', 'Azure Neural', estado.voz.azure ? 'Voces neurales de Perú, México, Colombia y España (0,5 M caracteres/mes gratis).' : 'Configúrala en Ajustes.', !!estado.voz.azure)}
+      ${opcion('elevenlabs', 'ondas', 'ElevenLabs', estado.voz.elevenlabs ? 'Voz natural (clonada o elegida).' : 'Configúrala en Ajustes.', !!estado.voz.elevenlabs)}
       ${opcion('grabacion', 'mic', 'Solo mi grabación', 'Tu propia voz grabada (abajo).')}
-      ${opcion('sistema', 'volumen', 'Voz del sistema', 'Gratis y sin internet; suena sintética.')}
+      ${opcion('sistema', 'volumen', 'Voz del sistema', 'Gratis y sin internet; suena sintética.', true)}
     </div>
+    <div class="voz-catalogo" id="voz-catalogo"></div>
     <div class="plan-hf" id="plan-hf" hidden></div>
     <label for="v-id">Voice ID de ElevenLabs para esta clase <span class="ayuda">opcional: vacío usa el de Ajustes</span></label>
     <input type="text" id="v-id" class="mono" value="${esc(v.elevenlabs_voz)}" placeholder="Ej.: JBFqnCBsd6RMkjVDRZzb">
@@ -735,9 +747,15 @@ export function pintarVoz(cont) {
 
   const guardarVoz = () => {
     const partes = $('#v-partes');
+    const az = $('#v-azure-voz');
+    const pi = $('#v-piper-voz');
+    const hf = $('#v-hf-voz');
     ed.clase.voz = {
       proveedor: (cont.querySelector('[name=v-prov]:checked') || {}).value || 'auto',
       elevenlabs_voz: $('#v-id').value.trim(),
+      azure_voz: az ? az.value : (v.azure_voz || ''),
+      piper_voz: pi ? pi.value : (v.piper_voz || ''),
+      hf_voz: hf ? hf.value : (v.hf_voz || ''),
       por_partes: partes ? partes.checked : !!(ed.clase.voz && ed.clase.voz.por_partes),
     };
     fichaVoz();
@@ -746,6 +764,105 @@ export function pintarVoz(cont) {
     if (msgEl) msgEl.textContent = textoEstadoVozPanel();
     pintarEstadoVoz();
   };
+
+  let audioUrlActiva = '';
+  const escucharMuestra = async (prov, voz = '', btn = null) => {
+    const repro = $('#voz-prueba-repro', cont);
+    const estEl = $('#voz-prueba-estado', cont);
+    const audioEl = $('#voz-prueba-audio', cont);
+    const textoPrueba = ($('#v-frase-prueba', cont)?.value || '').trim() || fraseIntro;
+    if (btn) btn.disabled = true;
+    if (repro) repro.hidden = false;
+    if (estEl) estEl.textContent = `Generando intro con ${VOCES[prov] || prov}${voz ? ` (${voz})` : ''}…`;
+    try {
+      const blob = await probarVoz({ proveedor: prov, voz, texto: textoPrueba });
+      if (audioUrlActiva) URL.revokeObjectURL(audioUrlActiva);
+      audioUrlActiva = URL.createObjectURL(blob);
+      audioEl.src = audioUrlActiva;
+      if (estEl) estEl.textContent = `Reproduciendo: ${VOCES[prov] || prov}${voz ? ` · ${voz}` : ''}`;
+      await audioEl.play().catch(() => {});
+    } catch (err) {
+      if (estEl) estEl.textContent = err.message || 'No se pudo generar la muestra';
+      aviso(err.message || 'No se pudo generar la muestra de voz', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  const pintarCatalogoVoces = async () => {
+    const box = $('#voz-catalogo', cont);
+    if (!box) return;
+    let cat;
+    try {
+      cat = await catalogoVoces();
+    } catch {
+      return;
+    }
+    if (!$('#voz-catalogo', cont)) return;
+    const azSel = v.azure_voz || cat.azureActual || 'es-PE-CamilaNeural';
+    const piSel = v.piper_voz || cat.piperActual || 'es_MX-claude-high';
+    const hfSel = v.hf_voz || cat.hfActual || 'mujer';
+    const filas = [];
+    if (estado.voz.azure && cat.azure?.length) {
+      filas.push(`<div class="voz-cat-fila">
+        <label for="v-azure-voz">Voz Azure Neural</label>
+        <div class="voz-cat-ctrl">
+          <select id="v-azure-voz">${cat.azure.map(x => `<option value="${esc(x.id)}" ${x.id === azSel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
+          <button type="button" class="boton chico" id="b-probar-azure">${ico('play', 12)}<span>Escuchar intro</span></button>
+        </div>
+      </div>`);
+    }
+    if (estado.voz.local && cat.piper?.length) {
+      filas.push(`<div class="voz-cat-fila">
+        <label for="v-piper-voz">Voz Piper local (gratis)</label>
+        <div class="voz-cat-ctrl">
+          <select id="v-piper-voz">${cat.piper.map(x => `<option value="${esc(x.id)}" ${x.id === piSel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
+          <button type="button" class="boton chico" id="b-probar-piper">${ico('play', 12)}<span>Escuchar intro</span></button>
+        </div>
+      </div>`);
+    }
+    if (estado.voz.clonada && cat.hf?.length) {
+      filas.push(`<div class="voz-cat-fila">
+        <label for="v-hf-voz">Voz Hugging Face (gratis)</label>
+        <div class="voz-cat-ctrl">
+          <select id="v-hf-voz">${cat.hf.map(x => `<option value="${esc(x.id)}" ${x.id === hfSel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
+          <button type="button" class="boton chico" id="b-probar-hf">${ico('play', 12)}<span>Escuchar intro</span></button>
+        </div>
+      </div>`);
+    }
+    if (!filas.length) return;
+    box.innerHTML = `<div class="voz-cat-tit">Elige y escucha una voz específica</div>${filas.join('')}`;
+    const azEl = $('#v-azure-voz', box);
+    if (azEl) azEl.onchange = () => { const r = cont.querySelector('[name=v-prov][value="azure"]'); if (r) r.checked = true; guardarVoz(); };
+    const piEl = $('#v-piper-voz', box);
+    if (piEl) piEl.onchange = () => { const r = cont.querySelector('[name=v-prov][value="local"]'); if (r) r.checked = true; guardarVoz(); };
+    const hfEl = $('#v-hf-voz', box);
+    if (hfEl) hfEl.onchange = () => { const r = cont.querySelector('[name=v-prov][value="clonada"]'); if (r) r.checked = true; guardarVoz(); };
+    const bAz = $('#b-probar-azure', box);
+    if (bAz) bAz.onclick = () => { const r = cont.querySelector('[name=v-prov][value="azure"]'); if (r) r.checked = true; guardarVoz(); escucharMuestra('azure', azEl.value, bAz); };
+    const bPi = $('#b-probar-piper', box);
+    if (bPi) bPi.onclick = () => { const r = cont.querySelector('[name=v-prov][value="local"]'); if (r) r.checked = true; guardarVoz(); escucharMuestra('local', piEl.value, bPi); };
+    const bHf = $('#b-probar-hf', box);
+    if (bHf) bHf.onclick = () => { const r = cont.querySelector('[name=v-prov][value="clonada"]'); if (r) r.checked = true; guardarVoz(); escucharMuestra('clonada', hfEl.value, bHf); };
+  };
+  pintarCatalogoVoces();
+
+  $$('[data-probar-prov]', cont).forEach(btn => {
+    btn.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const prov = btn.dataset.probarProv;
+      const r = cont.querySelector(`[name=v-prov][value="${prov}"]`);
+      if (r) r.checked = true;
+      guardarVoz();
+      const vozEsp = prov === 'azure' ? ($('#v-azure-voz', cont)?.value || '')
+        : prov === 'local' ? ($('#v-piper-voz', cont)?.value || '')
+        : prov === 'clonada' ? ($('#v-hf-voz', cont)?.value || '')
+        : prov === 'elevenlabs' ? ($('#v-id', cont)?.value.trim() || '')
+        : '';
+      escucharMuestra(prov, vozEsp, btn);
+    };
+  });
 
   const pintarPlanHF = async () => {
     const el = $('#plan-hf');

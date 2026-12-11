@@ -238,9 +238,11 @@ async function prepararVoz(clase) {
   for (const f of fs.readdirSync(dirVoz)) {
     if (!/\.(voicestudio|clonada|elevenlabs|azure|local)\.(mp3|wav)$|^firmas-(voicestudio|clonada|elevenlabs|azure|local)\.json$/.test(f)) fs.rmSync(path.join(dirVoz, f), { force: true });
   }
-  // la voz se puede elegir por clase (desde la web): clase.voz = { proveedor, elevenlabs_voz }
+  // la voz se puede elegir por clase (desde la web): clase.voz = { proveedor, elevenlabs_voz, azure_voz, piper_voz, hf_voz }
   const vozClase = clase.voz || {};
   if (vozClase.elevenlabs_voz) process.env.ELEVENLABS_VOICE_ID = vozClase.elevenlabs_voz;
+  if (vozClase.azure_voz) process.env.AZURE_VOZ = vozClase.azure_voz;
+  if (vozClase.hf_voz) process.env.VOZ_CLONADA_VOZ = vozClase.hf_voz;
   const pref = (opcion('voz') || vozClase.proveedor || process.env.VOZ || 'auto').toLowerCase();
   const usarGrabaciones = pref === 'auto' || pref === 'grabacion';
   // voces sinteticas configuradas: prioriza opciones gratuitas antes de proveedores con creditos/pago (ElevenLabs)
@@ -731,6 +733,9 @@ async function vozAzure(clase, bloques, dirVoz) {
 // Piper usa la voz del genero del avatar: PIPER_VOZ_HOMBRE (es_MX-ald-medium) para un docente hombre, si esta
 // instalada; si no, PIPER_VOZ (es_MX-claude-high, mujer). El robot y la foto propia usan PIPER_VOZ.
 function vozPiper(clase = null) {
+  if (clase && clase.voz && clase.voz.piper_voz && fs.existsSync(path.join(DIR_VOCES, `${clase.voz.piper_voz}.onnx`))) {
+    return clase.voz.piper_voz;
+  }
   const hombre = process.env.PIPER_VOZ_HOMBRE || 'es_MX-ald-medium';
   if (clase && generoAvatar(clase) === 'hombre' && fs.existsSync(path.join(DIR_VOCES, `${hombre}.onnx`))) return hombre;
   return process.env.PIPER_VOZ || 'es_MX-claude-high';

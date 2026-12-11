@@ -28,6 +28,9 @@ export async function manejarRutasClases(req, res, url) {
     if (!esLaminas && !String(ficha.tema || '').trim()) return json(res, 400, { error: 'Escribe el tema de la clase' });
 
     const ejecutar = async (onEvento = null) => {
+      if (ficha.tipo === 'anuncio' && !ficha.proyecto_id && !String(ficha.proyecto_nombre || '').trim()) {
+        ficha.proyecto_nombre = 'Anuncios · Próximos cursos';
+      }
       const fichaPrep = prepararFichaConProyecto(ficha);
       if (esLaminas) {
         const tmp = path.join(CLASES, `.nueva-${crypto.randomBytes(4).toString('hex')}`);

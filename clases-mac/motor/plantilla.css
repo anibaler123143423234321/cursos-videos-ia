@@ -205,3 +205,88 @@ body.vista #lienzo { position: absolute; left: 50%; top: 50%; transform-origin: 
 /* utilidades de animacion (las usa util.js) */
 .u-mascara { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .04em .1em .16em .02em; margin: -.04em -.1em -.16em -.02em; }
 .u-letra { display: inline-block; will-change: transform; }
+
+/* =====================================================================
+   MODO ANUNCIO (Motion graphics 1920x1080 a pantalla completa, sin Zoom)
+   ===================================================================== */
+body.modo-anuncio #lienzo {
+  background: #06090e;
+}
+body.modo-anuncio #lateral,
+body.modo-anuncio #pie,
+body.modo-anuncio #banda {
+  display: none !important;
+}
+body.modo-anuncio #pantalla {
+  left: 0; top: 0; width: 1920px; height: 1080px;
+  border-radius: 0; box-shadow: none;
+  background: #06090e;
+}
+body.modo-anuncio #diapos {
+  left: 0; top: 0; width: 1920px; height: 1080px;
+}
+
+#an-hud {
+  display: none;
+  position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  font-family: var(--sans);
+}
+body.modo-anuncio #an-hud { display: block; }
+.an-top {
+  position: absolute; left: 72px; right: 72px; top: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.an-marca-pill {
+  display: inline-flex; align-items: center; gap: 14px;
+  padding: 10px 22px 10px 14px; border-radius: 999px;
+  background: rgba(12, 17, 24, .72);
+  border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(14px);
+}
+.an-marca-logo {
+  height: 36px; width: auto; display: block; object-fit: contain;
+}
+.an-marca-pill b {
+  display: inline-grid; place-items: center; padding: 5px 12px; border-radius: 999px;
+  background: #c4f236; color: #0a1405;
+  font-size: 18px; font-weight: 900; letter-spacing: -0.02em;
+}
+.an-marca-pill span {
+  font-size: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .92);
+}
+.an-live-pill {
+  display: inline-flex; align-items: center; gap: 11px;
+  padding: 11px 22px; border-radius: 999px;
+  background: rgba(196, 242, 54, .11);
+  border: 1px solid rgba(196, 242, 54, .34);
+  font-size: 16px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+  color: #d8ff66;
+}
+.an-live-pill i {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #c4f236; box-shadow: 0 0 16px #c4f236;
+}
+#an-sub-wrap {
+  position: absolute; left: 160px; right: 160px; bottom: 44px;
+  display: flex; justify-content: center;
+}
+#an-sub {
+  max-width: 1440px; padding: 14px 30px; border-radius: 16px;
+  background: rgba(6, 9, 14, .76);
+  border: 1px solid rgba(255, 255, 255, .12);
+  backdrop-filter: blur(14px);
+  color: #f4f7fa; font-size: 27px; font-weight: 600; line-height: 1.32;
+  text-align: center; letter-spacing: -0.01em;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .45);
+}
+#an-sub:empty { display: none; }
+#an-progreso {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: rgba(255, 255, 255, .08);
+}
+#an-progreso-fill {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, #10b981 0%, #c4f236 100%);
+  box-shadow: 0 0 22px rgba(196, 242, 54, .7);
+}

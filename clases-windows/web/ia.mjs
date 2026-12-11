@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TIPOS as TIPOS_MOTOR, NOMBRES_ICONOS } from '../motor/diapos-auto.js';
+import { TIPOS as TIPOS_MOTOR, NOMBRES_ICONOS, ESTILOS, VARIANTES } from '../motor/diapos-auto.js';
 import { abrirNavegador } from '../motor/navegador.mjs';
 
 export const TIPOS = TIPOS_MOTOR.filter(t => t !== 'imagen');
@@ -50,7 +50,7 @@ const diapositivasDeEjemplo = e => (e ? { EJEMPLO_TEMA: `${e.curso} · ${e.tema}
   : { EJEMPLO_TEMA: 'sin ejemplo', EJEMPLO: '' });
 const INTRO = () => skill('rol');
 const REGLAS_PLAN = () => skill('agenda');
-const REGLAS_GUION = () => `${skill('guion')}\n${REGLAS_PLAN()}`;
+const REGLAS_GUION = ficha => (ficha && ficha.tipo === 'anuncio' ? `${skill('anuncio')}\n${REGLAS_PLAN()}` : `${skill('guion')}\n${REGLAS_PLAN()}`);
 const REGLAS_DIAPOS = ficha => skill('diapositivas', diapositivasDeEjemplo(ejemploPara(ficha || {})));
 const REGLAS_LAMINAS = () => skill('laminas'); // incluye los efectos
 
@@ -166,11 +166,11 @@ export function pronunciacionBase(clase) {
 
 // Claude lo hace todo en una sola respuesta (salida estructurada, sin tope corto)
 const REGLAS = ficha => `${INTRO()}
-Escribe el GUION y las DIAPOSITIVAS (plantillas) de la clase.
+Escribe el GUION y las DIAPOSITIVAS (plantillas) ${ficha && ficha.tipo === 'anuncio' ? 'del video de anuncio de próximos cursos' : 'de la clase'}.
 
-${REGLAS_GUION()}
+${REGLAS_GUION(ficha)}
 
-${guionDeEjemplo(ejemploPara(ficha))}
+${ficha && ficha.tipo === 'anuncio' ? '' : guionDeEjemplo(ejemploPara(ficha))}
 
 ${REGLAS_DIAPOS(ficha)}`;
 
@@ -189,12 +189,12 @@ const parteDe = v => { const t = String(v || '').normalize('NFD').replace(/[\u03
 const FORMATO_PLAN = `Responde SOLO con un objeto JSON, sin texto antes ni después:
 {"agenda": [{"titulo": "...", "desde": "02"}], "pronunciacion": [{"escrito": "CSS", "dice": "ce ese ese"}]}`;
 const FORMATO_DIAPOS = `Responde SOLO con un objeto JSON, sin texto antes ni después, con esta forma:
-{"diapositivas": [
-  {"bloque": "01", "tipo": "portada", "kicker": "...", "titulo": "... *clave*", "sub": "...", "icono": "...", "items": [{"texto": "...", "cuando": ""}]},
+{"estilo": "editorial", "diapositivas": [
+  {"bloque": "01", "tipo": "portada", "variante": "panel", "kicker": "...", "titulo": "... *clave*", "sub": "...", "icono": "...", "items": [{"texto": "...", "cuando": ""}]},
   {"bloque": "02", "tipo": "comparacion", "kicker": "...", "titulo": "...", "izq": {"etiqueta": "...", "titulo": "...", "texto": "...", "icono": "...", "cuando": "..."}, "der": {"etiqueta": "...", "titulo": "...", "texto": "...", "icono": "...", "cuando": "..."}},
   {"bloque": "03", "tipo": "ruta", "kicker": "...", "titulo": "...", "app": "...", "items": [{"texto": "...", "cuando": "..."}]},
   {"bloque": "04", "tipo": "codigo", "kicker": "...", "titulo": "...", "sub": "...", "archivo": "estilos.css", "codigo": "p {\n  color: blue;\n}"}]}
-En cada diapositiva escribe SOLO los campos que usa su tipo; no pongas campos vacíos.\nDentro de los textos no uses comillas dobles: si citas algo, usa «comillas latinas».`;
+Elige "estilo" ("vibrante" | "editorial" | "noche" | "pastel") acorde al tema y asigna "variante" distinta en cada diapositiva según su tipo. En cada diapositiva escribe SOLO los campos que usa su tipo; no pongas campos vacíos.\nDentro de los textos no uses comillas dobles: si citas algo, usa «comillas latinas».`;
 
 // "extension": cuantas palabras y bloques debe tener el guion (los modelos gratis siguen mejor un numero que una regla)
 function fichaTexto(ficha, { extension = true } = {}) {
@@ -208,6 +208,26 @@ function fichaTexto(ficha, { extension = true } = {}) {
         ...previas.map(p => `- Sesión ${String(p.sesion || 1).padStart(2, '0')}: ${p.tema}${p.resumen ? ` (${p.resumen})` : ''}`),
       ].join('\n')
     : '';
+  if (ficha.tipo === 'anuncio') {
+    const cursosTxt = Array.isArray(ficha.cursos_futuros) && ficha.cursos_futuros.length
+      ? ficha.cursos_futuros.map((c, i) => `${i + 1}. ${c.nombre}${c.detalle ? ` — ${c.detalle}` : ''}`).join('\n')
+      : f('puntos');
+    return [
+      'FICHA DEL VIDEO ANUNCIO (PRÓXIMOS CURSOS)',
+      `Centro que anuncia: ${f('centro') || 'Centros Empresariales USS'}`,
+      `Título del anuncio: ${f('tema')}`,
+      `Presentador / Avatar: ${f('avatar') || 'Docente USS'}`,
+      `Rol del avatar: ${f('rol_avatar') || f('centro') || 'Centros Empresariales USS'}`,
+      `Institución: ${f('institucion') || 'Universidad Señor de Sipán'}`,
+      `Duración objetivo: ${f('duracion') || '1:00'}`,
+      cursosTxt ? `Cursos que se vienen:\n${cursosTxt}` : '',
+      f('publico') ? `Público objetivo: ${f('publico')}` : '',
+      f('fecha_lanzamiento') ? `Fecha o temporada de lanzamiento: ${f('fecha_lanzamiento')}` : '',
+      f('llamada_accion') ? `Llamada a la acción: ${f('llamada_accion')}` : '',
+      f('notas') ? `Notas adicionales: ${f('notas')}` : '',
+      extension ? `Extensión del guion: unas ${objetivo} palabras en total (entre ${Math.round(objetivo * 0.92)} y ${Math.round(objetivo * 1.08)}), dinámico y directo.` : '',
+    ].filter(Boolean).join('\n');
+  }
   return [
     'FICHA DE LA CLASE',
     f('proyecto_nombre') ? `Proyecto de clases: ${f('proyecto_nombre')}${sesionNum ? ` · Sesión ${sesionNum}` : ''}` : '',
@@ -506,7 +526,7 @@ async function claudeJson(env, sistema, contenido, esquema, { onTexto = null, on
 }
 
 // Helper reutilizable para otros modulos (ej. Director de arte en imagenes.mjs, Temario de proyectos) con transparencia total.
-export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvento = null, etapa = 'Consulta IA', pensar = false, modo = 'auto' }) {
+export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvento = null, etapa = 'Consulta IA', pensar = false, modo = 'auto', maxTokens = 2500 }) {
   const usos = [];
   const hayGratis = !!(env && (env.IA_GRATIS_KEY || env.IA_GRATIS_KEYS_RESPALDO || /localhost|127\.0\.0\.1/.test(String(env.IA_GRATIS_URL || ''))));
   const hayClaude = !!(env && env.ANTHROPIC_API_KEY);
@@ -514,7 +534,7 @@ export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvent
 
   if (!usarClaude && hayGratis) {
     const pedir = clienteGratis(env, usos, { onEvento });
-    return pedir(sistema, usuario, { pensar, mostrar: false, etapa });
+    return pedir(sistema, usuario, { pensar, mostrar: false, etapa, maxTokens });
   }
   if (hayClaude) {
     const { default: Anthropic } = await import('@anthropic-ai/sdk');
@@ -819,7 +839,7 @@ async function conIaGratis(ficha, bloquesFijos, env, onEvento = null) {
   }
   // 2) diapositivas: se piden las que falten hasta tenerlas todas completas
   avisar(2, 'Diseñando las diapositivas HTML animadas…');
-  const diapositivas = await diapositivasPorPartes(pedir, ficha, guion.bloques, onEvento);
+  const { diapositivas, estilo: estiloIa } = await diapositivasPorPartes(pedir, ficha, guion.bloques, onEvento);
   // 3) ortografia de todo lo que se oye y se ve
   avisar(2, 'Revisando ortografía final del guion y las diapositivas…');
   await corregirOrtografia(pedir, guion.bloques, bloquesFijos ? [] : diapositivas, !bloquesFijos);
@@ -829,7 +849,7 @@ async function conIaGratis(ficha, bloquesFijos, env, onEvento = null) {
     completion_tokens: usos.reduce((t, u) => t + (u.completion_tokens || 0), 0),
     fin: usos.map(u => u.fin),
   };
-  return { datos: { ...guion, diapositivas }, uso };
+  return { datos: { ...guion, ...(estiloIa ? { estilo: estiloIa } : {}), diapositivas }, uso };
 }
 
 async function guionPorPartes(pedir, ficha) {
@@ -844,9 +864,9 @@ async function guionPorPartes(pedir, ficha) {
         JSON.stringify(bloques), '',
         `Escribe SOLO los bloques que faltan, desde el "${dosDigitos(bloques.length + 1)}", siguiendo la estructura de la sesión hasta la práctica, las conclusiones y el cierre.`,
         `Van ${contarPalabras(bloques)} palabras; el guion completo debe tener unas ${objetivo}.`].join('\n')
-      : `${fichaTexto(ficha)}\n\n${guionDeEjemplo(ejemploPara(ficha))}`;
+      : `${fichaTexto(ficha)}${ficha && ficha.tipo === 'anuncio' ? '' : `\n\n${guionDeEjemplo(ejemploPara(ficha))}`}`;
     const { datos, cortada } = await pedir(
-      `${INTRO()}\n\n${REGLAS_GUION()}\n\n${sigue ? FORMATO_SIGUE : FORMATO_GUION}`,
+      `${INTRO()}\n\n${REGLAS_GUION(ficha)}\n\n${sigue ? FORMATO_SIGUE : FORMATO_GUION}`,
       usuario,
       { etapa: sigue ? `Guion (continuación · parte ${parte + 1})` : 'Guion inicial, agenda y pronunciación' },
     );
@@ -871,7 +891,7 @@ async function alargarGuion(pedir, ficha, bloques) {
     .slice(0, Math.min(6, Math.ceil((objetivo - total) / 12))).map(b => b.id).sort();
   if (!cortos.length) return bloques;
   try {
-    const { datos } = await pedir(`${INTRO()}\n\n${REGLAS_GUION()}\n\n${FORMATO_SIGUE}`, [
+    const { datos } = await pedir(`${INTRO()}\n\n${REGLAS_GUION(ficha)}\n\n${FORMATO_SIGUE}`, [
       fichaTexto(ficha, { extension: false }), '', 'GUION COMPLETO:', JSON.stringify(bloques), '',
       `El guion tiene ${total} palabras y debe tener unas ${objetivo}. Reescribe SOLO los bloques ${cortos.join(', ')}.`,
       'Mantén la idea de cada uno y agrégale un detalle concreto (un ejemplo, un paso con el nombre real del menú o un error común)',
@@ -888,7 +908,8 @@ async function alargarGuion(pedir, ficha, bloques) {
 // Si la IA tampoco la escribe, el temario se arma con los puntos de la ficha ("Qué es Gemini: ..." -> "qué es Gemini").
 export async function completarPartes(pedir, ficha, bloques) {
   if (!bloques.some(b => b.parte)) return bloques;
-  const faltantes = () => PARTES.filter(p => p !== 'desarrollo' && !lista.some(b => b.parte === p));
+  const requeridas = ficha && ficha.tipo === 'anuncio' ? ['portada', 'temario', 'cierre'] : PARTES.filter(p => p !== 'desarrollo');
+  const faltantes = () => requeridas.filter(p => !lista.some(b => b.parte === p));
   const poner = nb => {
     const orden = PARTES.indexOf(nb.parte);
     let k = -1;
@@ -899,7 +920,7 @@ export async function completarPartes(pedir, ficha, bloques) {
   const faltan = faltantes();
   if (faltan.length) {
     try {
-      const { datos } = await pedir(`${INTRO()}\n\n${REGLAS_GUION()}\n\n${FORMATO_SIGUE}`, [fichaTexto(ficha, { extension: false }), '',
+      const { datos } = await pedir(`${INTRO()}\n\n${REGLAS_GUION(ficha)}\n\n${FORMATO_SIGUE}`, [fichaTexto(ficha, { extension: false }), '',
         'GUION (le faltan partes):', JSON.stringify(lista), '',
         `Faltan estas partes de la sesión: ${faltan.join(', ')}. Escribe SOLO esos bloques, uno por parte y con su "parte", coherentes con el resto.`,
         faltan.includes('temario') ? 'El temario nombra, en una frase y en orden, los temas de los bloques de desarrollo.' : ''].filter(Boolean).join('\n'), { etapa: `Completar partes faltantes (${faltan.join(', ')})` });
@@ -930,8 +951,8 @@ async function revisarGuion(pedir, ficha, bloques) {
   try {
     const req = [`${INTRO()}\n\n${skill('revision')}\n\n${FORMATO_SIGUE}`, [
       fichaTexto(ficha, { extension: false }), '', 'GUION:', JSON.stringify(bloques.map(b => ({ id: b.id, parte: b.parte, texto: b.texto })))].join('\n')];
-    let { datos, cortada } = await pedir(...req, { pensar: true, mostrar: false, etapa: 'Revisión de calidad del guion' });
-    if (cortada && !Array.isArray(datos.bloques)) ({ datos } = await pedir(...req, { mostrar: false, etapa: 'Revisión de calidad del guion (reintento)' }));
+    let { datos, cortada } = await pedir(...req, { pensar: true, mostrar: false, etapa: 'Revisión de calidad del guion', maxTokens: 3200 });
+    if (cortada && !Array.isArray(datos.bloques)) ({ datos } = await pedir(...req, { mostrar: false, etapa: 'Revisión de calidad del guion (reintento)', maxTokens: 3200 }));
     const nuevos = Object.fromEntries((Array.isArray(datos.bloques) ? datos.bloques : []).filter(b => b && b.texto)
       .map(b => [dosDigitos(parseInt(b.id, 10) || 0), String(b.texto).replace(/\s+/g, ' ').trim()]));
     return bloques.map(b => {
@@ -967,8 +988,8 @@ async function corregirOrtografia(pedir, bloques, diapositivas, conGuion) {
   if (!todo.trim()) return;
   try {
     const pedido = [`${INTRO()}\n\n${skill('ortografia')}\n\n${FORMATO_ORTOGRAFIA}`, `TEXTOS DE LA CLASE (uno por línea):\n${todo}`];
-    let { datos, cortada } = await pedir(...pedido, { pensar: true, mostrar: false, etapa: 'Corrección ortográfica final' });
-    if (cortada && !Array.isArray(datos.errores)) ({ datos } = await pedir(...pedido, { mostrar: false, etapa: 'Corrección ortográfica final (reintento)' }));
+    let { datos, cortada } = await pedir(...pedido, { pensar: true, mostrar: false, etapa: 'Corrección ortográfica final', maxTokens: 1800 });
+    if (cortada && !Array.isArray(datos.errores)) ({ datos } = await pedir(...pedido, { mostrar: false, etapa: 'Corrección ortográfica final (reintento)', maxTokens: 1800 }));
     const errores = (Array.isArray(datos.errores) ? datos.errores : [])
       .map(e => ({ mal: String((e && e.mal) || '').trim(), bien: String((e && e.bien) || '').trim() }))
       .filter(e => e.mal && e.bien && e.mal !== e.bien && e.mal.length <= 60 && e.mal.split(/\s+/).length <= 8 && todo.includes(e.mal)
@@ -1005,6 +1026,7 @@ async function diapositivasPorPartes(pedir, ficha, bloques, onEvento = null) {
   const ultimo = ids[ids.length - 1];
   const tipoPedido = b => (TIPO_DE_PARTE[b.parte] ? `${b.id} ${TIPO_DE_PARTE[b.parte]} (${b.parte})` : `${b.id} ${b.parte || 'libre'}`);
   const hechas = {};
+  let estiloElegido = '';
   const reintentoRep = new Set();
   let sinAvance = 0;
   let porParte = ids.length; // si una respuesta se corta, las siguientes piden menos diapositivas a la vez
@@ -1028,8 +1050,9 @@ async function diapositivasPorPartes(pedir, ficha, bloques, onEvento = null) {
     const { datos, cortada } = await pedir(
       `${INTRO()}\n\n${REGLAS_DIAPOS(ficha)}\n\n${FORMATO_DIAPOS}`,
       usuario,
-      { etapa: `Diapositivas HTML (bloques ${rango})` },
+      { etapa: `Diapositivas HTML (bloques ${rango})`, maxTokens: faltan.length <= 4 ? 3500 : 5500 },
     );
+    if (!estiloElegido && datos.estilo && ESTILOS[datos.estilo]) estiloElegido = datos.estilo;
     let lista = (Array.isArray(datos.diapositivas) ? datos.diapositivas : []).filter(d => d && typeof d === 'object');
     if (cortada) lista = lista.slice(0, -1); // la ultima pudo quedar a medias: se vuelve a pedir
     let nuevas = 0;
@@ -1043,7 +1066,9 @@ async function diapositivasPorPartes(pedir, ficha, bloques, onEvento = null) {
         reintentoRep.add(id); // pide una alternativa variada para no repetir tipo consecutivo
         return;
       }
-      hechas[id] = { ...d, bloque: id };
+      const varsValidas = VARIANTES[d.tipo] ? Object.keys(VARIANTES[d.tipo]) : [];
+      const variante = varsValidas.includes(d.variante) ? d.variante : undefined;
+      hechas[id] = { ...d, bloque: id, ...(variante ? { variante } : {}) };
       nuevas++;
       if (onEvento) {
         onEvento({
@@ -1058,7 +1083,7 @@ async function diapositivasPorPartes(pedir, ficha, bloques, onEvento = null) {
     if (cortada) porParte = Math.max(2, nuevas + 1);
     if (!nuevas && ++sinAvance >= 2) break;
   }
-  return ids.filter(id => hechas[id]).map(id => hechas[id]);
+  return { diapositivas: ids.filter(id => hechas[id]).map(id => hechas[id]), estilo: estiloElegido };
 }
 
 // La IA que lee laminas (vision). Por defecto la misma de la IA gratis; si su modelo no lee imagenes se usa
@@ -1075,44 +1100,99 @@ export function configVision(env) {
 // "usuario" puede ser texto o una lista de partes (texto + imagenes) para los modelos con vision.
 function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
   const url = (env.IA_GRATIS_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
-  const modelo = env.IA_GRATIS_MODELO || 'openai/gpt-oss-120b';
-  const extraerClaves = (...fuentes) => [...new Set(fuentes.flatMap(f => String(f || '').split(/[\r\n,;\s]+/).map(x => x.trim()).filter(Boolean)))];
+  const modeloPrincipal = env.IA_GRATIS_MODELO || 'openai/gpt-oss-120b';
+  const extraerLista = (...fuentes) => [...new Set(fuentes.flatMap(f => String(f || '').split(/[\r\n,;\s]+/).map(x => x.trim()).filter(Boolean)))];
   const claves = vision
-    ? extraerClaves(env.IA_GRATIS_KEY)
-    : extraerClaves(env.IA_GRATIS_KEY, env.IA_GRATIS_KEYS_RESPALDO);
+    ? extraerLista(env.IA_GRATIS_KEY)
+    : extraerLista(env.IA_GRATIS_KEY, env.IA_GRATIS_KEYS_RESPALDO);
   if (!claves.length && !/localhost|127\.0\.0\.1/.test(url)) {
     throw new Error(`Falta la API key de la IA ${vision ? 'que lee láminas' : 'gratis'} (Ajustes).`);
   }
+  const respaldosGroq = /groq\.com/i.test(url)
+    ? (vision
+        ? ['meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3.8-27b']
+        : ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'moonshotai/kimi-k2-instruct', 'meta-llama/llama-4-scout-17b-16e-instruct'])
+    : [];
+  const modelos = extraerLista(modeloPrincipal, env.IA_GRATIS_MODELOS_RESPALDO, ...respaldosGroq);
+  let modelosDescubiertos = false;
+  const descubrirModelos = async () => {
+    if (modelosDescubiertos || vision) return;
+    modelosDescubiertos = true;
+    try {
+      const rMod = await fetch(`${url}/models`, { headers: cabecerasDe(claveIdx) });
+      if (!rMod.ok) return;
+      const j = await rMod.json();
+      const lista = Array.isArray(j && j.data) ? j.data : [];
+      const vivos = new Set(
+        lista
+          .filter(m => m && m.id && m.active !== false && !/whisper|tts|guard|safeguard|embed|rerank|moderation|orpheus|playai/i.test(m.id))
+          .map(m => m.id),
+      );
+      if (!vivos.size) return;
+      // Descartar respaldos que la cuenta no tiene (excepto el modelo principal en uso si ya se probó)
+      for (let m = 0; m < modelos.length; m++) {
+        if (!vivos.has(modelos[m])) {
+          for (let k = 0; k < claves.length; k++) enfriarHasta.set(slotKey(k, m), Infinity);
+        }
+      }
+      // Añadir modelos de chat disponibles en la cuenta que no estaban en la lista
+      for (const id of vivos) {
+        if (!modelos.includes(id) && /llama|qwen|gpt-oss|kimi|deepseek|gemma|mixtral|mistral/i.test(id)) {
+          modelos.push(id);
+        }
+      }
+    } catch { /* sin soporte /models */ }
+  };
   let claveIdx = 0;
-  const enfriarHasta = claves.map(() => 0);
+  let modeloIdx = 0;
+  const enfriarHasta = new Map();
+  const sinRazonamiento = new Set();
+  const sinJsonMode = new Set();
   const cabecerasDe = idx => ({
     'Content-Type': 'application/json',
     ...(claves[idx] ? { Authorization: `Bearer ${claves[idx]}` } : {}),
   });
-  const siguienteClaveLibre = () => {
-    if (claves.length <= 1) return { idx: 0, esperarMs: Math.max(0, (enfriarHasta[0] || 0) - Date.now()) };
+  const slotKey = (k, m) => `${k}:${m}`;
+  const siguienteSlotLibre = () => {
     const ahora = Date.now();
-    for (let d = 1; d <= claves.length; d++) {
-      const k = (claveIdx + d) % claves.length;
-      if (enfriarHasta[k] <= ahora) return { idx: k, esperarMs: 0 };
+    // 1. Priorizar otro modelo libre con la clave actual, luego otras claves/modelos
+    for (let dk = 0; dk < claves.length; dk++) {
+      const k = (claveIdx + dk) % claves.length;
+      for (let dm = 0; dm < modelos.length; dm++) {
+        const m = (modeloIdx + dm) % modelos.length;
+        if (dk === 0 && dm === 0) continue;
+        const hasta = enfriarHasta.get(slotKey(k, m)) || 0;
+        if (hasta <= ahora) return { claveIdx: k, modeloIdx: m, esperarMs: 0 };
+      }
     }
-    let mejor = 0;
-    for (let k = 1; k < claves.length; k++) if (enfriarHasta[k] < enfriarHasta[mejor]) mejor = k;
-    return { idx: mejor, esperarMs: Number.isFinite(enfriarHasta[mejor]) ? Math.max(1000, enfriarHasta[mejor] - ahora) : Infinity };
+    // 2. Si todos están en enfriamiento, elegir el que se libera más pronto
+    let mejorK = claveIdx;
+    let mejorM = modeloIdx;
+    let mejorHasta = enfriarHasta.get(slotKey(claveIdx, modeloIdx)) || 0;
+    for (let k = 0; k < claves.length; k++) {
+      for (let m = 0; m < modelos.length; m++) {
+        const hasta = enfriarHasta.get(slotKey(k, m)) || 0;
+        if (hasta < mejorHasta) {
+          mejorHasta = hasta;
+          mejorK = k;
+          mejorM = m;
+        }
+      }
+    }
+    return {
+      claveIdx: mejorK,
+      modeloIdx: mejorM,
+      esperarMs: Number.isFinite(mejorHasta) ? Math.max(0, mejorHasta - ahora) : Infinity,
+    };
   };
   let maximo = Number(env.IA_GRATIS_MAX_TOKENS) || 8000;
-  let formatoJson = true; // algunos servicios no aceptan response_format: se quita y se pide JSON en el texto
   let soportaStream = true;
-  // Qwen3 en Groq "piensa" antes de responder y ese razonamiento gasta el tope de tokens de salida por minuto
-  // (en el plan gratis puede ser de solo 1000): se apaga. Si el servicio no lo acepta, se quita.
-  let razonar = /groq\.com/.test(url) && /qwen3/i.test(modelo) ? 'none' : null;
 
   const proveedor = nombreProveedorDeUrl(url);
 
   // pensar: para tareas cortas que piden atencion (la ortografia) se deja razonar al modelo, con el razonamiento oculto
-  return async function pedir(sistema, usuario, { pensar = false, mostrar = true, etapa = 'Consulta IA' } = {}) {
+  return async function pedir(sistema, usuario, { pensar = false, mostrar = true, etapa = 'Consulta IA', maxTokens = 0 } = {}) {
     let r, cuerpo, esperas = 0, malFormados = 0;
-    let esfuerzo = pensar && razonar === 'none' ? 'default' : razonar;
     let contenidoStream = null;
     let finStream = null;
     let usoStream = null;
@@ -1122,13 +1202,24 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
     const emitirResp = (extra) => {
       if (onEvento && reqId) onEvento({ tipo: 'respuesta_ia', id: reqId, etapa, duracionMs: Date.now() - t0, ...extra });
     };
-    // Si la clave actual sigue en enfriamiento de un pedido previo y hay otra libre, cambia antes de enviar
-    if (claves.length > 1 && enfriarHasta[claveIdx] > Date.now()) {
-      const sig = siguienteClaveLibre();
-      if (sig.esperarMs === 0) claveIdx = sig.idx;
+    // Si el slot actual sigue en enfriamiento de un pedido previo y hay otro modelo/clave libre, cambia antes de enviar
+    const enfriadoActual = enfriarHasta.get(slotKey(claveIdx, modeloIdx)) || 0;
+    if (enfriadoActual > Date.now()) {
+      const sig = siguienteSlotLibre();
+      if (sig.esperarMs === 0) {
+        claveIdx = sig.claveIdx;
+        modeloIdx = sig.modeloIdx;
+      }
     }
-    const maxIntentos = 10 + Math.max(0, claves.length - 1) * 3;
+    const maxIntentos = 10 + Math.max(0, claves.length * modelos.length - 1) * 2;
     for (let intento = 0; intento < maxIntentos; intento++) {
+      const modelo = modelos[modeloIdx] || modeloPrincipal;
+      const admiteRazon = /groq\.com/i.test(url) && /qwen3|gpt-oss/i.test(modelo) && !sinRazonamiento.has(modelo);
+      const razonar = admiteRazon ? (/qwen3/i.test(modelo) ? 'none' : null) : null;
+      const esfuerzo = pensar && razonar === 'none' ? 'default' : razonar;
+      const formatoJson = !sinJsonMode.has(modelo);
+      const limiteTokens = maxTokens && maximo ? Math.min(maxTokens, maximo) : maxTokens || maximo;
+
       contenidoStream = null;
       finStream = null;
       usoStream = null;
@@ -1136,7 +1227,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       t0 = Date.now();
       const peticion = { model: modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }] };
       if (formatoJson) peticion.response_format = { type: 'json_object' };
-      if (maximo) peticion.max_tokens = maximo;
+      if (limiteTokens) peticion.max_tokens = limiteTokens;
       if (esfuerzo) peticion.reasoning_effort = esfuerzo;
       if (esfuerzo && esfuerzo !== 'none') peticion.reasoning_format = 'hidden';
       if (usarStream && soportaStream) peticion.stream = true;
@@ -1150,7 +1241,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
           endpoint: `${url}/chat/completions`,
           modelo,
           parametros: {
-            max_tokens: maximo || null,
+            max_tokens: limiteTokens || null,
             stream: !!peticion.stream,
             formatoJson,
             esfuerzo: esfuerzo || null,
@@ -1206,34 +1297,80 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       cuerpo = await r.text();
       if (r.ok) break;
       if (r.status === 401 && claves.length > 1) {
-        enfriarHasta[claveIdx] = Infinity;
-        const sig = siguienteClaveLibre();
+        for (let m = 0; m < modelos.length; m++) enfriarHasta.set(slotKey(claveIdx, m), Infinity);
+        const sig = siguienteSlotLibre();
         if (sig.esperarMs === 0) {
-          emitirResp({ estado: 'reintento', httpStatus: 401, detalle: `Clave ${claveIdx + 1} rechazada; rotando a clave ${sig.idx + 1}/${claves.length}`, respuestaCruda: limitarLog(cuerpo, 2000) });
-          claveIdx = sig.idx;
+          emitirResp({ estado: 'reintento', httpStatus: 401, detalle: `Clave ${claveIdx + 1} rechazada; rotando a clave ${sig.claveIdx + 1}/${claves.length}`, respuestaCruda: limitarLog(cuerpo, 2000) });
+          claveIdx = sig.claveIdx;
+          modeloIdx = sig.modeloIdx;
           if (onEvento) onEvento({ tipo: 'fase', mensaje: `Clave rechazada: probando clave de respaldo (${claveIdx + 1} de ${claves.length})…` });
           continue;
         }
         break;
       }
+      // Modelo no disponible o retirado (404 / model_decommissioned / model_not_found): cambiar automáticamente a modelo de respaldo
+      const modeloInvalido = r.status === 404 || (r.status === 400 && /model_not_found|model_decommissioned|does not exist|not found/i.test(cuerpo));
+      if (modeloInvalido && modelos.length > 1) {
+        for (let k = 0; k < claves.length; k++) enfriarHasta.set(slotKey(k, modeloIdx), Infinity);
+        await descubrirModelos();
+        const sig = siguienteSlotLibre();
+        if (sig.esperarMs === 0) {
+          const nuevoMod = modelos[sig.modeloIdx];
+          emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Modelo ${modelo} no disponible; cambiando a ${nuevoMod}`, respuestaCruda: limitarLog(cuerpo, 1500) });
+          claveIdx = sig.claveIdx;
+          modeloIdx = sig.modeloIdx;
+          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Cambiando automáticamente a ${nuevoMod}…` });
+          continue;
+        }
+        const esperarSeg = Math.ceil(sig.esperarMs / 1000);
+        if (Number.isFinite(sig.esperarMs) && esperarSeg <= 66 && esperas < 5) {
+          esperas++;
+          claveIdx = sig.claveIdx;
+          modeloIdx = sig.modeloIdx;
+          const nuevoMod = modelos[modeloIdx];
+          emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Modelo ${modelo} no disponible; esperando ${esperarSeg} s para volver a ${nuevoMod}`, respuestaCruda: limitarLog(cuerpo, 1500) });
+          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Reanudando con ${nuevoMod} en ${esperarSeg} s…` });
+          await dormir(esperarSeg * 1000);
+          continue;
+        }
+      }
       // "Request too large ... (OTPM): Limit 1000, Requested 1039": pedir menos tokens por respuesta
       const muyGrande = /request too large|max_(completion_)?tokens/i.test(cuerpo);
-      if (r.status === 429 && !muyGrande) {
+      if ((r.status === 429 || r.status === 503) && !muyGrande) {
         const s = esperaDe(r, cuerpo);
         const seg = s != null && s <= 65 ? s + 1 : 35;
-        if (claves.length > 0) enfriarHasta[claveIdx] = Date.now() + seg * 1000;
-        const sig = siguienteClaveLibre();
-        if (claves.length > 1 && sig.esperarMs === 0) {
-          emitirResp({ estado: 'reintento', httpStatus: 429, detalle: `Límite por minuto; rotando a clave ${sig.idx + 1}/${claves.length}`, respuestaCruda: limitarLog(cuerpo, 2000) });
-          claveIdx = sig.idx;
-          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Límite alcanzado: rotando a clave de respaldo (${claveIdx + 1} de ${claves.length}) sin pausa…` });
+        enfriarHasta.set(slotKey(claveIdx, modeloIdx), Date.now() + seg * 1000);
+        await descubrirModelos();
+        const sig = siguienteSlotLibre();
+        if (sig.esperarMs === 0) {
+          const nuevoMod = modelos[sig.modeloIdx];
+          const cambioMod = sig.modeloIdx !== modeloIdx;
+          emitirResp({
+            estado: 'reintento',
+            httpStatus: r.status,
+            detalle: cambioMod
+              ? `Límite en ${modelo}; cambiando a ${nuevoMod} sin pausa`
+              : `Límite por minuto; rotando a clave ${sig.claveIdx + 1}/${claves.length}`,
+            respuestaCruda: limitarLog(cuerpo, 2000),
+          });
+          claveIdx = sig.claveIdx;
+          modeloIdx = sig.modeloIdx;
+          if (onEvento) {
+            onEvento({
+              tipo: 'fase',
+              mensaje: cambioMod
+                ? `Límite en ${modelo}: cambiando a ${nuevoMod} sin pausa…`
+                : `Límite alcanzado: rotando a clave de respaldo (${claveIdx + 1} de ${claves.length}) sin pausa…`,
+            });
+          }
           continue;
         }
         const esperarSeg = Math.ceil((sig.esperarMs || seg * 1000) / 1000);
         if (esperarSeg <= 66 && esperas < 5) {
           esperas++;
-          claveIdx = sig.idx;
-          emitirResp({ estado: 'espera', httpStatus: 429, detalle: `Límite por minuto (HTTP 429): pausa de ${esperarSeg} s antes de reintentar`, respuestaCruda: limitarLog(cuerpo, 2000) });
+          claveIdx = sig.claveIdx;
+          modeloIdx = sig.modeloIdx;
+          emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Límite por minuto (HTTP ${r.status}): pausa de ${esperarSeg} s antes de reintentar`, respuestaCruda: limitarLog(cuerpo, 2000) });
           if (onEvento) onEvento({ tipo: 'fase', mensaje: `Pausa del plan gratis (límite por minuto): reanudando en ${esperarSeg} s…` });
           await dormir(esperarSeg * 1000);
           continue;
@@ -1243,12 +1380,12 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       // Si el proveedor no admite JSON mode junto con streaming, priorizamos mantener streaming (extraerJson limpia el JSON).
       if (r.status === 400 && formatoJson && /response_format|json_object/i.test(cuerpo)) {
         emitirResp({ estado: 'reintento', httpStatus: 400, detalle: 'El proveedor no acepta response_format json_object: reintentando en texto libre', respuestaCruda: limitarLog(cuerpo, 1500) });
-        formatoJson = false;
+        sinJsonMode.add(modelo);
         continue;
       }
       if (r.status === 400 && peticion.stream && /\bstream\b/i.test(cuerpo)) {
         emitirResp({ estado: 'reintento', httpStatus: 400, detalle: 'Ajustando modo stream/JSON según soporte del modelo', respuestaCruda: limitarLog(cuerpo, 1500) });
-        if (formatoJson) { formatoJson = false; continue; }
+        if (formatoJson) { sinJsonMode.add(modelo); continue; }
         soportaStream = false;
         continue;
       }
@@ -1261,34 +1398,36 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
         if (rescate) {
           emitirResp({ estado: 'ok', httpStatus: 400, detalle: 'JSON reparado automáticamente desde failed_generation', respuestaCruda: limitarLog(generado) });
           usos.push({ fin: 'rescatado' });
-          return rescate;
+          return { datos: rescate, cortada: false };
         }
         emitirResp({ estado: 'reintento', httpStatus: 400, detalle: 'JSON mal formado: solicitando nuevo intento', respuestaCruda: limitarLog(generado || cuerpo, 2000) });
-        if (malFormados++ >= 1) formatoJson = false; // al segundo fallo, sin modo JSON (extraerJson limpia el texto)
+        if (malFormados++ >= 1) sinJsonMode.add(modelo); // al segundo fallo, sin modo JSON (extraerJson limpia el texto)
         continue;
       }
       if (r.status === 400 && esfuerzo && /reasoning/i.test(cuerpo)) {
-        emitirResp({ estado: 'reintento', httpStatus: 400, detalle: 'El modelo no admite reasoning_effort: reintentando sin él', respuestaCruda: limitarLog(cuerpo, 1500) });
-        if (esfuerzo === razonar) razonar = null;
-        esfuerzo = razonar;
+        emitirResp({ estado: 'reintento', httpStatus: 400, detalle: `El modelo ${modelo} no admite reasoning_effort: reintentando sin él`, respuestaCruda: limitarLog(cuerpo, 1500) });
+        sinRazonamiento.add(modelo);
         continue;
       }
       if (([400, 413].includes(r.status) || muyGrande) && maximo) {
         const { nuevo, esperar } = maximoPermitido(cuerpo, maximo);
         if (nuevo !== maximo || (esperar && esperas < 5)) {
           maximo = nuevo;
-          // el tope es por minuto y este minuto ya se gasto en otras partes de la clase: rota clave o espera a que se renueve
+          // el tope es por minuto y este minuto ya se gasto en otras partes de la clase: rota modelo/clave o espera a que se renueve
           if (esperar) {
-            if (claves.length > 0) enfriarHasta[claveIdx] = Date.now() + 61000;
-            const sig = siguienteClaveLibre();
-            if (claves.length > 1 && sig.esperarMs === 0) {
-              emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Límite TPM/OTPM; rotando a clave ${sig.idx + 1}/${claves.length}`, respuestaCruda: limitarLog(cuerpo, 1500) });
-              claveIdx = sig.idx;
-              if (onEvento) onEvento({ tipo: 'fase', mensaje: `Rotando a clave de respaldo (${claveIdx + 1} de ${claves.length}) sin pausa…` });
+            enfriarHasta.set(slotKey(claveIdx, modeloIdx), Date.now() + 61000);
+            const sig = siguienteSlotLibre();
+            if (sig.esperarMs === 0) {
+              const nuevoMod = modelos[sig.modeloIdx];
+              emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Límite TPM/OTPM en ${modelo}; cambiando a ${nuevoMod}`, respuestaCruda: limitarLog(cuerpo, 1500) });
+              claveIdx = sig.claveIdx;
+              modeloIdx = sig.modeloIdx;
+              if (onEvento) onEvento({ tipo: 'fase', mensaje: `Límite TPM alcanzado: cambiando a ${nuevoMod} sin pausa…` });
               continue;
             }
             esperas++;
-            claveIdx = sig.idx;
+            claveIdx = sig.claveIdx;
+            modeloIdx = sig.modeloIdx;
             const esperarSeg = Math.max(1, Math.ceil((sig.esperarMs || 61000) / 1000));
             emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Ajustado max_tokens=${maximo || 'auto'} y pausa ${esperarSeg} s por límite TPM`, respuestaCruda: limitarLog(cuerpo, 1500) });
             if (onEvento) onEvento({ tipo: 'fase', mensaje: `Pausa del plan gratis (límite por minuto): reanudando en ${esperarSeg} s…` });
@@ -1302,12 +1441,13 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       break;
     }
     if (!r.ok) {
+      const modeloFinal = modelos[modeloIdx] || modeloPrincipal;
       emitirResp({ estado: 'error', httpStatus: r.status, detalle: `HTTP ${r.status}`, respuestaCruda: limitarLog(cuerpo, 3000) });
       const sinVision = vision && r.status >= 400 && r.status < 500 && /image|vision|multimodal|image_url|content type/i.test(cuerpo);
       const otpm = /output tokens per minute|\(OTPM\): Limit (\d+)/i.exec(cuerpo);
       const pista = r.status === 401 ? ' (API key inválida)'
-        : sinVision ? ` (el modelo ${modelo} no lee imágenes: en Ajustes › IA que lee láminas usa qwen/qwen3.8-27b en Groq o gemini-3.8-flash en Gemini)`
-        : otpm ? ` (tu plan gratis de ${modelo} solo deja escribir ${otpm[1] || 'pocos'} tokens por minuto: en Ajustes › IA gratis usa openai/gpt-oss-120b, que escribe la clase de una vez)`
+        : sinVision ? ` (el modelo ${modeloFinal} no lee imágenes: en Ajustes › IA que lee láminas usa meta-llama/llama-4-scout-17b-16e-instruct o qwen/qwen3.8-27b en Groq)`
+        : otpm ? ` (tu plan gratis de ${modeloFinal} solo deja escribir ${otpm[1] || 'pocos'} tokens por minuto: en Ajustes › IA gratis usa openai/gpt-oss-120b, que escribe la clase de una vez)`
         : r.status === 413 || r.status === 429 ? ' (límite del plan gratis: espera un minuto o usa otro modelo)' : '';
       throw new Error(`La IA ${vision ? 'que lee láminas' : 'gratis'} respondió ${r.status}${pista}: ${cuerpo.slice(0, 300)}`);
     }
@@ -1714,6 +1854,7 @@ export function normalizar(datos, ficha, base = {}) {
 
   return {
     ...base,
+    ...(ficha.tipo || base.tipo ? { tipo: ficha.tipo || base.tipo } : {}),
     avatar: ficha.avatar || base.avatar || 'Docente USS',
     rol_avatar: ficha.rol_avatar || base.rol_avatar || 'Centro de Informática USS',
     avatar_tipo: ficha.avatar_tipo || base.avatar_tipo || 'docente-anim-hombre',
@@ -1725,7 +1866,9 @@ export function normalizar(datos, ficha, base = {}) {
     tema: temaLimpio,
     nivel: ficha.nivel || base.nivel || 'Básico',
     duracion_objetivo: segundos(ficha.duracion) || base.duracion_objetivo || 150,
-    ...(ficha.estilo || base.estilo ? { estilo: ficha.estilo || base.estilo } : {}),
+    ...(ficha.estilo || base.estilo || (ESTILOS[datos.estilo] ? datos.estilo : '')
+      ? { estilo: ficha.estilo || base.estilo || datos.estilo }
+      : {}),
     ...(ficha.transicion || base.transicion ? { transicion: ficha.transicion || base.transicion } : {}),
     voz: (ficha.voz && typeof ficha.voz === 'object' ? ficha.voz : null) || base.voz || { proveedor: 'auto', elevenlabs_voz: '' },
     ...(base.proyecto || datos.proyecto ? { proyecto: base.proyecto || datos.proyecto } : {}),
@@ -1777,6 +1920,7 @@ export async function generarClase({ ficha, modo, guion, env, base, laminas, dir
 // la despedida con el logo al centro, que arma el programa.
 const OTROS_VALIDOS = { practica: ['pasos', 'lista'] };
 export function aplicarEstructura(datos, ficha) {
+  if (ficha && ficha.tipo === 'anuncio') return;
   const bloques = Array.isArray(datos.bloques) ? datos.bloques : [];
   const parte = Object.fromEntries(bloques.map(b => [String(b.id), parteDe(b.parte)]));
   if (!Object.values(parte).some(Boolean)) return;
@@ -1927,7 +2071,11 @@ export function pulir(clase) {
       lado.texto = sinTitleCase(lado.texto);
       lado.cuando = cuandoDe(lado, d.bloque, 'titulo', 'texto', 'etiqueta');
     }
-    if (d.tipo === 'cierre' && !d.despedida && d === clase.diapositivas[clase.diapositivas.length - 1]) d.despedida = `¡Nos vemos en la próxima clase! · ${clase.avatar || 'SIPANCITOBOT'}`;
+    if (d.tipo === 'cierre' && !d.despedida && d === clase.diapositivas[clase.diapositivas.length - 1]) {
+      d.despedida = clase.tipo === 'anuncio'
+        ? `¡Muy pronto en ${clase.banda || 'Centros Empresariales USS'}! · ${clase.avatar || 'Docente USS'}`
+        : `¡Nos vemos en la próxima clase! · ${clase.avatar || 'SIPANCITOBOT'}`;
+    }
   }
 }
 

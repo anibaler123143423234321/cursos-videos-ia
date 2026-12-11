@@ -283,11 +283,19 @@ export async function vistaProyecto(id) {
     const totalMeta = temario.length || sesiones.length;
     const pct = totalMeta ? Math.round((proyecto.videosListos / totalMeta) * 100) : 0;
     const vozNombre = VOCES[(proyecto.voz && proyecto.voz.proveedor) || 'auto'] || 'Automática';
+    const esAnuncioProy = !!(
+      proyecto.esAnuncio ||
+      proyecto.tipo === 'anuncio' ||
+      (proyecto.nivel && /lanzamiento|anuncio/i.test(proyecto.nivel)) ||
+      /^anuncios?\b/i.test(proyecto.nombre || '')
+    );
     const sigPend = proyecto.siguientePendiente;
-    const hrefSiguiente = sigPend
-      ? `#/nueva?proyecto=${encodeURIComponent(proyecto.id)}&plan=${sigPend.numero}`
-      : `#/nueva?proyecto=${encodeURIComponent(proyecto.id)}`;
-    const lblSiguiente = sigPend ? `Crear Clase ${dos(sigPend.numero)}` : `Nueva Sesión ${dos(proyecto.siguienteSesion)}`;
+    const hrefSiguiente = esAnuncioProy
+      ? '#/anuncio'
+      : sigPend
+        ? `#/nueva?proyecto=${encodeURIComponent(proyecto.id)}&plan=${sigPend.numero}`
+        : `#/nueva?proyecto=${encodeURIComponent(proyecto.id)}`;
+    const lblSiguiente = esAnuncioProy ? 'Nuevo anuncio' : sigPend ? `Crear Clase ${dos(sigPend.numero)}` : `Nueva Sesión ${dos(proyecto.siguienteSesion)}`;
 
     // Agrupar temario por módulos
     const gruposMod = [];
@@ -305,7 +313,7 @@ export async function vistaProyecto(id) {
       return `
         <article class="ses-fila" data-slug="${esc(s.slug)}">
           <div class="ses-orden">
-            <span class="ses-num">S${dos(numMostrar)}</span>
+            <span class="ses-num">${s.tipo === 'anuncio' || esAnuncioProy ? 'ANUNCIO' : `S${dos(numMostrar)}`}</span>
             ${
               conReorden
                 ? `<div class="ses-flechas">
@@ -318,6 +326,8 @@ export async function vistaProyecto(id) {
           <a class="ses-thumb" href="#/clase/${esc(s.slug)}" aria-label="Abrir Sesión ${dos(numMostrar)}: ${esc(s.tema)}">
             ${miniatura({
               slug: s.slug,
+              tipo: s.tipo === 'anuncio' || esAnuncioProy ? 'anuncio' : 'clase',
+              items: s.portada && s.portada.items ? s.portada.items : [],
               titulo: s.portada && s.portada.titulo ? s.portada.titulo : s.tema,
               kicker: s.portada ? s.portada.kicker : `Sesión ${dos(numMostrar)}`,
               banda: s.banda,

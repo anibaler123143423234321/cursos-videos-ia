@@ -1,10 +1,11 @@
 import { $, $$, esc } from '../../core/dom.js';
 import { ico } from '../../core/iconos.js';
 import { ctx } from '../../core/estado.js';
+import { aviso } from '../../core/ui.js';
 import { hooks, nombreTipo, sucio, escenaWin, programarEscena } from './estado-editor.js';
 import { buscar } from './reproductor.js';
 import { pintarMiniaturas } from './linea-tiempo.js';
-import { pintarProps } from './propiedades.js';
+import { pintarProps, abrirFotoIntegrada } from './propiedades.js';
 
 /**
  * Edición directa sobre el iframe de vista previa (textos, iconos, agenda, marco y cajas en láminas).
@@ -360,6 +361,10 @@ export function pintarCtxEscena(info) {
       partes.push(`<button type="button" class="ed-ctx-btn" id="ctx-mas-rol" title="Agregar subtítulo de rol bajo el nombre">${ico('mas', 13)}Rol</button>`);
     }
     partes.push(`<button type="button" class="ed-ctx-btn ok" id="ctx-listo" title="Confirmar texto (Enter)">${ico('check', 13)}Listo</button>`);
+  } else if (info.tipoEd === 'foto' && d) {
+    partes[0] = '<span class="ed-ctx-etq">Imagen</span>';
+    partes.push(`<button type="button" class="ed-ctx-btn ok" id="ctx-cambiar-foto">${ico('imagen', 13)}Cambiar / editar prompt</button>`);
+    partes.push(`<button type="button" class="ed-ctx-btn peligro" id="ctx-quitar-foto" title="Quitar imagen de esta diapositiva">${ico('basura', 13)}Quitar</button>`);
   } else if (info.tipoEd === 'camara') {
     partes[0] = '<span class="ed-ctx-etq">Avatar en cámara</span>';
     partes.push(`<button type="button" class="ed-ctx-btn ok" id="ctx-cambiar-av">${ico('usuario', 13)}Cambiar avatar</button>`);
@@ -397,6 +402,9 @@ export function pintarCtxEscena(info) {
     }
     if (info.hayOcultos) {
       partes.push(`<button type="button" class="ed-ctx-btn ok" id="ctx-ver-todo" title="Avanza al instante donde ya aparecieron todos los elementos">${ico('ojo', 13)}Ver completa</button>`);
+    }
+    if (['portada', 'pregunta', 'idea', 'definicion', 'lista', 'ruta'].includes(d.tipo)) {
+      partes.push(`<button type="button" class="ed-ctx-btn" id="ctx-cambiar-foto">${ico('imagen', 13)}${d.imagen ? 'Cambiar imagen' : 'Agregar imagen'}</button>`);
     }
     partes.push(`<button type="button" class="ed-ctx-btn" id="ctx-plantillas">${ico('capas', 13)}Plantillas</button>`);
   }
@@ -567,6 +575,22 @@ export function pintarCtxEscena(info) {
   }
   const bPlant = $('#ctx-plantillas', bar);
   if (bPlant) bPlant.onclick = () => { cerrarCtxEscena(); hooks.abrirPanel('plantillas'); };
+
+  const bCambiarFoto = $('#ctx-cambiar-foto', bar);
+  if (bCambiarFoto) bCambiarFoto.onclick = () => { cerrarCtxEscena(); abrirFotoIntegrada(idxBloque); };
+
+  const bQuitarFoto = $('#ctx-quitar-foto', bar);
+  if (bQuitarFoto && d) {
+    bQuitarFoto.onclick = () => {
+      delete d.imagen;
+      sucio({ corte: true });
+      pintarProps();
+      pintarMiniaturas();
+      programarEscena(0);
+      cerrarCtxEscena();
+      aviso('Foto quitada de esta diapositiva');
+    };
+  }
 
   $$('[data-add-ef]', bar).forEach(b => {
     b.onclick = () => {

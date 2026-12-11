@@ -204,6 +204,45 @@ export async function reemplazarLamina(i, archivo) {
   }
 }
 
+export function abrirFotoIntegrada(i = ctx.editor ? ctx.editor.sel : 0) {
+  const edObj = ctx.editor;
+  const it = edObj && edObj.items[i];
+  if (!edObj || !it) return;
+  const tema = edObj.clase.tema || '';
+  const dActual = it.diapo || {};
+  const promptSug =
+    dActual.imagenPrompt ||
+    `Editorial photography focused on "${dActual.titulo || tema}" (${it.texto.slice(0, 120)}), authentic natural studio lighting, no empty white offices, no potted plants, no readable text, no letters, no watermarks.`;
+  abrirEstudioImagen({
+    titulo: `Foto integrada · bloque ${dos(i + 1)}`,
+    promptInicial: promptSug,
+    consultaInicial: dActual.app || dActual.titulo || tema,
+    urlSugerida: sugerirUrlApp(`${dActual.app || ''} ${tema} ${it.texto}`),
+    tabInicial: dActual.imagenPrompt
+      ? 'ia'
+      : dActual.app || /gmail|drive|windows|excel|word|navegador|clic/i.test(`${dActual.tipo || ''} ${it.texto}`)
+        ? 'captura'
+        : 'ia',
+    alElegir: async (dataUrl, _info, meta = {}) => {
+      const base = String(it.id || dos(i + 1)).replace(/[^a-z0-9_-]/gi, '') || dos(i + 1);
+      const destino = dActual.imagen || `laminas/auto_${base}.png`;
+      const res = await guardarImagenClase(edObj.slug, destino, dataUrl);
+      it.diapo = {
+        ...(it.diapo || {}),
+        imagen: res.ruta,
+        ...(meta.prompt ? { imagenPrompt: meta.prompt } : {}),
+        ...(meta.proveedor ? { imagenProveedor: meta.proveedor } : {}),
+      };
+      edObj.version = Date.now();
+      sucio({ corte: true });
+      pintarProps();
+      pintarMiniaturas();
+      programarEscena(0);
+      aviso('Foto integrada actualizada');
+    },
+  });
+}
+
 export function pintarProps() {
   const edObj = ctx.editor;
   const p = $('#props');
@@ -322,49 +361,13 @@ export function pintarProps() {
   $('#pr-duplicar').onclick = () => duplicarBloque(i);
   $('#pr-quitar').onclick = () => quitarBloque(i);
 
-  const elegirFotoIntegrada = () => {
-    const tema = edObj.clase.tema || '';
-    const dActual = it.diapo || {};
-    const promptSug =
-      dActual.imagenPrompt ||
-      `Cinematic editorial close-up photography focused on "${dActual.titulo || tema}" (${it.texto.slice(0, 120)}), authentic high-contrast studio lighting, no empty white offices, no potted plants, no readable text, no letters, no watermarks.`;
-    abrirEstudioImagen({
-      titulo: `Foto integrada · bloque ${dos(i + 1)}`,
-      promptInicial: promptSug,
-      consultaInicial: dActual.app || dActual.titulo || tema,
-      urlSugerida: sugerirUrlApp(`${dActual.app || ''} ${tema} ${it.texto}`),
-      tabInicial: dActual.imagenPrompt
-        ? 'ia'
-        : dActual.app || /gmail|drive|windows|excel|word|navegador|clic/i.test(`${dActual.tipo || ''} ${it.texto}`)
-          ? 'captura'
-          : 'ia',
-      alElegir: async (dataUrl, _info, meta = {}) => {
-        const base = String(it.id || dos(i + 1)).replace(/[^a-z0-9_-]/gi, '') || dos(i + 1);
-        const destino = dActual.imagen || `laminas/auto_${base}.png`;
-        const res = await guardarImagenClase(edObj.slug, destino, dataUrl);
-        it.diapo = {
-          ...(it.diapo || {}),
-          imagen: res.ruta,
-          ...(meta.prompt ? { imagenPrompt: meta.prompt } : {}),
-          ...(meta.proveedor ? { imagenProveedor: meta.proveedor } : {}),
-        };
-        edObj.version = Date.now();
-        sucio({ corte: true });
-        pintarProps();
-        pintarMiniaturas();
-        programarEscena(0);
-        aviso('Foto integrada actualizada');
-      },
-    });
-  };
-
   const ed = $('.diapo-ed', p);
   visibles(ed);
   requestAnimationFrame(() => $$('textarea', ed).forEach(crecer));
   const obtenerLamina = $('[data-obtener-lamina]', ed);
   if (obtenerLamina) obtenerLamina.onclick = elegirImagenBloque;
   const btnFotoInt = $('[data-foto-integrada]', ed);
-  if (btnFotoInt) btnFotoInt.onclick = elegirFotoIntegrada;
+  if (btnFotoInt) btnFotoInt.onclick = () => abrirFotoIntegrada(i);
   const btnQuitarFoto = $('[data-quitar-foto]', ed);
   if (btnQuitarFoto) {
     btnQuitarFoto.onclick = () => {

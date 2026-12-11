@@ -608,6 +608,200 @@ export const ESTILO_AUTO = `
   .a-ruta-mini { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
   .a-ruta-mini .a-op { height: 58px; font-size: 22px; padding: 0 18px; }
   .a-ruta-mini .a-op b { width: 34px; height: 34px; font-size: 16px; border-radius: 10px; }
+
+  /* =================================================================
+     ESCENAS DE ANUNCIO · MOTION GRAPHICS FULL-BLEED (1920 x 1080)
+     ================================================================= */
+  .diapo.an-escena {
+    position: absolute; inset: 0;
+    padding: 132px 136px 148px;
+    background: #06090e;
+    color: #f4f7fb;
+    overflow: hidden;
+    justify-content: center;
+    gap: 32px;
+  }
+  .diapo.an-escena > *:not(.an-bg) { position: relative; z-index: 2; }
+  .an-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .an-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+    background-size: 96px 96px;
+    mask-image: radial-gradient(ellipse 80% 75% at 50% 48%, #000 35%, transparent 100%);
+  }
+  .an-orb {
+    position: absolute; width: 920px; height: 920px; border-radius: 50%;
+    left: -180px; top: -220px;
+    background: radial-gradient(circle, rgba(196, 242, 54, .22) 0%, rgba(16, 185, 129, .09) 42%, transparent 72%);
+    filter: blur(24px);
+  }
+  .an-orb-2 {
+    position: absolute; width: 860px; height: 860px; border-radius: 50%;
+    right: -180px; bottom: -260px;
+    background: radial-gradient(circle, rgba(16, 185, 129, .24) 0%, rgba(15, 118, 110, .1) 46%, transparent 74%);
+    filter: blur(28px);
+  }
+  .an-escena.an-var-1 .an-orb { left: auto; right: -120px; top: -240px; }
+  .an-escena.an-var-1 .an-orb-2 { right: auto; left: -160px; bottom: -260px; }
+  .an-escena.an-var-2 .an-orb { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1120px; height: 1120px; }
+  .an-vig {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 88% 82% at 50% 50%, transparent 45%, rgba(2, 4, 8, .72) 100%);
+  }
+
+  .an-escena .kicker {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(196, 242, 54, .1);
+    border: 1px solid rgba(196, 242, 54, .28);
+    color: #d8ff66; font-size: 20px; font-weight: 700; letter-spacing: .16em;
+  }
+  .an-escena .kicker::before { width: 10px; height: 10px; border-radius: 50%; background: #c4f236; box-shadow: 0 0 14px #c4f236; }
+  .an-escena .titulo {
+    color: #ffffff; font-size: 112px; line-height: .96; font-weight: 900; letter-spacing: -0.048em;
+    max-width: 1520px;
+  }
+  .an-escena .titulo.mediano { font-size: 92px; line-height: 1; }
+  .an-escena .titulo.chico { font-size: 74px; line-height: 1.04; }
+  .an-escena .titulo.mini { font-size: 58px; line-height: 1.08; }
+  .an-escena .titulo em, .an-escena .acento { color: #c4f236; font-weight: 400; font-size: 1.12em; }
+  .an-escena .sub { color: #a7b5c5; font-size: 36px; line-height: 1.38; max-width: 1180px; font-weight: 450; }
+  .an-escena .nota { color: #7f8fa3; font-size: 23px; }
+  .an-escena .an-linea {
+    width: 180px; height: 5px; border-radius: 999px;
+    background: linear-gradient(90deg, #c4f236 0%, #10b981 100%);
+    transform-origin: left center;
+  }
+  .an-escena.centro .an-linea { transform-origin: center center; }
+
+  /* Portada cinema */
+  .an-escena .an-hero {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 30px; max-width: 1540px; margin: 0 auto;
+  }
+  .an-escena .an-hero .kicker { align-self: center; }
+  .an-escena .an-hero .titulo { text-align: center; }
+  .an-escena .an-hero .sub { text-align: center; max-width: 1080px; }
+  .an-escena .auto-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 10px; }
+  .an-escena .chip {
+    padding: 15px 28px; border-radius: 999px;
+    background: rgba(255, 255, 255, .055);
+    border: 1px solid rgba(255, 255, 255, .16);
+    color: #f4f7fb; font-family: var(--sans); font-size: 26px; font-weight: 700;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .35);
+  }
+  .an-escena .chip svg { width: 26px; height: 26px; stroke: #c4f236; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Pregunta / statement de alto impacto */
+  .an-escena .an-hook {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 32px; max-width: 1460px; margin: 0 auto;
+  }
+  .an-escena .an-hook .kicker { align-self: center; }
+  .an-escena .an-hook .titulo { font-size: 108px; line-height: 1; }
+  .an-escena .an-hook .sub { font-size: 36px; max-width: 1040px; }
+
+  /* Tarjetas glass bento (cursos a futuro) */
+  .an-escena .a-tarjetas {
+    display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+    gap: 30px; width: 100%; margin-top: 14px;
+  }
+  .an-escena .tarjeta {
+    position: relative; overflow: hidden;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .025) 100%);
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 28px; padding: 38px 36px 40px; gap: 18px;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, .42);
+    backdrop-filter: blur(16px);
+  }
+  .an-escena .tarjeta::before {
+    content: ''; position: absolute; left: 32px; right: 32px; top: 0; height: 3px; border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, #c4f236 0%, #10b981 100%); opacity: .85;
+  }
+  .an-escena .tarjeta.oscura {
+    background: linear-gradient(155deg, rgba(196, 242, 54, .14) 0%, rgba(16, 185, 129, .08) 100%);
+    border-color: rgba(196, 242, 54, .34);
+  }
+  .an-escena .tarjeta .a-tarj-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .an-escena .tarjeta .num { font-family: var(--mono); font-size: 22px; font-weight: 700; color: rgba(216, 255, 102, .75); }
+  .an-escena .a-tile {
+    width: 68px; height: 68px; border-radius: 18px;
+    background: rgba(196, 242, 54, .14); border: 1px solid rgba(196, 242, 54, .3);
+    color: #c4f236; display: grid; place-items: center;
+  }
+  .an-escena .a-tile.chico { width: 62px; height: 62px; border-radius: 16px; }
+  .an-escena .a-tile svg { width: 32px; height: 32px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .an-escena .tarjeta h3 { font-size: 38px; line-height: 1.12; font-weight: 800; color: #ffffff; letter-spacing: -0.03em; }
+  .an-escena .tarjeta p { font-size: 26px; line-height: 1.42; color: #b7c4d3; }
+
+  /* Flujo / pilares cinematográficos */
+  .an-escena .a-flujo { display: flex; align-items: stretch; gap: 24px; width: 100%; margin-top: 16px; }
+  .an-escena .a-nodo {
+    flex: 1; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 26px; padding: 36px 32px; gap: 16px; align-items: flex-start; text-align: left;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, .38);
+  }
+  .an-escena .a-nodo.fin {
+    background: linear-gradient(155deg, rgba(196, 242, 54, .15) 0%, rgba(16, 185, 129, .08) 100%);
+    border-color: rgba(196, 242, 54, .35);
+  }
+  .an-escena .a-nodo h3 { color: #ffffff; font-size: 34px; font-weight: 800; letter-spacing: -0.025em; }
+  .an-escena .a-nodo p { color: #b7c4d3; font-size: 24px; line-height: 1.4; }
+  .an-escena .a-flecha { color: #c4f236; opacity: .75; align-self: center; }
+
+  /* Dato / Lanzamiento monumental */
+  .an-escena .a-dato { display: grid; grid-template-columns: 520px 1fr; gap: 84px; align-items: center; }
+  .an-escena .a-cifra { width: 490px; height: 490px; }
+  .an-escena .a-cifra .fondo { stroke: rgba(255, 255, 255, .1); stroke-width: 18; }
+  .an-escena .a-cifra .arco { stroke: #c4f236; stroke-width: 18; filter: drop-shadow(0 0 18px rgba(196, 242, 54, .55)); }
+  .an-escena .auto-dato { color: #ffffff; font-size: 132px; font-weight: 900; letter-spacing: -0.05em; }
+  .an-escena .auto-dato.l6 { font-size: 86px; }
+  .an-escena .auto-dato.l9 { font-size: 64px; }
+
+  /* Listas / Temario / Pasos / Definición en modo anuncio */
+  .an-escena .a-def {
+    background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 30px; padding: 48px 54px;
+  }
+  .an-escena .a-def-texto { color: #c2cedc; font-size: 34px; }
+  .an-escena .a-tema, .an-escena .a-fila {
+    background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12);
+    color: #f4f7fb; border-radius: 20px; padding: 22px 26px; font-size: 28px;
+  }
+  .an-escena .a-tema b { color: #c4f236; }
+  .an-escena .a-paso { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); color: #f4f7fb; border-radius: 22px; }
+  .an-escena .a-paso p { color: #d7e1ec; }
+  .an-escena .a-paso-n { background: #c4f236; color: #091305; }
+  .an-escena .a-visual .a-anillo { border-color: rgba(196, 242, 54, .22); }
+  .an-escena .a-visual .a-disco { background: rgba(196, 242, 54, .14); border: 2px solid rgba(196, 242, 54, .4); color: #c4f236; }
+  .an-escena .a-check { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); color: #f4f7fb; }
+
+  /* Cierre / Logo cinema finale */
+  .an-escena .a-final { gap: 30px; max-width: 1380px; }
+  .an-escena .a-final-logo {
+    height: 112px; width: auto; object-fit: contain;
+    padding: 14px 28px; border-radius: 22px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  }
+  .an-escena .a-final-marca { color: #ffffff; gap: 22px; }
+  .an-escena .a-final-marca b {
+    font-size: 112px; color: #091305; background: #c4f236;
+    padding: 8px 28px; border-radius: 22px; letter-spacing: -0.04em;
+    box-shadow: 0 20px 60px rgba(196, 242, 54, .35);
+  }
+  .an-escena .a-final-marca span { font-size: 32px; color: #d6e1ec; font-weight: 700; text-align: left; }
+  .an-escena .a-final-linea { width: 220px; height: 5px; background: linear-gradient(90deg, #10b981 0%, #c4f236 100%); }
+  .an-escena .a-final-desp { color: #ffffff; font-size: 74px; line-height: 1.05; font-weight: 900; letter-spacing: -0.04em; max-width: 1220px; }
+  .an-escena .a-final-desp em { color: #c4f236; }
+  .an-escena .a-final-firma {
+    padding: 16px 34px; border-radius: 999px;
+    background: rgba(196, 242, 54, .14); border: 1px solid rgba(196, 242, 54, .42);
+    color: #e4ff8f; font-size: 28px; font-weight: 700; letter-spacing: .02em;
+  }
 `;
 
 // ---------------------------------------------------------------- HTML de cada plantilla
@@ -639,15 +833,47 @@ const TIPOS_FOTO_HTML = new Set(['portada', 'pregunta', 'idea', 'definicion', 'l
 
 export function htmlDiapo(d, opciones = {}) {
   if (!d || !d.tipo || d.tipo === 'imagen') return null;
-  const { estilo = 'vibrante', indice = 0, tinte = 0, archivo = null } = opciones;
+  const { estilo = 'vibrante', indice = 0, tinte = 0, archivo = null, anuncio = false, logo = '' } = opciones;
   const ops = VARIANTES[d.tipo] ? Object.keys(VARIANTES[d.tipo]) : [];
   const v = ops.includes(opciones.variante) ? opciones.variante : ops[0] || '';
   const fotoSrc = d.imagen && TIPOS_FOTO_HTML.has(d.tipo) ? (typeof archivo === 'function' ? archivo(d.imagen) : String(d.imagen)) : '';
+  if (anuncio) {
+    const logoAnuncio = logo || '/marca/logo-transparente.png';
+    const r = armarEscenaAnuncio(d, { ...opciones, logo: logoAnuncio, fotoSrc });
+    const bg = '<div class="an-bg"><div class="an-grid"></div><i class="an-orb"></i><i class="an-orb-2"></i><div class="an-vig"></div></div>';
+    return { html: `${bg}${r.html}`, clase: `${r.clase} an-escena an-var-${indice % 3}`.trim() };
+  }
   const r = armarDiapo(d, v, { ...opciones, fotoSrc });
   const e = ESTILOS[estilo] ? estilo : 'vibrante';
   const usarVariante = !fotoSrc || (d.tipo === 'pregunta' && v === 'luz');
   const extra = [`e-${e}`, usarVariante && v && `v-${v}`, fotoSrc && 'con-foto-auto', e === 'pastel' && `t${((indice + tinte) % 4) + 1}`].filter(Boolean).join(' ');
   return { html: r.html, clase: `${r.clase} ${extra}`.trim() };
+}
+
+function armarEscenaAnuncio(d, { logo = '', institucion = '', fotoSrc = '' }) {
+  const kicker = d.kicker ? `<div class="kicker">${esc(d.kicker)}</div>` : '';
+  const sub = d.sub ? `<p class="sub">${conAcento(d.sub)}</p>` : '';
+  const nota = d.nota ? `<p class="nota">${esc(d.nota)}</p>` : '';
+  const h = (etiqueta, escala) => (d.titulo ? `<${etiqueta} class="titulo ${tamTitulo(d.titulo, escala)}">${conAcento(d.titulo)}</${etiqueta}>` : '');
+  const items = (d.items || []).filter(x => x && x.texto);
+  const tarjetas = (d.tarjetas || []).filter(lleno);
+  if (d.tipo === 'portada') {
+    const chips = items.map(x => {
+      const ico = elegirIcono(x.icono, x.texto) || 'estrella';
+      return `<span class="chip">${svg(ico)}${esc(x.texto)}</span>`;
+    }).join('');
+    return {
+      clase: 'centro',
+      html: `<div class="an-hero">${kicker}${h('h1', 'portada')}<i class="an-linea"></i>${sub}${chips ? `<div class="auto-chips">${chips}</div>` : ''}</div>${nota}`,
+    };
+  }
+  if (d.tipo === 'pregunta') {
+    return {
+      clase: 'centro',
+      html: `<div class="an-hook">${kicker}${h('h2', 'portada')}<i class="an-linea"></i>${sub}</div>${nota}`,
+    };
+  }
+  return armarDiapo(d, '', { logo, institucion, fotoSrc });
 }
 
 function armarDiapo(d, v, { logo = '', institucion = '', fotoSrc = '' }) {
@@ -867,18 +1093,33 @@ export function construirAuto({ b, p, u, tl, gsap, clase, tiempos, archivo, logo
   const bloqueDe = (d, k) => (ids.includes(d.bloque) ? d.bloque : ids[Math.min(k, ids.length - 1)]);
   const inicios = lista.map((d, k) => (k === 0 ? 0 : b(bloqueDe(d, k))));
 
+  const esAnuncio = clase.tipo === 'anuncio';
   const diseno = elegirDiseno(clase);
+  const transAnuncio = ['zoom', 'cortina', 'deslizar', 'escala'];
   lista.forEach((d, k) => {
     const bloque = bloqueDe(d, k);
     const t0 = inicios[k];
+    const tFin = k + 1 < inicios.length ? inicios[k + 1] : (tiempos && tiempos.total) || t0 + 8;
+    const durEscena = Math.max(2, tFin - t0);
     const items = (d.items || []).filter(x => x && x.texto);
     const tarjetas = (d.tarjetas || []).filter(lleno);
     if (d.tipo === 'imagen') return lamina(d, k, bloque, t0);
-    const { html, clase: extra } = htmlDiapo(d, { logo, institucion: clase.institucion, archivo, estilo: diseno.estilo, variante: diseno.variantes[k], indice: k, tinte: diseno.tinte });
+    const { html, clase: extra } = htmlDiapo(d, { logo, institucion: clase.institucion, archivo, estilo: diseno.estilo, variante: diseno.variantes[k], indice: k, tinte: diseno.tinte, anuncio: esAnuncio });
     const s = u.diapo(html, { clase: extra });
-    u.mostrar(s, t0, diseno.transiciones[k]);
+    u.mostrar(s, t0, esAnuncio ? transAnuncio[k % transAnuncio.length] : diseno.transiciones[k]);
     const $ = sel => u.$(s, sel);
     const $$ = sel => u.$$(s, sel);
+    if (esAnuncio) {
+      const orb = $('.an-orb');
+      const orb2 = $('.an-orb-2');
+      const lin = $('.an-linea');
+      if (orb) tl.to(orb, { x: k % 2 ? -90 : 90, y: 55, scale: 1.14, duration: durEscena, ease: 'none' }, t0);
+      if (orb2) tl.to(orb2, { x: k % 2 ? 80 : -80, y: -45, scale: 1.12, duration: durEscena, ease: 'none' }, t0);
+      if (lin) {
+        gsap.set(lin, { scaleX: 0 });
+        tl.to(lin, { scaleX: 1, duration: 0.75, ease: 'power3.out' }, t0 + 0.55);
+      }
+    }
     const kicker = $('.kicker');
     const sub = $('.sub, .a-def-texto');
     const entradaTitulo = (dt = 0.25) => {

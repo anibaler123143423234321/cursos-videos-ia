@@ -100,6 +100,24 @@ function fallo(msg) {
 }
 
 function marco(clase, tiempos, logo) {
+  const esAnuncio = clase.tipo === 'anuncio';
+  document.body.classList.toggle('modo-anuncio', esAnuncio);
+  let hud = $('#an-hud');
+  if (esAnuncio) {
+    if (!hud) {
+      hud = document.createElement('div');
+      hud.id = 'an-hud';
+      hud.innerHTML = `<div class="an-top">
+        <div class="an-marca-pill"><img class="an-marca-logo" src="/marca/logo-transparente.png" alt="USS" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>USS</b><span id="an-marca-txt"></span></div>
+        <div class="an-live-pill"><i></i><span>Video anuncio</span></div>
+      </div>
+      <div id="an-sub-wrap"><div id="an-sub"></div></div>
+      <div id="an-progreso"><i id="an-progreso-fill"></i></div>`;
+      $('#pantalla').appendChild(hud);
+    }
+    const mt = $('#an-marca-txt');
+    if (mt) mt.textContent = clase.banda || clase.curso || 'Centros Empresariales USS';
+  }
   const enCamara = !!(tiempos.camara && clase.docente);
   document.querySelectorAll('.nombre-avatar').forEach(n => { n.textContent = enCamara ? clase.docente : (clase.avatar || 'Avatar'); });
   $('#rol').textContent = enCamara ? 'Docente' : (clase.rol_avatar || '');
@@ -130,7 +148,7 @@ function marcar(el, meta) {
   if (!el) return;
   el.dataset.editable = '1';
   el.dataset.edTipo = meta.tipoEd || 'texto';
-  if (meta.tipoEd === 'icono' || meta.tipoEd === 'camara') {
+  if (meta.tipoEd === 'icono' || meta.tipoEd === 'camara' || meta.tipoEd === 'foto') {
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
     el.setAttribute('aria-label', meta.etiqueta);
@@ -196,6 +214,7 @@ function anotarEditables() {
     marcar(q('.titulo'), { ...base, campo: 'titulo', etiqueta: 'Título', acento: true });
     marcar(q('.sub, .a-def-texto'), { ...base, campo: 'sub', etiqueta: d.tipo === 'definicion' ? 'Definición' : 'Subtítulo', acento: true });
     marcar(q(':scope > .nota'), { ...base, campo: 'nota', etiqueta: 'Nota al pie' });
+    marcar(q('.a-foto-card'), { ...base, campo: 'foto', etiqueta: 'Imagen · clic para cambiar', tipoEd: 'foto' });
 
     // Campos específicos de cada plantilla
     switch (d.tipo) {
@@ -766,7 +785,7 @@ document.addEventListener('click', e => {
     selEl = hit.el;
     selEfectoIdx = -1;
     hoverBox.hidden = true;
-    if (hit.meta.tipoEd === 'icono' || hit.meta.tipoEd === 'camara') {
+    if (hit.meta.tipoEd === 'icono' || hit.meta.tipoEd === 'camara' || hit.meta.tipoEd === 'foto') {
       posicionarCaja(selBox, cajaEnLienzo(hit.el), 5);
     } else {
       selBox.hidden = true;
@@ -892,11 +911,33 @@ async function construir(d) {
   ir(actual);
 }
 
+function subtituloAnuncio(clase, tiempos, t) {
+  for (const bl of clase.bloques || []) {
+    const tb = tiempos.bloques && tiempos.bloques[bl.id];
+    if (!tb || t < tb.inicio || t > tb.fin) continue;
+    const pals = String(bl.texto || '').trim().split(/\s+/).filter(Boolean);
+    if (!pals.length) return '';
+    const trozos = [];
+    for (let i = 0; i < pals.length; i += 10) trozos.push(pals.slice(i, i + 10).join(' '));
+    const frac = Math.min(0.999, Math.max(0, (t - tb.inicio) / Math.max(0.2, tb.fin - tb.inicio)));
+    return trozos[Math.floor(frac * trozos.length)] || '';
+  }
+  return '';
+}
+
 function ir(t) {
   actual = t;
   if (!tl || !datos) return;
-  const { tiempos, boca } = datos;
+  const { clase, tiempos, boca } = datos;
   tl.seek(t, false);
+  if (clase && clase.tipo === 'anuncio') {
+    const fill = $('#an-progreso-fill');
+    const sub = $('#an-sub');
+    if (fill) fill.style.width = `${Math.min(100, Math.max(0, (t / (tiempos.total || 1)) * 100))}%`;
+    if (sub) sub.textContent = subtituloAnuncio(clase, tiempos, t);
+    if (edActivo() && !edActiva) pintarCajasLamina();
+    return;
+  }
   const vals = boca.valores || [];
   const i = Math.min(vals.length - 1, Math.max(0, Math.floor(t * boca.fps)));
   let hablando = false;

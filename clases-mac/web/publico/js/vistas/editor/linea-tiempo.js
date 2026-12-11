@@ -48,7 +48,7 @@ export function pintarLineaTiempo() {
     <div class="tl-cuerpo">
       <div class="tl-nombres" aria-hidden="true">
         <div class="tl-nombre-regla"></div>
-        <div class="tl-nombre n-diapos">${ico('capas', 14)}<span>Diapositivas</span></div>
+        <div class="tl-nombre n-diapos">${ico('capas', 14)}<span>${ed.clase.tipo === 'anuncio' ? 'Escenas' : 'Diapositivas'}</span></div>
         <div class="tl-nombre n-voz">${ico('ondas', 14)}<span>Voz</span></div>
         <div class="tl-nombre n-agenda">${ico('lista', 14)}<span>Agenda</span></div>
         <div class="tl-nombre n-avatar">${ico('bot', 14)}<span>Cámara</span></div>

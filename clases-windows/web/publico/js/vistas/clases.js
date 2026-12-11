@@ -4,7 +4,7 @@ import { ctx } from '../core/estado.js';
 import { aviso, confirmar } from '../core/ui.js';
 import { miniatura } from '../core/archivos.js';
 import { listarClases, eliminarClase, eliminarVariasClases } from '../api/clases.api.js';
-import { listarProyectos, crearProyecto } from '../api/proyectos.api.js';
+import { listarProyectos, crearProyecto, eliminarProyecto } from '../api/proyectos.api.js';
 
 /**
  * Vista principal: Proyectos de clases (agrupación automática de sesiones y videos)
@@ -168,26 +168,43 @@ export async function vistaLista() {
         .map(p => {
           const sesiones = p.sesiones || [];
           const temario = p.temario || [];
+          const esAnuncio = !!(
+            p.esAnuncio ||
+            p.tipo === 'anuncio' ||
+            (p.nivel && /lanzamiento|anuncio/i.test(p.nivel)) ||
+            /^anuncios?\b/i.test(p.nombre || '')
+          );
           const sigPend = p.siguientePendiente;
-          const hrefSig = sigPend
-            ? `#/nueva?proyecto=${encodeURIComponent(p.id)}&plan=${sigPend.numero}`
-            : `#/nueva?proyecto=${encodeURIComponent(p.id)}`;
-          const lblSig = sigPend ? `Clase ${dos(sigPend.numero)}` : `Sesión ${dos(p.siguienteSesion)}`;
+          const hrefAbrir = esAnuncio && sesiones.length === 1 ? `#/clase/${encodeURIComponent(sesiones[0].slug)}` : `#/proyecto/${esc(p.id)}`;
+          const hrefSig = esAnuncio
+            ? '#/anuncio'
+            : sigPend
+              ? `#/nueva?proyecto=${encodeURIComponent(p.id)}&plan=${sigPend.numero}`
+              : `#/nueva?proyecto=${encodeURIComponent(p.id)}`;
+          const lblSig = esAnuncio ? 'Nuevo anuncio' : sigPend ? `Clase ${dos(sigPend.numero)}` : `Sesión ${dos(p.siguienteSesion)}`;
           const muestra = sesiones.slice(0, 3);
           const extra = sesiones.length - muestra.length;
           const pendMuestra = temario.filter(it => !it.claseSlug).slice(0, Math.max(0, 3 - muestra.length));
           const pendResto = Math.max(0, temario.filter(it => !it.claseSlug).length - pendMuestra.length);
-          const metaSub = [p.curso && p.curso !== p.nombre ? p.curso : '', p.nivel, p.duracionTotal ? mmss(p.duracionTotal) : ''].filter(Boolean).join(' · ');
-          const badgeArriba = p.planTotal
-            ? `${p.planCompletadas}/${p.planTotal} clases`
-            : `${p.totalSesiones} ${p.totalSesiones === 1 ? 'sesión' : 'sesiones'}`;
+          const metaSub = esAnuncio
+            ? ['Video anuncio · Motion', p.curso && p.curso !== p.nombre ? p.curso : '', p.duracionTotal ? mmss(p.duracionTotal) : ''].filter(Boolean).join(' · ')
+            : [p.curso && p.curso !== p.nombre ? p.curso : '', p.nivel, p.duracionTotal ? mmss(p.duracionTotal) : ''].filter(Boolean).join(' · ');
+          const badgeArriba = esAnuncio
+            ? p.totalSesiones === 1
+              ? 'Video anuncio'
+              : `${p.totalSesiones} anuncios`
+            : p.planTotal
+              ? `${p.planCompletadas}/${p.planTotal} clases`
+              : `${p.totalSesiones} ${p.totalSesiones === 1 ? 'sesión' : 'sesiones'}`;
           return `
-          <article class="proy-card">
-            <a class="proy-card-thumb" href="#/proyecto/${esc(p.id)}" aria-label="Abrir proyecto ${esc(p.nombre)}">
+          <article class="proy-card ${esAnuncio ? 'es-anuncio' : ''}" data-proy-id="${esc(p.id)}">
+            <a class="proy-card-thumb" href="${hrefAbrir}" aria-label="Abrir ${esAnuncio ? 'anuncio' : 'proyecto'} ${esc(p.nombre)}">
               ${
                 p.portada
                   ? miniatura({
                       slug: p.portada.slug,
+                      tipo: p.portada.tipo || (esAnuncio ? 'anuncio' : 'clase'),
+                      items: p.portada.items || [],
                       titulo: p.portada.titulo,
                       kicker: p.portada.kicker,
                       banda: p.portada.banda,
@@ -197,18 +214,21 @@ export async function vistaLista() {
                       portadaImagen: p.portada.imagen,
                       estilo: p.portada.estilo,
                     })
-                  : `<div class="proy-card-thumb-vacia">${ico('capas', 32)}</div>`
+                  : `<div class="proy-card-thumb-vacia">${ico(esAnuncio ? 'anuncio' : 'capas', 32)}</div>`
               }
-              <span class="proy-ses-badge"><i></i>${esc(badgeArriba)}</span>
+              <span class="proy-ses-badge ${esAnuncio ? 'es-anuncio' : ''}">${esAnuncio ? ico('anuncio', 12) : '<i></i>'}${esc(badgeArriba)}</span>
               ${p.duracionTotal ? `<span class="cc-dur-badge">${ico('reloj', 12)}${mmss(p.duracionTotal)}</span>` : ''}
             </a>
+            <div class="cc-acciones">
+              <button type="button" class="cc-borrar" data-borrar-proy="${esc(p.id)}" title="Eliminar ${esAnuncio ? 'anuncio' : 'proyecto'}" aria-label="Eliminar ${esc(p.nombre)}">${ico('basura', 15)}</button>
+            </div>
             <div class="proy-card-body">
               <div class="proy-card-cab">
                 <div class="cc-fila">
-                  <span class="estado ${p.videosListos > 0 ? 'ok' : ''}"><i></i>${p.videosListos}/${p.planTotal || p.totalSesiones} videos listos</span>
+                  <span class="estado ${p.videosListos > 0 ? 'ok' : ''}"><i></i>${p.videosListos}/${p.planTotal || p.totalSesiones} ${esAnuncio ? (p.totalSesiones === 1 ? 'anuncio listo' : 'anuncios listos') : 'videos listos'}</span>
                   ${p.ultimaEdicion ? `<span class="ayuda">${hace(p.ultimaEdicion)}</span>` : ''}
                 </div>
-                <h3><a href="#/proyecto/${esc(p.id)}">${esc(p.nombre)}</a></h3>
+                <h3><a href="${hrefAbrir}">${esc(p.nombre)}</a></h3>
                 ${metaSub ? `<p class="proy-card-sub">${esc(metaSub)}</p>` : ''}
               </div>
 
@@ -218,7 +238,8 @@ export async function vistaLista() {
                       ${muestra
                         .map((s, idx) => {
                           const num = (s.proyecto && s.proyecto.sesion) || idx + 1;
-                          return `<li><a href="#/clase/${esc(s.slug)}"><span class="s-num">S${dos(num)}</span><span class="s-tit">${esc(s.tema)}</span><i class="s-dot ${s.video ? 'ok' : ''}" title="${s.video ? 'Video listo' : 'En preparación'}"></i></a></li>`;
+                          const esAnS = s.tipo === 'anuncio' || esAnuncio;
+                          return `<li><a href="#/clase/${esc(s.slug)}"><span class="s-num ${esAnS ? 'anuncio' : ''}">${esAnS ? 'ANUNCIO' : `S${dos(num)}`}</span><span class="s-tit">${esc(s.tema)}</span><i class="s-dot ${s.video ? 'ok' : ''}" title="${s.video ? 'Video listo' : 'En preparación'}"></i></a></li>`;
                         })
                         .join('')}
                       ${pendMuestra
@@ -233,13 +254,45 @@ export async function vistaLista() {
               }
 
               <div class="proy-card-pie">
-                <a class="boton chico" href="#/proyecto/${esc(p.id)}">${ico('ojo', 14)}Abrir proyecto</a>
+                <a class="boton chico" href="${hrefAbrir}">${ico(esAnuncio ? 'play' : 'ojo', 14)}${esAnuncio ? (sesiones.length === 1 ? 'Abrir anuncio' : 'Ver anuncios') : 'Abrir proyecto'}</a>
                 <a class="boton chico prim" href="${hrefSig}">${ico('mas', 14)}${esc(lblSig)}</a>
               </div>
             </div>
           </article>`;
         })
         .join('') || `<div class="nada"><p>${f ? `Ningún proyecto coincide con «${esc(filtro)}».` : 'No hay proyectos en esta categoría.'}</p></div>`;
+
+    $$('[data-borrar-proy]', zona).forEach(btn => {
+      btn.onclick = async e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = btn.dataset.borrarProy;
+        const p = proyectos.find(x => x.id === id);
+        if (!p) return;
+        const nSes = (p.sesiones || []).length;
+        const conSes = nSes > 0;
+        const ok = await confirmar({
+          titulo: `¿Eliminar el proyecto «${p.nombre}»?`,
+          texto: conSes
+            ? `Se eliminarán el proyecto y permanentemente sus ${nSes} sesión(es) y videos del disco. Esta acción no se puede deshacer.`
+            : 'El proyecto está vacío y se borrará de la lista.',
+          boton: conSes ? `Eliminar proyecto y ${nSes} sesión(es)` : 'Eliminar proyecto',
+          peligro: true,
+        });
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+          await eliminarProyecto(p.id, { eliminarSesiones: conSes });
+          await recargarDatos();
+          pintarCifras();
+          pintarProyectos($('#buscar').value);
+          aviso('Proyecto eliminado');
+        } catch (err) {
+          btn.disabled = false;
+          aviso(err.message || 'No se pudo eliminar el proyecto', true);
+        }
+      };
+    });
   };
 
   const pintarSesiones = (filtro, pagina = 1) => {
@@ -371,10 +424,15 @@ export async function vistaLista() {
         .map(c => {
           const dur = c.duracion ? mmss(c.duracion) : `≈ ${mmss(c.palabras / 2.4)}`;
           const marcada = seleccionadas.has(c.slug);
-          const cursoTxt = [c.curso || 'Sin curso', c.nivel].filter(Boolean).join(' · ');
+          const esAnuncioC = c.tipo === 'anuncio' || (c.nivel && /lanzamiento|anuncio/i.test(c.nivel)) || /^anuncios?$/i.test(c.modulo || '');
+          const cursoTxt = esAnuncioC ? ['Video anuncio · Motion', c.curso || 'Centros Empresariales USS'].filter(Boolean).join(' · ') : [c.curso || 'Sin curso', c.nivel].filter(Boolean).join(' · ');
+          const anuncioBadge = esAnuncioC
+            ? `<span class="cc-anuncio-badge">${ico('anuncio', 11)}Video anuncio</span>`
+            : '';
           const proyBadge = c.proyecto && c.proyecto.nombre
             ? `<span class="cc-proy-tag" title="Proyecto ${esc(c.proyecto.nombre)} · Sesión ${dos(c.proyecto.sesion || 1)}">S${dos(c.proyecto.sesion || 1)} · ${esc(c.proyecto.nombre)}</span>`
             : '';
+          const badgesLinea = [anuncioBadge, proyBadge].filter(Boolean).join('');
           return `<article class="clase-card ${marcada ? 'seleccionada' : ''}" data-slug="${c.slug}">
         <a class="cc-enlace" href="#/clase/${c.slug}" aria-label="Abrir ${esc(c.tema)}"></a>
         <label class="cc-sel" title="Seleccionar clase">
@@ -384,6 +442,8 @@ export async function vistaLista() {
         <div class="cc-thumb">
           ${miniatura({
             slug: c.slug,
+            tipo: esAnuncioC ? 'anuncio' : (c.tipo || 'clase'),
+            items: c.portada && c.portada.items ? c.portada.items : [],
             titulo: c.portada && c.portada.titulo ? c.portada.titulo : c.tema,
             kicker: c.portada ? c.portada.kicker : c.curso,
             banda: c.banda,
@@ -405,7 +465,7 @@ export async function vistaLista() {
             ${(c.conFotos || 0) > 0 ? `<span class="cc-tag-foto">${ico('imagen', 11)}${c.conFotos} foto${c.conFotos === 1 ? '' : 's'}</span>` : ''}
             ${c.html ? '<span class="cc-tag-html">HTML</span>' : ''}
           </div>
-          ${proyBadge}
+          ${badgesLinea}
           <h3>${esc(c.tema)}</h3>
           <p class="cc-curso">${esc(cursoTxt)}</p>
           <div class="cc-datos">

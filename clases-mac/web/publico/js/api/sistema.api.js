@@ -49,6 +49,11 @@ export const usarVozVoiceStudio = id =>
 export const probarVozVoiceStudio = texto =>
   pedirBlobAudio('/api/voicestudio/probar', { texto });
 
+// --- Catálogo y vista previa de voces
+export const catalogoVoces = () => api('/api/voz/catalogo');
+export const probarVoz = ({ proveedor, voz, texto }) =>
+  pedirBlobAudio('/api/voz/probar', { proveedor, voz, texto });
+
 // --- Google Drive
 export const guardarClienteDrive = json =>
   api('/api/drive/cliente', { method: 'POST', body: JSON.stringify({ json }) });

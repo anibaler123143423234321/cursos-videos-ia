@@ -41,7 +41,18 @@ REGLAS DE ESCRITURA EN PANTALLA
 - Código real y profesional: en CSS usa propiedades modernas válidas con unidades (`gap: 16px;`, `display: flex;`, `--primario: #143321;`); en HTML incluye etiquetas reales (`<link rel="stylesheet" href="estilos.css">`).
 - Sin emojis, sin personas/correos inventados, sin siglas inventadas, sin clichés de marketing ("domina", "potencia", "lleva al siguiente nivel").
 
-RITMO VISUAL (OBLIGATORIO)
+RITMO VISUAL Y VARIEDAD DE PLANTILLAS (OBLIGATORIO)
+- Elige un "estilo" general para toda la clase acorde al tema: `vibrante` (fresco y dinámico), `editorial` (limpio tipo revista, ideal para negocios, emprendimiento, derecho o humanidades), `noche` (oscuro de alto contraste, ideal para IA, código o ciberseguridad) o `pastel` (cercano y amigable, ideal para educación o diseño).
+- En cada diapositiva cuyo tipo tenga variantes, elige una "variante" distinta para que no se vean repetitivas:
+  - `portada`: `icono` | `panel` | `centrada` | `tipografica`
+  - `pregunta`: `oscura` | `luz`
+  - `idea`: `icono` | `cita` | `banda`
+  - `definicion`: `tarjeta` | `diccionario`
+  - `temario`: `columnas` | `mosaico`
+  - `lista`: `filas` | `cuadricula`
+  - `tarjetas`: `numeradas` | `iconos`
+  - `dato`: `anillo` | `gigante`
+  - `cierre`: `reto` | `tablero`
 - PROHIBIDO repetir el mismo tipo en dos diapositivas seguidas (ej. nunca `codigo` seguido de `codigo` ni `lista` seguido de `lista`).
 - En 9 o más bloques usa al menos 6 tipos distintos, alternando diapositivas densas (codigo, flujo, tarjetas, temario) con visuales de contraste o respiro (comparacion, pasos, idea, dato, pregunta).
 - Tema de software/ofimática: incluye al menos una "ruta" con menús reales. Tema de programación: incluye al menos un "codigo" y una "comparacion" o "flujo".

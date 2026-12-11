@@ -61,9 +61,16 @@ export function resumen(slug) {
   const html = path.join(RAIZ, 'salidas', `${slug}.html`);
   const portada = Array.isArray(c.diapositivas) && c.diapositivas[0];
   return {
-    slug, tema: c.tema || slug, curso: c.curso || '', modulo: c.modulo || '', avatar: c.avatar || '', avatar_tipo: c.avatar_tipo || 'docente-anim-hombre', avatar_foto: c.avatar_foto || '', estilo: c.estilo || '', nivel: c.nivel || '', banda: c.banda || c.curso || '',
+    slug, tipo: c.tipo || 'clase', tema: c.tema || slug, curso: c.curso || '', modulo: c.modulo || '', avatar: c.avatar || '', avatar_tipo: c.avatar_tipo || 'docente-anim-hombre', avatar_foto: c.avatar_foto || '', estilo: c.estilo || '', nivel: c.nivel || '', banda: c.banda || c.curso || '',
     proyecto: c.proyecto && c.proyecto.id ? { id: c.proyecto.id, nombre: c.proyecto.nombre || '', sesion: Number(c.proyecto.sesion) || 1 } : null,
-    portada: portada ? { kicker: portada.kicker || '', titulo: portada.titulo || '', imagen: portada.imagen || '' } : null,
+    portada: portada
+      ? {
+          kicker: portada.kicker || '',
+          titulo: portada.titulo || '',
+          imagen: portada.imagen || '',
+          items: Array.isArray(portada.items) ? portada.items.map(x => (x && x.texto) || '').filter(Boolean).slice(0, 4) : [],
+        }
+      : null,
     conFotos: (c.diapositivas || []).filter(d => d && d.imagen).length,
     laminas: (c.diapositivas || []).some(d => d.tipo === 'imagen'),
     drive: fs.existsSync(enDrive) ? JSON.parse(fs.readFileSync(enDrive, 'utf8')) : null,

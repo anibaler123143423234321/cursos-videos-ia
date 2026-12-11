@@ -10,6 +10,7 @@ import { mostrarLogin } from './vistas/login.js';
 import { vistaLista } from './vistas/clases.js';
 import { vistaProyecto } from './vistas/proyecto.js';
 import { vistaNueva } from './vistas/nueva-clase.js';
+import { vistaAnuncio } from './vistas/anuncio.js';
 import { vistaAjustes } from './vistas/ajustes.js';
 import { vistaEditor, guardar } from './vistas/editor/index.js';
 import { pausar } from './vistas/editor/reproductor.js';
@@ -62,6 +63,7 @@ function pintarLateral(h) {
   $('#menu').innerHTML = [
     ['/', 'clases', 'Proyectos y clases'],
     ['/nueva', 'mas', 'Nueva clase'],
+    ['/anuncio', 'anuncio', 'Video anuncio'],
     ['/ajustes', 'ajustes', 'Ajustes'],
   ]
     .map(([r, i, n]) => `<a class="menu-item ${r === actual ? 'activo' : ''}" href="#${r}" ${r === actual ? 'aria-current="page"' : ''}>${ico(i, 18)}<span>${n}</span></a>`)
@@ -138,9 +140,10 @@ export async function ir() {
   document.body.classList.toggle('en-editor', ruta.startsWith('/clase/'));
   window.scrollTo(0, 0);
   try {
-    titulo(ruta === '/nueva' ? 'Nueva clase' : ruta === '/ajustes' ? 'Ajustes' : ruta === '/' ? 'Proyectos y clases' : ruta.startsWith('/proyecto/') ? 'Proyecto' : 'Editor');
+    titulo(ruta === '/nueva' ? 'Nueva clase' : ruta === '/anuncio' ? 'Video anuncio' : ruta === '/ajustes' ? 'Ajustes' : ruta === '/' ? 'Proyectos y clases' : ruta.startsWith('/proyecto/') ? 'Proyecto' : 'Editor');
     if (ruta === '/') return await vistaLista();
     if (ruta === '/nueva') return await vistaNueva({ proyectoId: params.get('proyecto') || '', planNum: Number(params.get('plan')) || 0 });
+    if (ruta === '/anuncio') return await vistaAnuncio();
     if (ruta === '/ajustes') return await vistaAjustes({ onActualizarLateral: pintarLateral });
     const mp = /^\/proyecto\/([a-z0-9-]+)$/.exec(ruta);
     if (mp) return await vistaProyecto(mp[1]);

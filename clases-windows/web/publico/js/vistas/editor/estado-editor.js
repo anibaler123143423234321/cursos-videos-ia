@@ -292,7 +292,7 @@ export async function armarEscena() {
     clase: claseActual(),
     tiempos: ed.tiempos,
     boca: bocaActual(),
-    logo: ctx.estado.logo ? '/marca/logo.png' : '',
+    logo: ctx.estado.logoTransparente ? '/marca/logo-transparente.png' : ctx.estado.logo ? '/marca/logo.png' : '',
     base: `/clases/${ed.slug}`,
     version: ed.version,
     avatar: urlCamara(),
@@ -329,6 +329,8 @@ export function cargarMotor() {
           :host { display: block; position: relative; }
           .escena { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; transform-origin: 0 0; transform: scale(var(--k, .3));
             background: var(--papel); overflow: hidden; font-family: var(--sans); color: var(--tinta); }
+          .escena.modo-anuncio { width: 1920px; height: 1080px; transform: scale(calc(var(--k, .3) * 0.75)); background: #06090e; }
+          .escena.modo-anuncio #diapos { width: 1920px; height: 1080px; }
           .sin-titulo .titulo { opacity: .3; }`,
         );
         ctx.motor = { ...m, crearRobot: rb.crearRobot, hoja };
@@ -367,15 +369,19 @@ export function pintarVista(cont, d, diseno = {}) {
     host.attachShadow({ mode: 'open' }).adoptedStyleSheets = [ctx.motor.hoja];
     escalas.observe(host);
   }
-  const logo = ctx.estado.logo ? '/marca/logo.png' : '';
+  const logo = ctx.estado.logoTransparente ? '/marca/logo-transparente.png' : ctx.estado.logo ? '/marca/logo.png' : '';
+  const esAnuncio = ed.clase.tipo === 'anuncio';
   const sinTitulo = !d.titulo && d.tipo !== 'logo';
   const r = ctx.motor.htmlDiapo(sinTitulo ? { ...d, titulo: 'Título de la diapositiva' } : d, {
     logo,
     institucion: ed.clase.institucion,
     archivo: urlLamina,
+    anuncio: esAnuncio,
     ...diseno,
   });
-  host.shadowRoot.innerHTML = `<div class="escena${sinTitulo ? ' sin-titulo' : ''}"><div id="diapos"><section class="diapo ${r.clase}">${r.html}</section></div>
+  host.shadowRoot.innerHTML = esAnuncio
+    ? `<div class="escena modo-anuncio${sinTitulo ? ' sin-titulo' : ''}"><div id="diapos"><section class="diapo ${r.clase}">${r.html}</section></div></div>`
+    : `<div class="escena${sinTitulo ? ' sin-titulo' : ''}"><div id="diapos"><section class="diapo ${r.clase}">${r.html}</section></div>
     <div id="banda"><div class="banda-logo">${logo ? `<img id="logo" src="${logo}" alt="">` : '<span class="logo-texto"><b>USS</b><small>Universidad<br>Señor de Sipán</small></span>'}</div>
     <div id="banda-der">${banda}</div></div></div>`;
 }

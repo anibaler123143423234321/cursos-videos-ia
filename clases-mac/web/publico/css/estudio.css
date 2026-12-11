@@ -737,6 +737,126 @@ body.con-sesion .mf-agenda i:first-child { background: var(--lima); width: 70%; 
 body.con-sesion .mf-agenda i:nth-child(2) { width: 85%; }
 body.con-sesion .mf-agenda i:nth-child(3) { width: 60%; }
 
+/* Miniatura cinema 16:9 para Videos de Anuncio (sin marco Zoom ni lámina académica) */
+body.con-sesion .mini-frame.mf-anuncio {
+  position: relative;
+  background: #06090e;
+}
+body.con-sesion .mfa-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+body.con-sesion .mfa-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
+  background-size: 7cqw 7cqw;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
+}
+body.con-sesion .mfa-orb {
+  position: absolute;
+  width: 58cqw;
+  height: 58cqw;
+  left: -14cqw;
+  top: -18cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 242, 54, .34) 0%, rgba(16, 185, 129, .12) 45%, transparent 72%);
+}
+body.con-sesion .mfa-orb.dos {
+  left: auto;
+  top: auto;
+  right: -14cqw;
+  bottom: -20cqw;
+  background: radial-gradient(circle, rgba(16, 185, 129, .34) 0%, rgba(15, 118, 110, .12) 45%, transparent 74%);
+}
+body.con-sesion .mfa-in {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3.4cqw 4.2cqw 2.4cqw;
+}
+body.con-sesion .mfa-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  opacity: 0;
+  pointer-events: none;
+}
+body.con-sesion .mfa-centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.8cqw;
+  margin: auto 0;
+  padding: 0 3cqw;
+}
+body.con-sesion .mfa-kicker {
+  font-size: 1.65cqw;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #d8ff66;
+}
+body.con-sesion .mfa-centro strong {
+  font-size: 5.1cqw;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  color: #ffffff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+body.con-sesion .mfa-centro strong em {
+  font-style: italic;
+  color: #c4f236;
+  font-weight: 600;
+}
+body.con-sesion .mfa-linea {
+  width: 11cqw;
+  height: .55cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #c4f236 100%);
+}
+body.con-sesion .mfa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2cqw;
+  margin-top: .5cqw;
+}
+body.con-sesion .mfa-chips span {
+  padding: .65cqw 1.8cqw;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: #e9f2f7;
+  font-size: 1.8cqw;
+  font-weight: 600;
+}
+body.con-sesion .mfa-barra {
+  height: .6cqw;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+body.con-sesion .mfa-barra i {
+  display: block;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #c4f236 100%);
+}
+
 /* Lista de clases — Panel de Estudio moderno */
 body.con-sesion .cab-clases { margin-bottom: 22px; align-items: flex-end; }
 body.con-sesion .cab-eyebrow {
@@ -765,6 +885,18 @@ body.con-sesion .boton-crear-hero {
 }
 body.con-sesion .boton-crear-hero .ico { color: var(--lima); }
 body.con-sesion .boton-crear-hero:hover { background: #26282e; border-color: #26282e; }
+body.con-sesion .boton-anuncio {
+  background: var(--lima-50);
+  border-color: rgba(17, 89, 52, .22);
+  color: var(--acento-tinta);
+  font-weight: 600;
+}
+body.con-sesion .boton-anuncio .ico { color: var(--acento-tinta); }
+body.con-sesion .boton-anuncio:hover {
+  background: #e1f7dc;
+  border-color: rgba(17, 89, 52, .38);
+  transform: translateY(-1px);
+}
 
 body.con-sesion .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
 body.con-sesion .cifra {
@@ -1584,5 +1716,147 @@ body.con-sesion .saltar:focus { top: 12px; }
   body.con-sesion .pestanas button span:not(.cuenta) { display: none; }
   body.con-sesion .segmentado { display: flex; }
   body.con-sesion .segmentado label { flex: 1; text-align: center; }
+  body.con-sesion .anuncio-curso-fila { grid-template-columns: 24px 1fr; }
+  body.con-sesion .anuncio-curso-fila .an-c-det { grid-column: 2; }
+  body.con-sesion .anuncio-curso-fila .an-c-quitar { grid-column: 2; justify-self: end; }
 }
+
+/* Vista Video de anuncio (próximos cursos) */
+body.con-sesion .anuncio-cursos-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+body.con-sesion .anuncio-chips-proy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+body.con-sesion .chip-proy {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--linea);
+  background: var(--panel-2, #f8fafc);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tinta);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+body.con-sesion .chip-proy:hover {
+  background: var(--lima-50);
+  border-color: rgba(17, 89, 52, .25);
+  color: var(--acento-tinta);
+  transform: translateY(-1px);
+}
+body.con-sesion .anuncio-cursos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body.con-sesion .anuncio-curso-fila {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.25fr) 34px;
+  gap: 8px;
+  align-items: center;
+}
+body.con-sesion .anuncio-curso-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--lima-50);
+  color: var(--acento-tinta);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body.con-sesion .cc-anuncio-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lima-50);
+  color: var(--acento-tinta);
+  border: 1px solid rgba(17, 89, 52, .18);
+  font-size: 11px;
+  font-weight: 600;
+}
+body.con-sesion .ed2.ed2-anuncio .n-agenda,
+body.con-sesion .ed2.ed2-anuncio .n-avatar,
+body.con-sesion .ed2.ed2-anuncio #p-agenda,
+body.con-sesion .ed2.ed2-anuncio #p-avatar {
+  display: none !important;
+}
+body.con-sesion .opcion-voz {
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+}
+body.con-sesion .btn-probar-voz {
+  margin-left: auto;
+  white-space: nowrap;
+}
+body.con-sesion .voz-prueba-barra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--r);
+  background: var(--panel-2, #f8fafc);
+  border: 1px solid var(--linea);
+}
+body.con-sesion .voz-prueba-barra label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gris);
+}
+body.con-sesion .voz-prueba-repro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+body.con-sesion .voz-prueba-repro audio {
+  width: 100%;
+  height: 36px;
+}
+body.con-sesion .voz-catalogo {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+body.con-sesion .voz-cat-tit {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tinta);
+}
+body.con-sesion .voz-cat-fila {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+body.con-sesion .voz-cat-fila label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gris);
+}
+body.con-sesion .voz-cat-ctrl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
 

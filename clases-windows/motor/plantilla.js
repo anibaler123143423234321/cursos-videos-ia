@@ -35,7 +35,10 @@ try {
     json(`${base}/salida/boca.json`),
   ]);
 
+  const esAnuncio = clase.tipo === 'anuncio';
+  document.body.classList.toggle('modo-anuncio', esAnuncio);
   await armarMarco(clase, tiempos);
+  const hudAnuncio = esAnuncio ? prepararHudAnuncio(clase) : null;
   const av = resolverAvatar(clase, { base, marca: '/marca', embebido: EMB && EMB.archivos.avatarFoto });
   const robot = crearRobot($('#robot'), { tipo: av.tipo, foto: archivoAvatar ? '' : av.url });
   if (archivoAvatar) document.body.classList.add('con-avatar');
@@ -93,6 +96,12 @@ try {
   const vals = boca.valores;
   function ir(t) {
     tl.seek(t, false);
+    if (hudAnuncio) {
+      const pct = Math.min(100, Math.max(0, (t / (tiempos.total || 1)) * 100));
+      hudAnuncio.fill.style.width = `${pct}%`;
+      hudAnuncio.sub.textContent = subtituloEn(clase, tiempos, t);
+      return;
+    }
     const i = Math.min(vals.length - 1, Math.max(0, Math.floor(t * boca.fps)));
     const nivel = vals[i] || 0;
     let hablando = false;
@@ -148,6 +157,38 @@ async function armarMarco(clase, tiempos) {
     img.hidden = false;
     $('.logo-texto').style.display = 'none';
   }
+}
+
+function prepararHudAnuncio(clase) {
+  let hud = $('#an-hud');
+  if (!hud) {
+    hud = document.createElement('div');
+    hud.id = 'an-hud';
+    hud.innerHTML = `<div class="an-top">
+      <div class="an-marca-pill"><img class="an-marca-logo" src="/marca/logo-transparente.png" alt="USS" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>USS</b><span id="an-marca-txt"></span></div>
+      <div class="an-live-pill"><i></i><span>Video anuncio</span></div>
+    </div>
+    <div id="an-sub-wrap"><div id="an-sub"></div></div>
+    <div id="an-progreso"><i id="an-progreso-fill"></i></div>`;
+    $('#pantalla').appendChild(hud);
+  }
+  $('#an-marca-txt').textContent = clase.banda || clase.curso || 'Centros Empresariales USS';
+  return { fill: $('#an-progreso-fill'), sub: $('#an-sub') };
+}
+
+function subtituloEn(clase, tiempos, t) {
+  const bloques = clase.bloques || [];
+  for (const bl of bloques) {
+    const tb = tiempos.bloques && tiempos.bloques[bl.id];
+    if (!tb || t < tb.inicio || t > tb.fin) continue;
+    const palabras = String(bl.texto || '').trim().split(/\s+/).filter(Boolean);
+    if (!palabras.length) return '';
+    const trozos = [];
+    for (let i = 0; i < palabras.length; i += 10) trozos.push(palabras.slice(i, i + 10).join(' '));
+    const frac = Math.min(0.999, Math.max(0, (t - tb.inicio) / Math.max(0.2, tb.fin - tb.inicio)));
+    return trozos[Math.floor(frac * trozos.length)] || '';
+  }
+  return '';
 }
 
 function prepararVista(ir, tiempos) {

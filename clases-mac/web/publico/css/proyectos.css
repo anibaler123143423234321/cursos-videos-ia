@@ -67,6 +67,9 @@ body.con-sesion .proy-card:hover {
   border-color: var(--linea-2);
   box-shadow: var(--sombra-2);
 }
+body.con-sesion .proy-card:hover .cc-borrar {
+  opacity: 1;
+}
 body.con-sesion .proy-card-thumb {
   position: relative;
   display: block;
@@ -112,6 +115,24 @@ body.con-sesion .proy-ses-badge i {
   height: 6px;
   border-radius: 50%;
   background: var(--lima);
+}
+body.con-sesion .proy-ses-badge.es-anuncio {
+  background: #c4f236;
+  color: #0b1906;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(196, 242, 54, .32);
+}
+body.con-sesion .proy-ses-badge.es-anuncio .ico {
+  color: #0b1906;
+}
+body.con-sesion .proy-card-sesiones .s-num.anuncio {
+  background: #e1f7dc;
+  color: #115934;
+  border: 1px solid rgba(17, 89, 52, .22);
+  font-size: 10px;
+  letter-spacing: .04em;
+  padding: 2px 7px;
+  width: auto;
 }
 body.con-sesion .proy-card-body {
   padding: 15px 16px 14px;

@@ -61,7 +61,30 @@ export async function aLaminas(archivos, avance = () => {}) {
 
 export const blobDe = url => fetch(url).then(r => r.blob());
 
-export function miniatura({ slug = '', titulo, kicker = '', banda = '', avatar = 'Docente USS', avatarTipo = 'docente-anim-hombre', avatarFoto = '', portadaImagen = '', estilo = '' }) {
+export function miniatura({ slug = '', tipo = 'clase', items = [], titulo, kicker = '', banda = '', avatar = 'Docente USS', avatarTipo = 'docente-anim-hombre', avatarFoto = '', portadaImagen = '', estilo = '' }) {
+  if (tipo === 'anuncio') {
+    const chips = (Array.isArray(items) ? items : [])
+      .filter(Boolean)
+      .slice(0, 3)
+      .map(t => `<span>${esc(t)}</span>`)
+      .join('');
+    return `<div class="mini-frame mf-anuncio" aria-hidden="true">
+      <div class="mfa-bg"><i class="mfa-orb"></i><i class="mfa-orb dos"></i><div class="mfa-grid"></div></div>
+      <div class="mfa-in">
+        <div class="mfa-top">
+          <span class="mfa-brand"><b>USS</b>${esc(banda || 'Centros Empresariales USS')}</span>
+          <span class="mfa-live"><i></i>ANUNCIO</span>
+        </div>
+        <div class="mfa-centro">
+          ${kicker ? `<span class="mfa-kicker">${esc(kicker)}</span>` : ''}
+          <strong>${acento(titulo)}</strong>
+          <i class="mfa-linea"></i>
+          ${chips ? `<div class="mfa-chips">${chips}</div>` : ''}
+        </div>
+        <div class="mfa-barra"><i></i></div>
+      </div>
+    </div>`;
+  }
   const fotoUrl = slug && portadaImagen ? `/clases/${encodeURIComponent(slug)}/${String(portadaImagen).split('/').map(encodeURIComponent).join('/')}` : '';
   const avUrl = avatarTipo === 'foto' && slug && avatarFoto
     ? `/clases/${encodeURIComponent(slug)}/${String(avatarFoto).split('/').map(encodeURIComponent).join('/')}`

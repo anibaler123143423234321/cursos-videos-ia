@@ -122,10 +122,12 @@ export function sincronizarProyectos() {
     }
 
     // Clase sin proyecto (o cuyo proyecto ya no existía): agrupar inteligentemente
-    const nombreBase = String((pClase && pClase.nombre) || clase.curso || clase.tema || slug).trim();
-    const claveCurso = clase.curso ? normalizarTexto(clase.curso) : '';
+    const esAnuncioClase = clase.tipo === 'anuncio';
+    const nombreBase = String((pClase && pClase.nombre) || (esAnuncioClase ? 'Anuncios · Próximos cursos' : (clase.curso || clase.tema || slug))).trim();
+    const claveCurso = esAnuncioClase ? 'anuncios proximos cursos' : (clase.curso ? normalizarTexto(clase.curso) : '');
     let destino =
       (pClase && porId.get(pClase.id)) ||
+      (esAnuncioClase ? proyectos.find(p => p.tipo === 'anuncio') : null) ||
       (claveCurso
         ? proyectos.find(p => normalizarTexto(p.curso || p.nombre) === claveCurso)
         : null);
@@ -139,6 +141,7 @@ export function sincronizarProyectos() {
       destino = {
         id,
         nombre: nombreBase,
+        ...(esAnuncioClase ? { tipo: 'anuncio' } : {}),
         descripcion: '',
         ...defaultsDeClase(clase),
         creado: ahora,
@@ -213,8 +216,10 @@ function armarProyectoDetallado(p, resumenesPorProyecto) {
   const maxSes = sesiones.reduce((m, s) => Math.max(m, Number(s.proyecto && s.proyecto.sesion) || 0), 0);
   const ultimaEdicion = sesiones.reduce((m, s) => Math.max(m, s.editada || 0), p.actualizado || p.creado || 0);
   const portadaSesion = sesiones.find(s => s.portada && s.portada.imagen) || sesiones[0] || null;
+  const esAnuncio = p.tipo === 'anuncio' || (sesiones.length > 0 && sesiones.every(s => s.tipo === 'anuncio'));
   return {
     ...p,
+    esAnuncio,
     temario,
     planTotal,
     planCompletadas,
@@ -229,8 +234,10 @@ function armarProyectoDetallado(p, resumenesPorProyecto) {
     portada: portadaSesion
       ? {
           slug: portadaSesion.slug,
+          tipo: portadaSesion.tipo || (esAnuncio ? 'anuncio' : 'clase'),
           titulo: (portadaSesion.portada && portadaSesion.portada.titulo) || portadaSesion.tema,
           kicker: (portadaSesion.portada && portadaSesion.portada.kicker) || p.curso || p.nombre,
+          items: (portadaSesion.portada && portadaSesion.portada.items) || [],
           banda: portadaSesion.banda || p.banda || p.nombre,
           avatar: portadaSesion.avatar || p.avatar,
           avatar_tipo: portadaSesion.avatar_tipo || p.avatar_tipo,

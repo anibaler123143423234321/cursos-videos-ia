@@ -269,8 +269,11 @@ async function pintarEditor() {
   const boton = ([id, icono, nombre]) => `<button class="riel-boton" data-panel="${id}" aria-controls="ed-panel">${ico(icono, 20)}<span>${nombre}</span></button>`;
 
   await cargarHtml('editor', ctx.app);
+  const esAnuncio = c.tipo === 'anuncio';
+  const edRoot = $('.ed2');
+  if (edRoot) edRoot.classList.toggle('ed2-anuncio', esAnuncio);
   const volverEl = $('.ed2-volver');
-  if (volverEl && c.proyecto && c.proyecto.id) {
+  if (volverEl && c.proyecto && c.proyecto.id && !esAnuncio) {
     const titProy = `Volver al proyecto «${c.proyecto.nombre || c.proyecto.id}»`;
     volverEl.href = `#/proyecto/${encodeURIComponent(c.proyecto.id)}`;
     volverEl.title = titProy;
@@ -279,13 +282,18 @@ async function pintarEditor() {
   }
   const temaEl = $('#ed-tema');
   if (temaEl) {
-    const pref = c.proyecto && c.proyecto.sesion ? `S${String(c.proyecto.sesion).padStart(2, '0')} · ` : '';
+    const pref = esAnuncio ? 'ANUNCIO · ' : c.proyecto && c.proyecto.sesion ? `S${String(c.proyecto.sesion).padStart(2, '0')} · ` : '';
     temaEl.textContent = `${pref}${c.tema || ''}`;
-    temaEl.title = c.proyecto && c.proyecto.nombre ? `${c.proyecto.nombre} · Sesión ${c.proyecto.sesion || 1} — ${c.tema || ''}` : c.tema || '';
+    temaEl.title = esAnuncio
+      ? `Video anuncio · ${c.tema || ''}`
+      : c.proyecto && c.proyecto.nombre
+        ? `${c.proyecto.nombre} · Sesión ${c.proyecto.sesion || 1} — ${c.tema || ''}`
+        : c.tema || '';
   }
   const rielEl = $('#ed-riel');
   if (rielEl) {
-    rielEl.innerHTML = `${PANELES.map(boton).join('')}<span class="riel-espacio"></span>${boton(PANEL_EXPORTAR)}`;
+    const panelesVis = esAnuncio ? PANELES.filter(([id]) => id !== 'avatar' && id !== 'agenda') : PANELES;
+    rielEl.innerHTML = `${panelesVis.map(boton).join('')}<span class="riel-espacio"></span>${boton(PANEL_EXPORTAR)}`;
   }
 
   const bSil = $('#b-silencio');
