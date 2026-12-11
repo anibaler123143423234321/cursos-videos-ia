@@ -653,7 +653,9 @@ export async function vistaNueva({ proyectoId = '', planNum = 0 } = {}) {
 
     f.classList.add('en-vivo', 'modo-inspector');
     let inspector = null;
+    const controlador = new AbortController();
     const limpiarInspector = () => {
+      if (!controlador.signal.aborted) controlador.abort();
       if (inspector) {
         inspector.destruir();
         inspector = null;
@@ -678,6 +680,7 @@ export async function vistaNueva({ proyectoId = '', planNum = 0 } = {}) {
       modo,
       alVolver: volverAlFormulario,
       alAbrirEditor: abrirEditor,
+      alDetener: () => controlador.abort(),
     });
     window.addEventListener('hashchange', limpiarInspector, { once: true });
 
@@ -685,6 +688,7 @@ export async function vistaNueva({ proyectoId = '', planNum = 0 } = {}) {
       const cuerpo = { ficha, modo, guion };
       if (img) cuerpo.laminas = laminas.map(l => l.url);
       const r = await crearClaseStream(cuerpo, {
+        signal: controlador.signal,
         onEvento: (ev, payload) => {
           if (inspector) inspector.manejarEvento(ev, payload);
         },
@@ -699,8 +703,11 @@ export async function vistaNueva({ proyectoId = '', planNum = 0 } = {}) {
             : 'Clase lista · revisa peticiones, HTML e imágenes o abre el editor');
       aviso(msgOk, !!r.aviso);
     } catch (err) {
+      if (controlador.signal.aborted) {
+        if (inspector) inspector.marcarDetenida();
+        return;
+      }
       if (inspector) inspector.marcarError(err.message);
-      aviso(err.message, true);
     }
   };
 }

@@ -19,11 +19,13 @@ export async function crearClaseStream(cuerpo, handlers = {}) {
     onFase = () => {},
     onDelta = () => {},
     onEvento = () => {},
+    signal,
   } = handlers;
   const r = await fetch('/api/clases?stream=1', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify(cuerpo),
+    signal,
   });
   if (!r.ok) {
     const datos = await r.json().catch(() => ({}));

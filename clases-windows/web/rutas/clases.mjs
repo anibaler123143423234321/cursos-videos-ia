@@ -22,12 +22,14 @@ export async function manejarRutasClases(req, res, url) {
     return json(res, 200, lista);
   }
   if (p === '/api/clases' && req.method === 'POST') {
-    const { ficha = {}, modo = 'manual', guion = '', laminas = [] } = await leerJson(req, 150 << 20);
     const conStream = url.searchParams.get('stream') === '1' || /text\/event-stream/i.test(req.headers.accept || '');
+    const controlador = conStream ? new AbortController() : null;
+    if (controlador) req.on('aborted', () => controlador.abort());
+    const { ficha = {}, modo = 'manual', guion = '', laminas = [] } = await leerJson(req, 150 << 20);
     const esLaminas = Array.isArray(laminas) && laminas.length > 0;
     if (!esLaminas && !String(ficha.tema || '').trim()) return json(res, 400, { error: 'Escribe el tema de la clase' });
 
-    const ejecutar = async (onEvento = null) => {
+    const ejecutar = async (onEvento = null, signal = null) => {
       if (ficha.tipo === 'anuncio' && !ficha.proyecto_id && !String(ficha.proyecto_nombre || '').trim()) {
         ficha.proyecto_nombre = 'Anuncios · Próximos cursos';
       }
@@ -36,7 +38,8 @@ export async function manejarRutasClases(req, res, url) {
         const tmp = path.join(CLASES, `.nueva-${crypto.randomBytes(4).toString('hex')}`);
         try {
           const rutas = guardarLaminas(tmp, laminas);
-          const { clase, uso, aviso } = await generarClase({ ficha: fichaPrep, modo, guion, env: leerEnv(), laminas: rutas, dir: tmp, onEvento });
+          const { clase, uso, aviso } = await generarClase({ ficha: fichaPrep, modo, guion, env: leerEnv(), laminas: rutas, dir: tmp, onEvento, signal });
+          signal?.throwIfAborted();
           if (!clase.tema) clase.tema = 'Clase con láminas';
           const slug = slugDe(clase.tema);
           fs.renameSync(tmp, dirClase(slug));
@@ -51,14 +54,18 @@ export async function manejarRutasClases(req, res, url) {
         }
       }
       const env = leerEnv();
-      const { clase, uso, aviso } = await generarClase({ ficha: fichaPrep, modo, guion, env, onEvento });
+      const { clase, uso, aviso } = await generarClase({ ficha: fichaPrep, modo, guion, env, onEvento, signal });
+      signal?.throwIfAborted();
       const slug = slugDe(clase.tema);
       guardarClase(slug, clase);
       const { proyecto, creado: proyectoCreado, sesion } = vincularClaseAProyecto(slug, clase, fichaPrep);
       let imagenesAuto = 0;
       let avisoFinal = aviso || '';
       if (modo !== 'manual' && !ficha.sin_imagenes) {
-        const resImg = await ilustrarClaseAutomatico({ clase, slug, raiz: RAIZ, env, onEvento }).catch(() => ({ agregadas: 0, avisoCloudflare: '' }));
+        const resImg = await ilustrarClaseAutomatico({ clase, slug, raiz: RAIZ, env, onEvento, signal }).catch(e => {
+          if (signal?.aborted) throw e;
+          return { agregadas: 0, avisoCloudflare: '' };
+        });
         imagenesAuto = resImg.agregadas || 0;
         if (imagenesAuto > 0) guardarClase(slug, clase);
         if (resImg.avisoCloudflare) {
@@ -72,6 +79,7 @@ export async function manejarRutasClases(req, res, url) {
     };
 
     if (!conStream) return json(res, 200, await ejecutar());
+    controlador.signal.throwIfAborted();
 
     req.socket?.setNoDelay?.(true);
     res.writeHead(200, {
@@ -83,19 +91,22 @@ export async function manejarRutasClases(req, res, url) {
     res.flushHeaders?.();
     res.write(': inicio\n\n');
     let abierto = true;
-    req.on('close', () => { abierto = false; });
+    res.on('close', () => {
+      abierto = false;
+      if (!res.writableEnded) controlador.abort();
+    });
     const enviar = (ev, datos) => {
       if (!abierto || res.writableEnded) return;
       res.write(`event: ${ev}\ndata: ${JSON.stringify(datos)}\n\n`);
     };
     enviar('fase', { paso: 1, mensaje: esLaminas ? 'Preparando láminas…' : 'Conectando con el modelo de IA…' });
     try {
-      const resultado = await ejecutar(ev => enviar(ev.tipo || 'info', ev));
+      const resultado = await ejecutar(ev => enviar(ev.tipo || 'info', ev), controlador.signal);
       enviar('listo', resultado);
     } catch (e) {
-      enviar('error', { error: texto(e) });
+      if (!controlador.signal.aborted) enviar('error', { error: texto(e) });
     }
-    if (!res.writableEnded) res.end();
+    if (!res.writableEnded && !res.destroyed) res.end();
     return;
   }
   if (p === '/api/clases/eliminar' && req.method === 'POST') {

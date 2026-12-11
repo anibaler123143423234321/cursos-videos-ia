@@ -65,14 +65,24 @@ export function normalizarUrlHttp(raw) {
   return u.href;
 }
 
-async function fetchConLimite(url, opciones = {}, ms = ESPERA_IA_MS) {
-  const r = await fetch(url, { ...opciones, signal: AbortSignal.timeout(ms) });
+async function fetchConLimite(url, opciones = {}, ms = ESPERA_IA_MS, signal = null) {
+  const timeout = AbortSignal.timeout(ms);
+  const señal = signal ? AbortSignal.any([timeout, signal]) : timeout;
+  const r = await fetch(url, { ...opciones, signal: señal });
   return r;
 }
 
-export async function descargarImagenSegura(urlRaw) {
+function verificarCancelacion(signal) {
+  if (!signal || !signal.aborted) return;
+  if (signal.reason instanceof Error) throw signal.reason;
+  const error = new Error('Generación detenida por el usuario.');
+  error.name = 'AbortError';
+  throw error;
+}
+
+export async function descargarImagenSegura(urlRaw, signal = null) {
   const url = normalizarUrlHttp(urlRaw);
-  const r = await fetchConLimite(url, { headers: { 'User-Agent': 'EstudioClasesUSS/1.0 (https://uss.edu.pe)' } }, 45000);
+  const r = await fetchConLimite(url, { headers: { 'User-Agent': 'EstudioClasesUSS/1.0 (https://uss.edu.pe)' } }, 45000, signal);
   if (!r.ok) throw new Error(`No pude descargar la imagen (HTTP ${r.status})`);
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length > MAX_BYTES) throw new Error('La imagen pesa más de 15 MB');
@@ -82,7 +92,7 @@ export async function descargarImagenSegura(urlRaw) {
 }
 
 // ---- 1A. Cloudflare Workers AI (FLUX.1 schnell · gratis 10,000 Neurons/día)
-async function generarCloudflare({ prompt, pasos = 6, env, timeoutMs = ESPERA_IA_MS }) {
+async function generarCloudflare({ prompt, pasos = 6, env, timeoutMs = ESPERA_IA_MS, signal = null }) {
   const cuenta = String(env.CLOUDFLARE_ACCOUNT_ID || '').trim();
   const token = String(env.CLOUDFLARE_API_TOKEN || '').trim();
   if (!cuenta || !token) throw new Error('Configura tu Account ID y API Token de Cloudflare en Ajustes');
@@ -95,7 +105,7 @@ async function generarCloudflare({ prompt, pasos = 6, env, timeoutMs = ESPERA_IA
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt: String(prompt).slice(0, 2000), steps }),
-  }, timeoutMs);
+  }, timeoutMs, signal);
   const ct = String(r.headers.get('content-type') || '');
   if (!r.ok) {
     const cuerpo = await r.text().catch(() => '');
@@ -134,7 +144,7 @@ async function generarCloudflare({ prompt, pasos = 6, env, timeoutMs = ESPERA_IA
 }
 
 // ---- 1B. Hugging Face Space público (FLUX.1 schnell vía Gradio SSE)
-async function generarHuggingFace({ prompt, ancho = 1280, alto = 720, pasos = 4, env, timeoutMs = ESPERA_IA_MS }) {
+async function generarHuggingFace({ prompt, ancho = 1280, alto = 720, pasos = 4, env, timeoutMs = ESPERA_IA_MS, signal = null }) {
   const space = String(env.HF_IMAGEN_SPACE || HF_SPACE_DEFECTO).trim().replace(/\/+$/, '');
   const token = String(env.HF_TOKEN || '').trim();
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
@@ -146,7 +156,7 @@ async function generarHuggingFace({ prompt, ancho = 1280, alto = 720, pasos = 4,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify({ data: [String(prompt).slice(0, 1500), 0, true, w, h, steps] }),
-  }, timeoutMs);
+  }, timeoutMs, signal);
   if (!r.ok) {
     const det = (await r.text().catch(() => '')).slice(0, 180);
     const err = new Error(`Hugging Face FLUX: HTTP ${r.status}${det ? ` · ${det}` : ''}`);
@@ -156,7 +166,7 @@ async function generarHuggingFace({ prompt, ancho = 1280, alto = 720, pasos = 4,
   }
   const { event_id: id } = await r.json();
   if (!id) throw new Error('Hugging Face no devolvió event_id');
-  const sse = await (await fetchConLimite(`${space}/gradio_api/call/infer/${id}`, { headers }, timeoutMs)).text();
+  const sse = await (await fetchConLimite(`${space}/gradio_api/call/infer/${id}`, { headers }, timeoutMs, signal)).text();
   const eventos = [...sse.matchAll(/event:\s*(\w+)\s*\ndata:\s*(.*)/g)];
   const ultimo = eventos[eventos.length - 1];
   if (!ultimo || ultimo[1] !== 'complete') {
@@ -167,7 +177,7 @@ async function generarHuggingFace({ prompt, ancho = 1280, alto = 720, pasos = 4,
   const [archivo] = JSON.parse(ultimo[2]);
   const url = archivo && (archivo.url || `${space}/gradio_api/file=${archivo.path}`);
   if (!url) throw new Error('Hugging Face no devolvió la URL de la imagen');
-  const img = await descargarImagenSegura(url);
+  const img = await descargarImagenSegura(url, signal);
   return {
     ...img,
     proveedor: 'Hugging Face FLUX.1',
@@ -181,7 +191,7 @@ async function generarHuggingFace({ prompt, ancho = 1280, alto = 720, pasos = 4,
 }
 
 // ---- 1C. Proveedor OpenAI Images compatible (Together, OpenAI, ComfyUI/A1111 bridge, etc.)
-async function generarOpenAICompatible({ prompt, ancho = 1280, alto = 720, env }) {
+async function generarOpenAICompatible({ prompt, ancho = 1280, alto = 720, env, signal = null }) {
   const base = String(env.IA_IMAGEN_URL || '').trim().replace(/\/+$/, '');
   const key = String(env.IA_IMAGEN_KEY || '').trim();
   const modelo = String(env.IA_IMAGEN_MODELO || '').trim();
@@ -191,7 +201,7 @@ async function generarOpenAICompatible({ prompt, ancho = 1280, alto = 720, env }
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
     body: JSON.stringify({ model: modelo, prompt: String(prompt).slice(0, 2000), n: 1, size: `${ancho}x${alto}`, response_format: 'b64_json' }),
-  });
+  }, ESPERA_IA_MS, signal);
   if (!r.ok) {
     const det = (await r.text().catch(() => '')).slice(0, 200);
     const err = new Error(`API de imagen: HTTP ${r.status} · ${det}`);
@@ -218,7 +228,7 @@ async function generarOpenAICompatible({ prompt, ancho = 1280, alto = 720, env }
     };
   }
   if (item.url) {
-    const img = await descargarImagenSegura(item.url);
+    const img = await descargarImagenSegura(item.url, signal);
     return {
       ...img,
       proveedor: modelo,
@@ -232,14 +242,14 @@ async function generarOpenAICompatible({ prompt, ancho = 1280, alto = 720, env }
   throw new Error('Formato de respuesta de imagen no soportado');
 }
 
-export async function generarImagenIA({ prompt, proveedor = 'auto', ancho = 1280, alto = 720, pasos = 6, env = process.env }) {
+export async function generarImagenIA({ prompt, proveedor = 'auto', ancho = 1280, alto = 720, pasos = 6, env = process.env, signal = null }) {
   const texto = String(prompt || '').trim();
   if (!texto) throw new Error('Escribe una descripción (prompt) para generar la imagen');
   const p = String(proveedor || 'auto').toLowerCase();
   const mapa = {
-    cloudflare: () => generarCloudflare({ prompt: texto, pasos, env }),
-    openai: () => generarOpenAICompatible({ prompt: texto, ancho, alto, env }),
-    huggingface: () => generarHuggingFace({ prompt: texto, ancho, alto, pasos, env }),
+    cloudflare: () => generarCloudflare({ prompt: texto, pasos, env, signal }),
+    openai: () => generarOpenAICompatible({ prompt: texto, ancho, alto, env, signal }),
+    huggingface: () => generarHuggingFace({ prompt: texto, ancho, alto, pasos, env, signal }),
   };
   if (p !== 'auto') {
     if (!mapa[p]) throw new Error(`Proveedor de imagen desconocido: ${proveedor}`);
@@ -253,13 +263,16 @@ export async function generarImagenIA({ prompt, proveedor = 'auto', ancho = 1280
   ];
   let ultimoErr;
   for (const k of orden) {
-    try { return await mapa[k](); } catch (e) { ultimoErr = e; }
+    try { return await mapa[k](); } catch (e) {
+      if (signal && signal.aborted) throw e;
+      ultimoErr = e;
+    }
   }
   throw ultimoErr || new Error('No se pudo generar la imagen');
 }
 
 // ---- 2A. Búsqueda gratuita de fotos reales en Openverse (Creative Commons, sin API key)
-export async function buscarFotosOpenverse(consulta) {
+export async function buscarFotosOpenverse(consulta, signal = null) {
   const q = String(consulta || '').trim();
   if (!q) throw new Error('Escribe qué foto quieres buscar');
   const params = new URLSearchParams({
@@ -271,7 +284,7 @@ export async function buscarFotosOpenverse(consulta) {
   });
   const r = await fetchConLimite(`https://api.openverse.org/v1/images/?${params}`, {
     headers: { 'User-Agent': 'EstudioClasesUSS/1.0 (https://uss.edu.pe)', Accept: 'application/json' },
-  }, 15000);
+  }, 15000, signal);
   if (!r.ok) throw new Error(`Openverse respondió HTTP ${r.status}`);
   const j = await r.json();
   return (Array.isArray(j && j.results) ? j.results : [])
@@ -287,7 +300,7 @@ export async function buscarFotosOpenverse(consulta) {
 }
 
 // ---- 2B. Búsqueda gratuita de fotos reales en Wikimedia Commons (sin API key)
-export async function buscarFotosGratis(consulta) {
+export async function buscarFotosGratis(consulta, signal = null) {
   const q = String(consulta || '').trim();
   if (!q) throw new Error('Escribe qué foto quieres buscar');
   const params = new URLSearchParams({
@@ -304,7 +317,7 @@ export async function buscarFotosGratis(consulta) {
   });
   const r = await fetchConLimite(`https://commons.wikimedia.org/w/api.php?${params}`, {
     headers: { 'User-Agent': 'EstudioClasesUSS/1.0 (https://uss.edu.pe)' },
-  }, 20000);
+  }, 20000, signal);
   if (!r.ok) throw new Error(`Wikimedia Commons respondió HTTP ${r.status}`);
   const j = await r.json();
   const pags = Object.values((j && j.query && j.query.pages) || {});
@@ -625,7 +638,7 @@ function construirPromptYConsultas(clase, diapo, bloqueTexto, orden, estilo = 'v
 
 // Director de arte por IA: analiza el tema real de la clase, su disciplina y cada diapositiva elegida para redactar
 // prompts concretos, variados y relevantes para FLUX.1.
-async function planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, env, onEvento }) {
+async function planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, env, onEvento, signal = null }) {
   const esOscuro = estilo === 'noche';
   const sistema = [
     'Eres un director de arte y director de fotografía especializado en clases universitarias de cualquier disciplina (emprendimiento, negocios, ingeniería, derecho, salud, educación, diseño, software e IA).',
@@ -678,6 +691,7 @@ async function planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, e
       usuario,
       env,
       onEvento,
+      signal,
       etapa: `Director de arte · Prompts para ${objetivos.length} imágenes IA`,
     });
     const lista = Array.isArray(datos && datos.imagenes) ? datos.imagenes : [];
@@ -697,6 +711,7 @@ async function planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, e
     }
     return mapa;
   } catch (e) {
+    if (signal && signal.aborted) throw e;
     console.warn('[auto-img] Director de arte IA no disponible, usando generador local:', (e && e.message) || e);
     return new Map();
   }
@@ -716,13 +731,15 @@ function reservarCandidata(foto, usadas) {
   return true;
 }
 
-async function buscarYDescargarStock(consultas, usadas) {
+async function buscarYDescargarStock(consultas, usadas, signal = null) {
   // 1. Openverse (fotos Creative Commons filtradas por photograph + landscape, sin API key)
   for (const q of consultas.slice(0, 3)) {
+    verificarCancelacion(signal);
     let lista = [];
     try {
-      lista = await buscarFotosOpenverse(q);
+      lista = await buscarFotosOpenverse(q, signal);
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       if (errorSinRed(e)) throw e;
       continue;
     }
@@ -732,9 +749,10 @@ async function buscarYDescargarStock(consultas, usadas) {
     for (const foto of ordenadas.slice(0, 4)) {
       if (!reservarCandidata(foto, usadas)) continue;
       try {
-        const img = await descargarImagenSegura(foto.url);
+        const img = await descargarImagenSegura(foto.url, signal);
         return { ...img, proveedor: 'Openverse' };
       } catch (e) {
+        if (signal && signal.aborted) throw e;
         if (errorSinRed(e)) throw e;
       }
     }
@@ -742,12 +760,14 @@ async function buscarYDescargarStock(consultas, usadas) {
 
   // 2. Respaldo estricto en Wikimedia Commons (solo si el título del archivo coincide con las palabras buscadas)
   for (const q of consultas.slice(0, 3)) {
+    verificarCancelacion(signal);
     const kws = planoAuto(q).toLowerCase().split(/\s+/).filter(w => w.length >= 4);
     const qEstricto = kws.length ? `intitle:${kws[0]} ${kws.slice(1, 3).join(' ')}`.trim() : q;
     let lista = [];
     try {
-      lista = await buscarFotosGratis(qEstricto);
+      lista = await buscarFotosGratis(qEstricto, signal);
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       if (errorSinRed(e)) throw e;
       continue;
     }
@@ -765,9 +785,10 @@ async function buscarYDescargarStock(consultas, usadas) {
     for (const foto of ordenadas.slice(0, 3)) {
       if (!reservarCandidata(foto, usadas)) continue;
       try {
-        const img = await descargarImagenSegura(foto.url);
+        const img = await descargarImagenSegura(foto.url, signal);
         return { ...img, proveedor: 'Wikimedia Commons' };
       } catch (e) {
+        if (signal && signal.aborted) throw e;
         if (errorSinRed(e)) throw e;
       }
     }
@@ -783,7 +804,9 @@ export async function obtenerImagenRealAuto({
   env = process.env,
   estadoBatch = {},
   onPasoImagen = null,
+  signal = null,
 }) {
+  verificarCancelacion(signal);
   const est = estadoImagenes(env);
   const notificar = (ev) => { if (onPasoImagen) onPasoImagen(ev); };
 
@@ -794,6 +817,7 @@ export async function obtenerImagenRealAuto({
       const cap = await capturarUrlWeb({ url: urlApp, esperarMs: 1200, ancho: 1280, alto: 800 });
       return { ...cap, proveedor: 'Captura web', modelo: 'Chromium 1280×800', endpoint: urlApp, httpStatus: 200, duracionMs: Date.now() - t0, tamanoKB: Math.round(cap.buffer.length / 1024) };
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       notificar({ fase: 'fallo_proveedor', proveedor: 'Captura web', error: String((e && e.message) || e), duracionMs: Date.now() - t0 });
     }
   }
@@ -804,8 +828,9 @@ export async function obtenerImagenRealAuto({
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${cuenta.slice(0, 6)}…/ai/run/${modelo}`;
     notificar({ fase: 'enviando', proveedor: 'Cloudflare Workers AI', endpoint, modelo, pasos, prompt });
     try {
-      return await generarCloudflare({ prompt, pasos, env, timeoutMs: 32000 });
+      return await generarCloudflare({ prompt, pasos, env, timeoutMs: 32000, signal });
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       const msg = String((e && e.message) || e);
       console.warn('[auto-img] Cloudflare FLUX.1 falló:', msg);
       notificar({ fase: 'fallo_proveedor', proveedor: 'Cloudflare Workers AI', endpoint, modelo, httpStatus: e.httpStatus || 0, duracionMs: e.duracionMs || 0, error: msg });
@@ -820,8 +845,9 @@ export async function obtenerImagenRealAuto({
     const endpoint = `${base}/images/generations`;
     notificar({ fase: 'enviando', proveedor: modelo || 'API Imagen OpenAI', endpoint, modelo, prompt });
     try {
-      return await generarOpenAICompatible({ prompt, ancho: 1024, alto: 768, env });
+      return await generarOpenAICompatible({ prompt, ancho: 1024, alto: 768, env, signal });
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       const msg = String((e && e.message) || e);
       console.warn('[auto-img] API imagen falló:', msg);
       notificar({ fase: 'fallo_proveedor', proveedor: modelo || 'API Imagen', endpoint, modelo, httpStatus: e.httpStatus || 0, duracionMs: e.duracionMs || 0, error: msg });
@@ -832,8 +858,9 @@ export async function obtenerImagenRealAuto({
     const space = String(env.HF_IMAGEN_SPACE || HF_SPACE_DEFECTO).trim().replace(/\/+$/, '');
     notificar({ fase: 'enviando', proveedor: 'Hugging Face FLUX.1', endpoint: `${space}/gradio_api/call/infer`, modelo: 'FLUX.1-schnell', pasos: 4, prompt });
     try {
-      return await generarHuggingFace({ prompt, ancho: 960, alto: 640, pasos: 4, env, timeoutMs: 24000 });
+      return await generarHuggingFace({ prompt, ancho: 960, alto: 640, pasos: 4, env, timeoutMs: 24000, signal });
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       const msg = String((e && e.message) || e);
       notificar({ fase: 'fallo_proveedor', proveedor: 'Hugging Face FLUX.1', endpoint: `${space}/gradio_api/call/infer`, error: msg });
       if (/quota|429|timeout|aborted|401|403/i.test(msg) || errorSinRed(e)) {
@@ -845,9 +872,10 @@ export async function obtenerImagenRealAuto({
     const t0 = Date.now();
     notificar({ fase: 'enviando', proveedor: 'Openverse / Wikimedia (stock)', endpoint: 'https://api.openverse.org/v1/images/', modelo: 'Búsqueda CC', prompt: consultas.slice(0, 3).join(' · ') });
     try {
-      const img = await buscarYDescargarStock(consultas, estadoBatch.usadas || new Set());
+      const img = await buscarYDescargarStock(consultas, estadoBatch.usadas || new Set(), signal);
       if (img) return { ...img, httpStatus: 200, duracionMs: Date.now() - t0, tamanoKB: Math.round(img.buffer.length / 1024), endpoint: img.proveedor === 'Openverse' ? 'https://api.openverse.org/v1/images/' : 'https://commons.wikimedia.org/w/api.php' };
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       notificar({ fase: 'fallo_proveedor', proveedor: 'Stock libre', error: String((e && e.message) || e), duracionMs: Date.now() - t0 });
       if (errorSinRed(e)) estadoBatch.sinRed = true;
     }
@@ -855,7 +883,8 @@ export async function obtenerImagenRealAuto({
   return null;
 }
 
-export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = process.env, onEvento = null }) {
+export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = process.env, onEvento = null, signal = null }) {
+  verificarCancelacion(signal);
   if (!clase || !slug || String(env.AUTO_IMAGENES || '1').trim() === '0') {
     return { agregadas: 0, total: 0, proveedores: [], avisoCloudflare: '' };
   }
@@ -880,7 +909,7 @@ export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = 
   // Paso 3A: Director de arte IA redacta prompts específicos y relevantes para cada diapositiva elegida
   avisar(`Diseñando prompts específicos para ${objetivos.length} imágenes (estilo ${estilo})…`);
   const mapaIA = String(env.AUTO_IMAGENES_IA_PROMPTS || '1') !== '0'
-    ? await planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, env, onEvento })
+    ? await planificarPromptsConIA({ clase, objetivos, estilo, textoBloque, env, onEvento, signal })
     : new Map();
 
   const planes = objetivos.map((item, orden) => {
@@ -929,6 +958,7 @@ export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = 
   avisar(`Enviando imagen 1 de ${planes.length}${est.cloudflare ? ' a Cloudflare Workers AI (FLUX.1)' : ''}…`);
 
   const procesarUno = async (plan) => {
+    verificarCancelacion(signal);
     if (Date.now() - inicio > limiteMs || estadoBatch.sinRed) return;
     const { item, orden, id, bloque, tipoDiapo, tituloDiapo, escenaEs, prompt, consultas, urlApp } = plan;
     const { diapo } = item;
@@ -942,6 +972,7 @@ export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = 
         usarCapturaWeb: diapo.tipo === 'ruta',
         env,
         estadoBatch,
+        signal,
         onPasoImagen: (ev) => {
           if (!onEvento) return;
           if (ev.fase === 'enviando') {
@@ -983,6 +1014,7 @@ export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = 
           }
         },
       });
+      verificarCancelacion(signal);
       if (img && img.buffer) {
         const baseId = String(diapo.bloque || String(orden + 1).padStart(2, '0')).replace(/[^a-z0-9_-]/gi, '') || String(orden + 1).padStart(2, '0');
         const guardado = guardarImagenClase({ raiz, slug, destino: `laminas/auto_${baseId}.${img.ext}`, buffer: img.buffer });
@@ -1029,6 +1061,7 @@ export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = 
         });
       }
     } catch (e) {
+      if (signal && signal.aborted) throw e;
       if (onEvento) {
         onEvento({
           tipo: 'imagen_resultado',
@@ -1056,7 +1089,7 @@ export async function ilustrarClaseAutomatico({ clase, slug, raiz = RAIZ, env = 
   const concurrencia = rapida ? 3 : estadoBatch.hfAgotado ? 2 : 1;
   let cursor = 0;
   const obreros = Array.from({ length: Math.min(concurrencia, pendientes.length) }, async () => {
-    while (cursor < pendientes.length && Date.now() - inicio <= limiteMs && !estadoBatch.sinRed) {
+    while (cursor < pendientes.length && Date.now() - inicio <= limiteMs && !estadoBatch.sinRed && !(signal && signal.aborted)) {
       const plan = pendientes[cursor++];
       await procesarUno(plan);
     }

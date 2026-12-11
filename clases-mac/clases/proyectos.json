@@ -3,8 +3,7 @@
     {
       "id": "anuncios-proximos-cursos",
       "nombre": "Anuncios · Próximos cursos",
-      "tipo": "anuncio",
-      "descripcion": "Videos promocionales de lanzamiento para Centros Empresariales USS (Informática, Idiomas y Emprendimiento).",
+      "descripcion": "",
       "curso": "Centros Empresariales USS",
       "modulo": "Anuncios",
       "nivel": "Lanzamiento",
@@ -20,8 +19,8 @@
         "elevenlabs_voz": ""
       },
       "temario": [],
-      "creado": 1797021960000,
-      "actualizado": 1797021960000
+      "creado": 1797025338705,
+      "actualizado": 1797028369027
     }
   ]
 }

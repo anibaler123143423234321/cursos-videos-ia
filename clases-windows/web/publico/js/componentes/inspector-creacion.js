@@ -53,7 +53,8 @@ const etiquetaEstado = est => {
   if (est === 'ok') return { txt: 'OK', cls: 'ok' };
   if (est === 'espera') return { txt: 'Pausa límite', cls: 'aviso' };
   if (est === 'reintento') return { txt: 'Reintento', cls: 'aviso' };
-  if (est === 'error') return { txt: 'Error', cls: 'error' };
+  if (est === 'detenida') return { txt: 'Detenida', cls: 'aviso' };
+  if (est === 'error') return { txt: 'Error', cls: 'aviso' };
   return { txt: 'Enviando…', cls: 'trabajando' };
 };
 
@@ -69,10 +70,11 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
     modo = 'gratis',
     alVolver = () => {},
     alAbrirEditor = () => {},
+    alDetener = () => {},
   } = opciones;
 
   const inicio = Date.now();
-  let estado = 'corriendo'; // 'corriendo' | 'listo' | 'error'
+  let estado = 'corriendo'; // 'corriendo' | 'listo' | 'detenida' | 'error'
   let tabActiva = 'peticiones';
   let filtroReq = 'todas'; // 'todas' | 'llm' | 'imagen' | 'alertas'
   let textoVivo = '';
@@ -124,10 +126,10 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
       ];
 
   contenedor.innerHTML = `
-    <div class="insp-shell" id="insp-shell">
+    <div class="insp-shell" id="insp-shell" aria-busy="true">
       <header class="insp-cab">
         <div class="insp-cab-izq">
-          <div class="insp-indicador corriendo" id="insp-indicador" aria-hidden="true">
+          <div class="insp-indicador corriendo" id="insp-indicador" role="status" aria-label="La IA está trabajando">
             <span class="insp-spinner"></span>
           </div>
           <div class="insp-cab-tit">
@@ -136,7 +138,7 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
               <span class="pildora" id="insp-badge-modo">${esc(nombreModo)}</span>
               ${temaInicial ? `<span class="insp-tema-pill" title="${esc(temaInicial)}">${esc(temaInicial)}</span>` : ''}
             </div>
-            <p class="insp-fase" id="insp-fase-txt">${esLaminas ? 'Preparando láminas…' : 'Conectando con el modelo de IA…'}</p>
+            <p class="insp-fase" id="insp-fase-txt" aria-live="polite">${esLaminas ? 'Preparando láminas…' : 'Conectando con el modelo de IA…'}</p>
           </div>
         </div>
         <div class="insp-cab-der">
@@ -147,7 +149,11 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
             <span class="insp-met"><b id="insp-m-diapos">0</b> ${esLaminas ? 'láminas' : 'diapos HTML'}</span>
             ${esLaminas ? '' : '<span class="insp-met"><b id="insp-m-imgs">0/0</b> imágenes</span>'}
           </div>
-          <div class="insp-acciones-cab" id="insp-acciones-cab"></div>
+          <div class="insp-acciones-cab" id="insp-acciones-cab">
+            <button type="button" class="boton chico insp-detener" id="insp-btn-detener" aria-label="Detener generación de IA">
+              ${ico('pausa', 14)}<span>Detener IA</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -340,7 +346,7 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
         filtroReq === 'todas' ||
         (filtroReq === 'llm' && cat === 'llm') ||
         (filtroReq === 'imagen' && cat === 'imagen') ||
-        (filtroReq === 'alertas' && (st === 'espera' || st === 'reintento' || st === 'error'));
+        (filtroReq === 'alertas' && (st === 'espera' || st === 'reintento' || st === 'detenida' || st === 'error'));
       card.classList.toggle('oculto', !mostrar);
       if (mostrar) visibles++;
     });
@@ -807,7 +813,7 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
           : item.estado === 'generando'
             ? { txt: `Generando (${item.proveedor || 'IA'})…`, cls: 'trabajando' }
             : item.estado === 'error'
-              ? { txt: 'Error', cls: 'error' }
+              ? { txt: 'Error', cls: 'aviso' }
               : { txt: 'En cola', cls: '' };
 
     const metaItems = [];
@@ -1044,6 +1050,7 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
 
   // ---- Receptor de todos los eventos SSE del servidor
   const manejarEvento = (ev, payload = {}) => {
+    if (estado !== 'corriendo') return;
     if (ev === 'fase') {
       if (payload.mensaje) {
         const el = $('#insp-fase-txt', contenedor);
@@ -1317,6 +1324,7 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
   const marcarListo = resultado => {
     estado = 'listo';
     clearInterval(reloj);
+    $('#insp-shell', contenedor)?.setAttribute('aria-busy', 'false');
     resultadoFinal = resultado || {};
     slug = resultadoFinal.slug || '';
 
@@ -1347,6 +1355,7 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
     if (ind) {
       ind.className = 'insp-indicador listo';
       ind.innerHTML = ico('check', 18);
+      ind.setAttribute('aria-label', 'Generación completada');
     }
     const tit = $('#insp-titulo', contenedor);
     if (tit) tit.textContent = 'Clase generada · lista para revisar';
@@ -1392,13 +1401,45 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
     actualizarContadores();
   };
 
+  const marcarDetenida = () => {
+    if (estado !== 'corriendo') return;
+    estado = 'detenida';
+    clearInterval(reloj);
+    $('#insp-shell', contenedor)?.setAttribute('aria-busy', 'false');
+    const ind = $('#insp-indicador', contenedor);
+    if (ind) {
+      ind.className = 'insp-indicador detenida';
+      ind.innerHTML = ico('pausa', 18);
+      ind.setAttribute('aria-label', 'Generación detenida');
+    }
+    const tit = $('#insp-titulo', contenedor);
+    if (tit) tit.textContent = 'Generación detenida';
+    const fase = $('#insp-fase-txt', contenedor);
+    if (fase) fase.textContent = 'Se canceló la petición. Puedes volver al formulario cuando quieras.';
+    $('#insp-cursor', contenedor)?.remove();
+    $('#insp-live-dot', contenedor)?.classList.add('parado');
+
+    const banner = $('#insp-banner', contenedor);
+    if (banner) {
+      banner.className = 'insp-banner aviso';
+      banner.innerHTML = `${ico('pausa', 16)}<span>Detuviste la generación. Los avances que ya llegaron siguen visibles en este panel.</span>`;
+    }
+    const acc = $('#insp-acciones-cab', contenedor);
+    if (acc) {
+      acc.innerHTML = `<button type="button" class="boton chico" id="insp-btn-volver">${ico('izq', 14)}Volver al formulario</button>`;
+      $('#insp-btn-volver', acc).onclick = () => alVolver();
+    }
+  };
+
   const marcarError = mensaje => {
     estado = 'error';
     clearInterval(reloj);
+    $('#insp-shell', contenedor)?.setAttribute('aria-busy', 'false');
     const ind = $('#insp-indicador', contenedor);
     if (ind) {
       ind.className = 'insp-indicador error';
       ind.innerHTML = ico('alerta', 18);
+      ind.setAttribute('aria-label', 'Error de generación');
     }
     const tit = $('#insp-titulo', contenedor);
     if (tit) tit.textContent = 'No se pudo completar la creación';
@@ -1427,9 +1468,19 @@ export function crearInspectorCreacion(contenedor, opciones = {}) {
     escalador.disconnect();
   };
 
+  const btnDetener = $('#insp-btn-detener', contenedor);
+  if (btnDetener) {
+    btnDetener.onclick = () => {
+      if (estado !== 'corriendo') return;
+      marcarDetenida();
+      alDetener();
+    };
+  }
+
   return {
     manejarEvento,
     marcarListo,
+    marcarDetenida,
     marcarError,
     destruir,
     cambiarTab,

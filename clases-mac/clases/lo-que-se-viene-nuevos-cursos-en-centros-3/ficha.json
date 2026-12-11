@@ -1,0 +1,58 @@
+{
+  "tipo": "anuncio",
+  "centro": "Centros Empresariales USS",
+  "tema": "Lo que se viene: nuevos cursos en Centros Empresariales USS",
+  "curso": "Centros Empresariales USS",
+  "banda": "Centros Empresariales USS",
+  "nivel": "Lanzamiento",
+  "duracion": "1:00",
+  "estilo": "vibrante",
+  "modulo": "Anuncios",
+  "avatar": "Docente USS",
+  "rol_avatar": "Centros Empresariales USS",
+  "publico": "Estudiantes, egresados, docentes USS y público general",
+  "fecha_lanzamiento": "Próxima temporada · Inscripciones muy pronto",
+  "llamada_accion": "Infórmate en nuestras redes oficiales y en uss.edu.pe",
+  "cursos_futuros": [
+    {
+      "nombre": "Centro de Informática · IA y Código",
+      "detalle": "Inteligencia artificial aplicada, automatización y herramientas digitales"
+    },
+    {
+      "nombre": "Centro de Idiomas · Inglés Profesional",
+      "detalle": "Inglés práctico y certificación para el entorno laboral"
+    },
+    {
+      "nombre": "Centro de Emprendimiento · Innovación",
+      "detalle": "Validación de ideas, modelos de negocio y proyectos reales"
+    }
+  ],
+  "puntos": "Centro de Informática · IA y Código: Inteligencia artificial aplicada, automatización y herramientas digitales\nCentro de Idiomas · Inglés Profesional: Inglés práctico y certificación para el entorno laboral\nCentro de Emprendimiento · Innovación: Validación de ideas, modelos de negocio y proyectos reales",
+  "proyecto_modo": "existente",
+  "proyecto_id": "anuncios-proximos-cursos",
+  "proyecto_nombre": "Anuncios · Próximos cursos",
+  "plan_numero": 0,
+  "sesion_numero": 3,
+  "sesiones_previas": [
+    {
+      "sesion": 1,
+      "tema": "Lo que se viene: nuevos cursos en Centros Empresariales USS",
+      "resumen": "¡Hola! Soy Docente USS del Centro de Informática, Universidad Señor de Sipán. Te muestro los nuevos cursos."
+    },
+    {
+      "sesion": 2,
+      "tema": "Lo que se viene: nuevos cursos en Centros Empresariales USS",
+      "resumen": "¡Hola! Soy Docente USS, Centro de Informática, Universidad Señor de Sipán. Presento los nuevos cursos."
+    }
+  ],
+  "avatar_tipo": "docente-anim-hombre",
+  "docente": "",
+  "transicion": "",
+  "voz": {
+    "proveedor": "auto",
+    "elevenlabs_voz": ""
+  },
+  "modo": "gratis",
+  "imagenesAuto": 3,
+  "creada": "2026-12-11T22:33:18.868Z"
+}

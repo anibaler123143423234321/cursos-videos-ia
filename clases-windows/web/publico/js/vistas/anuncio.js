@@ -26,9 +26,9 @@ export async function vistaAnuncio() {
   }
 
   let cursos = [
-    { nombre: '', detalle: '' },
-    { nombre: '', detalle: '' },
-    { nombre: '', detalle: '' },
+    { nombre: 'Centro de Informática · IA y Código', detalle: 'Inteligencia artificial aplicada, automatización y herramientas digitales' },
+    { nombre: 'Centro de Idiomas · Inglés Profesional', detalle: 'Inglés práctico y certificación para el entorno laboral' },
+    { nombre: 'Centro de Emprendimiento · Innovación', detalle: 'Validación de ideas, modelos de negocio y proyectos reales' },
   ];
 
   const leerCursosDOM = () => {
@@ -282,7 +282,9 @@ export async function vistaAnuncio() {
 
     f.classList.add('en-vivo', 'modo-inspector');
     let inspector = null;
+    const controlador = new AbortController();
     const limpiarInspector = () => {
+      if (!controlador.signal.aborted) controlador.abort();
       if (inspector) {
         inspector.destruir();
         inspector = null;
@@ -306,6 +308,7 @@ export async function vistaAnuncio() {
       modo,
       alVolver: volverAlFormulario,
       alAbrirEditor: abrirEditor,
+      alDetener: () => controlador.abort(),
     });
     window.addEventListener('hashchange', limpiarInspector, { once: true });
 
@@ -313,6 +316,7 @@ export async function vistaAnuncio() {
       const r = await crearClaseStream(
         { ficha, modo, guion },
         {
+          signal: controlador.signal,
           onEvento: (ev, payload) => {
             if (inspector) inspector.manejarEvento(ev, payload);
           },
@@ -321,8 +325,11 @@ export async function vistaAnuncio() {
       if (inspector) inspector.marcarListo(r);
       aviso(r.aviso || 'Video anuncio listo · revisa el guion y genera el MP4', !!r.aviso);
     } catch (err) {
+      if (controlador.signal.aborted) {
+        if (inspector) inspector.marcarDetenida();
+        return;
+      }
       if (inspector) inspector.marcarError(err.message);
-      aviso(err.message, true);
     }
   };
 }

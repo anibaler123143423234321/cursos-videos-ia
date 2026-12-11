@@ -12,6 +12,13 @@ import { abrirNavegador } from '../motor/navegador.mjs';
 export const TIPOS = TIPOS_MOTOR.filter(t => t !== 'imagen');
 const TIPOS_VALIDOS = TIPOS_MOTOR; // "imagen" = una lamina subida; la IA no la elige
 const texto = e => String((e && e.message) || e);
+const errorDetenido = signal => {
+  if (signal && signal.reason instanceof Error) return signal.reason;
+  const e = new Error('La generación fue detenida.');
+  e.name = 'AbortError';
+  return e;
+};
+const verificarAbort = signal => { if (signal && signal.aborted) throw errorDetenido(signal); };
 export const rutaLamina = v => (/^laminas\/[a-z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(String(v || '')) ? String(v) : '');
 
 // ---------------------------------------------------------------- prompt (skills)
@@ -439,19 +446,19 @@ const limitarLog = (txt, max = 14000) => {
 };
 
 // ---------------------------------------------------------------- proveedores
-async function conClaude(ficha, bloquesFijos, env, onEvento = null) {
+async function conClaude(ficha, bloquesFijos, env, onEvento = null, signal = null) {
   if (onEvento) onEvento({ tipo: 'fase', paso: 1, mensaje: bloquesFijos ? 'Creando diapositivas con Claude…' : 'Claude está redactando el guion y las diapositivas…' });
   return claudeJson(
     env,
     `${REGLAS(ficha)}\n- Rellena con "" o [] los campos que no use el tipo elegido.`,
     pedido(ficha, bloquesFijos),
     ESQUEMA_CLASE,
-    { onTexto: onEvento ? txt => onEvento({ tipo: 'delta', texto: txt }) : null, onEvento, etapa: bloquesFijos ? 'Claude · Diapositivas HTML' : 'Claude · Guion y diapositivas HTML' },
+    { onTexto: onEvento ? txt => onEvento({ tipo: 'delta', texto: txt }) : null, onEvento, etapa: bloquesFijos ? 'Claude · Diapositivas HTML' : 'Claude · Guion y diapositivas HTML', signal },
   );
 }
 
 // Una peticion a Claude con salida JSON segun el esquema. "contenido" puede llevar imagenes (laminas).
-async function claudeJson(env, sistema, contenido, esquema, { onTexto = null, onEvento = null, etapa = 'Claude' } = {}) {
+async function claudeJson(env, sistema, contenido, esquema, { onTexto = null, onEvento = null, etapa = 'Claude', signal = null } = {}) {
   if (!env.ANTHROPIC_API_KEY) throw new Error('Falta la API key de Claude (Ajustes).');
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -482,7 +489,7 @@ async function claudeJson(env, sistema, contenido, esquema, { onTexto = null, on
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquema } },
       system: sistema,
       messages: [{ role: 'user', content: contenido }],
-    });
+    }, { signal });
     if (onTexto) {
       const ext = crearExtractorStream(onTexto);
       stream.on('text', delta => ext.alimentar(delta));
@@ -511,12 +518,13 @@ async function claudeJson(env, sistema, contenido, esquema, { onTexto = null, on
         tipo: 'respuesta_ia',
         id: reqId,
         etapa,
-        estado: 'error',
+        estado: signal && signal.aborted ? 'detenida' : 'error',
         httpStatus: (e && e.status) || 0,
         duracionMs: Date.now() - t0,
-        detalle: texto(e),
+        detalle: signal && signal.aborted ? 'Cancelado por el usuario' : texto(e),
       });
     }
+    if (signal && signal.aborted) throw errorDetenido(signal);
     if (e instanceof Anthropic.AuthenticationError) throw new Error('La API key de Claude no es válida (Ajustes).');
     if (e instanceof Anthropic.PermissionDeniedError) throw new Error('Tu cuenta de Claude no tiene permiso para este modelo.');
     if (e instanceof Anthropic.RateLimitError) throw new Error('Claude está limitando las peticiones: espera un minuto e intenta de nuevo.');
@@ -526,14 +534,14 @@ async function claudeJson(env, sistema, contenido, esquema, { onTexto = null, on
 }
 
 // Helper reutilizable para otros modulos (ej. Director de arte en imagenes.mjs, Temario de proyectos) con transparencia total.
-export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvento = null, etapa = 'Consulta IA', pensar = false, modo = 'auto', maxTokens = 2500 }) {
+export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvento = null, etapa = 'Consulta IA', pensar = false, modo = 'auto', maxTokens = 2500, signal = null }) {
   const usos = [];
   const hayGratis = !!(env && (env.IA_GRATIS_KEY || env.IA_GRATIS_KEYS_RESPALDO || /localhost|127\.0\.0\.1/.test(String(env.IA_GRATIS_URL || ''))));
   const hayClaude = !!(env && env.ANTHROPIC_API_KEY);
   const usarClaude = (modo === 'claude' && hayClaude) || (!hayGratis && hayClaude);
 
   if (!usarClaude && hayGratis) {
-    const pedir = clienteGratis(env, usos, { onEvento });
+    const pedir = clienteGratis(env, usos, { onEvento, signal });
     return pedir(sistema, usuario, { pensar, mostrar: false, etapa, maxTokens });
   }
   if (hayClaude) {
@@ -562,7 +570,7 @@ export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvent
         max_tokens: 4096,
         system: sistema,
         messages: [{ role: 'user', content: usuario }],
-      });
+      }, { signal });
       const txt = msg.content.filter(c => c.type === 'text').map(c => c.text).join('');
       if (onEvento) {
         onEvento({
@@ -580,8 +588,9 @@ export async function pedirJsonIA({ sistema, usuario, env = process.env, onEvent
       return { datos: extraerJson(txt), cortada: false };
     } catch (e) {
       if (onEvento) {
-        onEvento({ tipo: 'respuesta_ia', id: reqId, etapa, estado: 'error', httpStatus: (e && e.status) || 0, duracionMs: Date.now() - t0, detalle: texto(e) });
+        onEvento({ tipo: 'respuesta_ia', id: reqId, etapa, estado: signal && signal.aborted ? 'detenida' : 'error', httpStatus: (e && e.status) || 0, duracionMs: Date.now() - t0, detalle: signal && signal.aborted ? 'Cancelado por el usuario' : texto(e) });
       }
+      if (signal && signal.aborted) throw errorDetenido(signal);
       throw e;
     }
   }
@@ -806,13 +815,26 @@ export async function generarTemarioProyecto({
 }
 
 // ---------------------------------------------------------------- IA gratis por partes
-const dormir = ms => new Promise(r => setTimeout(r, ms));
+const dormir = (ms, signal = null) => new Promise((resolve, reject) => {
+  if (signal && signal.aborted) return reject(errorDetenido(signal));
+  const fin = () => {
+    if (signal) signal.removeEventListener('abort', abortar);
+    resolve();
+  };
+  const abortar = () => {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', abortar);
+    reject(errorDetenido(signal));
+  };
+  const timer = setTimeout(fin, ms);
+  if (signal) signal.addEventListener('abort', abortar, { once: true });
+});
 const contarPalabras = bloques => bloques.reduce((t, b) => t + String(b.texto).split(/\s+/).filter(Boolean).length, 0);
 const dosDigitos = n => String(n).padStart(2, '0');
 
-async function conIaGratis(ficha, bloquesFijos, env, onEvento = null) {
+async function conIaGratis(ficha, bloquesFijos, env, onEvento = null, signal = null) {
   const usos = [];
-  const pedir = clienteGratis(env, usos, { onEvento });
+  const pedir = clienteGratis(env, usos, { onEvento, signal });
   const avisar = (paso, mensaje) => { if (onEvento) onEvento({ tipo: 'fase', paso, mensaje }); };
   // 1) guion (o el del docente) con agenda y pronunciacion
   if (!bloquesFijos) avisar(1, 'Escribiendo el guion palabra por palabra…');
@@ -876,7 +898,7 @@ async function guionPorPartes(pedir, ficha) {
     if (bloques.length && !cortada) break;
     if (!nuevos.length && ++sinAvance >= 2) break;
   }
-  if (bloques.length < 3) throw new Error('La IA gratis no logró escribir el guion. Intenta de nuevo o usa otro modelo.');
+  if (bloques.length < 3) throw new Error('La IA gratis no logró escribir el guion. Intenta de nuevo; se conserva el modelo seleccionado.');
   return { ...plan, bloques };
 }
 
@@ -1098,7 +1120,7 @@ export function configVision(env) {
 // Cliente para APIs compatibles con OpenAI (Groq, Ollama, OpenRouter...). Ajusta max_tokens si el servicio
 // dice cuanto permite y espera cuando el plan gratis pide "intenta de nuevo en 20 s".
 // "usuario" puede ser texto o una lista de partes (texto + imagenes) para los modelos con vision.
-function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
+function clienteGratis(env, usos, { vision = false, onEvento = null, signal = null } = {}) {
   const url = (env.IA_GRATIS_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
   const modeloPrincipal = env.IA_GRATIS_MODELO || 'openai/gpt-oss-120b';
   const extraerLista = (...fuentes) => [...new Set(fuentes.flatMap(f => String(f || '').split(/[\r\n,;\s]+/).map(x => x.trim()).filter(Boolean)))];
@@ -1108,41 +1130,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
   if (!claves.length && !/localhost|127\.0\.0\.1/.test(url)) {
     throw new Error(`Falta la API key de la IA ${vision ? 'que lee láminas' : 'gratis'} (Ajustes).`);
   }
-  const respaldosGroq = /groq\.com/i.test(url)
-    ? (vision
-        ? ['meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3.8-27b']
-        : ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'moonshotai/kimi-k2-instruct', 'meta-llama/llama-4-scout-17b-16e-instruct'])
-    : [];
-  const modelos = extraerLista(modeloPrincipal, env.IA_GRATIS_MODELOS_RESPALDO, ...respaldosGroq);
-  let modelosDescubiertos = false;
-  const descubrirModelos = async () => {
-    if (modelosDescubiertos || vision) return;
-    modelosDescubiertos = true;
-    try {
-      const rMod = await fetch(`${url}/models`, { headers: cabecerasDe(claveIdx) });
-      if (!rMod.ok) return;
-      const j = await rMod.json();
-      const lista = Array.isArray(j && j.data) ? j.data : [];
-      const vivos = new Set(
-        lista
-          .filter(m => m && m.id && m.active !== false && !/whisper|tts|guard|safeguard|embed|rerank|moderation|orpheus|playai/i.test(m.id))
-          .map(m => m.id),
-      );
-      if (!vivos.size) return;
-      // Descartar respaldos que la cuenta no tiene (excepto el modelo principal en uso si ya se probó)
-      for (let m = 0; m < modelos.length; m++) {
-        if (!vivos.has(modelos[m])) {
-          for (let k = 0; k < claves.length; k++) enfriarHasta.set(slotKey(k, m), Infinity);
-        }
-      }
-      // Añadir modelos de chat disponibles en la cuenta que no estaban en la lista
-      for (const id of vivos) {
-        if (!modelos.includes(id) && /llama|qwen|gpt-oss|kimi|deepseek|gemma|mixtral|mistral/i.test(id)) {
-          modelos.push(id);
-        }
-      }
-    } catch { /* sin soporte /models */ }
-  };
+  const modelos = [modeloPrincipal];
   let claveIdx = 0;
   let modeloIdx = 0;
   const enfriarHasta = new Map();
@@ -1155,7 +1143,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
   const slotKey = (k, m) => `${k}:${m}`;
   const siguienteSlotLibre = () => {
     const ahora = Date.now();
-    // 1. Priorizar otro modelo libre con la clave actual, luego otras claves/modelos
+    // Buscar otra clave disponible para el modelo seleccionado.
     for (let dk = 0; dk < claves.length; dk++) {
       const k = (claveIdx + dk) % claves.length;
       for (let dm = 0; dm < modelos.length; dm++) {
@@ -1165,7 +1153,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
         if (hasta <= ahora) return { claveIdx: k, modeloIdx: m, esperarMs: 0 };
       }
     }
-    // 2. Si todos están en enfriamiento, elegir el que se libera más pronto
+    // Si todas las claves están en pausa, elegir la que se libera primero.
     let mejorK = claveIdx;
     let mejorM = modeloIdx;
     let mejorHasta = enfriarHasta.get(slotKey(claveIdx, modeloIdx)) || 0;
@@ -1185,6 +1173,27 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       esperarMs: Number.isFinite(mejorHasta) ? Math.max(0, mejorHasta - ahora) : Infinity,
     };
   };
+  const siguienteSlotMismoModelo = modelo => {
+    const ahora = Date.now();
+    for (let paso = 1; paso < claves.length; paso++) {
+      const k = (claveIdx + paso) % claves.length;
+      const hasta = enfriarHasta.get(slotKey(k, modelo)) || 0;
+      if (hasta <= ahora) return { claveIdx: k, esperarMs: 0 };
+    }
+    let mejorK = claveIdx;
+    let mejorHasta = enfriarHasta.get(slotKey(claveIdx, modelo)) || 0;
+    for (let k = 0; k < claves.length; k++) {
+      const hasta = enfriarHasta.get(slotKey(k, modelo)) || 0;
+      if (hasta < mejorHasta) {
+        mejorHasta = hasta;
+        mejorK = k;
+      }
+    }
+    return {
+      claveIdx: mejorK,
+      esperarMs: Number.isFinite(mejorHasta) ? Math.max(0, mejorHasta - ahora) : Infinity,
+    };
+  };
   let maximo = Number(env.IA_GRATIS_MAX_TOKENS) || 8000;
   let soportaStream = true;
 
@@ -1192,7 +1201,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
 
   // pensar: para tareas cortas que piden atencion (la ortografia) se deja razonar al modelo, con el razonamiento oculto
   return async function pedir(sistema, usuario, { pensar = false, mostrar = true, etapa = 'Consulta IA', maxTokens = 0 } = {}) {
-    let r, cuerpo, esperas = 0, malFormados = 0;
+    let r, cuerpo, malFormados = 0;
     let contenidoStream = null;
     let finStream = null;
     let usoStream = null;
@@ -1202,7 +1211,7 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
     const emitirResp = (extra) => {
       if (onEvento && reqId) onEvento({ tipo: 'respuesta_ia', id: reqId, etapa, duracionMs: Date.now() - t0, ...extra });
     };
-    // Si el slot actual sigue en enfriamiento de un pedido previo y hay otro modelo/clave libre, cambia antes de enviar
+    // Si la clave actual del modelo seleccionado sigue en enfriamiento, usa otra clave para ese mismo modelo.
     const enfriadoActual = enfriarHasta.get(slotKey(claveIdx, modeloIdx)) || 0;
     if (enfriadoActual > Date.now()) {
       const sig = siguienteSlotLibre();
@@ -1211,8 +1220,79 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
         modeloIdx = sig.modeloIdx;
       }
     }
-    const maxIntentos = 10 + Math.max(0, claves.length * modelos.length - 1) * 2;
+    let maxIntentos = 10 + Math.max(0, claves.length * modelos.length - 1) * 2;
+    let reintentosVacios = 0;
+    const procesarRespuesta = intento => {
+      let contenido, cortada, tokensActual = null, finRazon = 'stop';
+      if (contenidoStream !== null) {
+        contenido = contenidoStream;
+        cortada = finStream === 'length';
+        finRazon = finStream || 'stop';
+        tokensActual = usoStream || null;
+        usos.push({ ...(usoStream || {}), fin: finRazon });
+      } else {
+        const j = JSON.parse(cuerpo);
+        const eleccion = (j.choices && j.choices[0]) || {};
+        contenido = eleccion.message && eleccion.message.content;
+        cortada = eleccion.finish_reason === 'length';
+        finRazon = eleccion.finish_reason || 'stop';
+        tokensActual = j.usage || null;
+        usos.push({ ...j.usage, fin: finRazon });
+        if (contenido && onEvento && mostrar) {
+          const ext = crearExtractorStream(txt => onEvento({ tipo: 'delta', texto: txt }));
+          ext.alimentar(contenido);
+        }
+      }
+      if (!contenido) {
+        if (cortada) {
+          emitirResp({
+            estado: 'ok', httpStatus: r.status, tokens: tokensActual, cortada,
+            detalle: `Cortada por max_tokens (${finRazon}) · se continuará en la siguiente parte`,
+            respuestaCruda: limitarLog(contenido || ''),
+          });
+          return { datos: {}, cortada }; // gasto todo pensando: la siguiente parte lo reintenta
+        }
+        if (intento + 1 < maxIntentos) {
+          let detalle = '';
+          if (contenidoStream !== null && soportaStream) {
+            soportaStream = false;
+            detalle = 'HTTP 200 sin texto en el stream; reintentando sin streaming';
+          } else if (reintentosVacios++ < 2) {
+            detalle = `HTTP 200 sin contenido; reintentando con ${modelos[modeloIdx]}`;
+          }
+          if (detalle) {
+            emitirResp({
+              estado: 'reintento', httpStatus: r.status, tokens: tokensActual, detalle,
+              respuestaCruda: limitarLog(contenidoStream === null ? cuerpo : `Stream vacío (${finRazon})`),
+            });
+            if (onEvento) onEvento({ tipo: 'fase', mensaje: `${detalle}…` });
+            return null;
+          }
+        }
+        emitirResp({
+          estado: 'error', httpStatus: r.status, tokens: tokensActual,
+          detalle: `HTTP ${r.status}: respuesta vacía (${finRazon})`,
+          respuestaCruda: limitarLog(contenidoStream === null ? cuerpo : `Stream vacío (${finRazon})`),
+        });
+        throw new Error('La IA gratis no devolvió contenido.');
+      }
+      emitirResp({
+        estado: 'ok',
+        httpStatus: r.status,
+        tokens: tokensActual,
+        cortada,
+        detalle: cortada ? `Cortada por max_tokens (${finRazon}) · se continuará en la siguiente parte` : `Completada (${finRazon})`,
+        respuestaCruda: limitarLog(contenido),
+      });
+      try {
+        return { datos: extraerJson(contenido, cortada), cortada };
+      } catch (e) {
+        if (cortada) return { datos: {}, cortada };
+        throw e;
+      }
+    };
     for (let intento = 0; intento < maxIntentos; intento++) {
+      verificarAbort(signal);
       const modelo = modelos[modeloIdx] || modeloPrincipal;
       const admiteRazon = /groq\.com/i.test(url) && /qwen3|gpt-oss/i.test(modelo) && !sinRazonamiento.has(modelo);
       const razonar = admiteRazon ? (/qwen3/i.test(modelo) ? 'none' : null) : null;
@@ -1252,8 +1332,12 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
         });
       }
       try {
-        r = await fetch(`${url}/chat/completions`, { method: 'POST', headers: cabecerasDe(claveIdx), body: JSON.stringify(peticion) });
+        r = await fetch(`${url}/chat/completions`, { method: 'POST', headers: cabecerasDe(claveIdx), body: JSON.stringify(peticion), signal });
       } catch (e) {
+        if (signal && signal.aborted) {
+          emitirResp({ estado: 'detenida', httpStatus: 0, detalle: 'Cancelado por el usuario' });
+          throw errorDetenido(signal);
+        }
         emitirResp({ estado: 'error', httpStatus: 0, detalle: `Sin conexión: ${texto(e.cause || e)}` });
         throw new Error(`No hay conexión con la IA gratis (${url}): ${texto(e.cause || e)}`);
       }
@@ -1264,38 +1348,46 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
         let pend = '';
         let acum = '';
         let avisoPensando = false;
+        const procesarLineaSse = linea => {
+          const l = linea.trim();
+          if (!l.startsWith('data:')) return;
+          const dato = l.slice(5).trim();
+          if (!dato || dato === '[DONE]') return;
+          try {
+            const ev = JSON.parse(dato);
+            if (ev.usage) usoStream = ev.usage;
+            const ch = ev.choices && ev.choices[0];
+            if (!ch) return;
+            const delta = ch.delta && ch.delta.content;
+            const raz = ch.delta && (ch.delta.reasoning || ch.delta.reasoning_content);
+            if (raz && !delta && !avisoPensando) {
+              avisoPensando = true;
+              onEvento({ tipo: 'fase', paso: 1, mensaje: 'La IA está estructurando las ideas…' });
+            }
+            if (delta) { acum += delta; ext.alimentar(delta); }
+            if (ch.finish_reason) finStream = ch.finish_reason;
+          } catch { /* chunk parcial */ }
+        };
         for await (const trozo of r.body) {
           pend += dec.decode(trozo, { stream: true });
           const lineas = pend.split(/\r?\n/);
           pend = lineas.pop() || '';
-          for (const linea of lineas) {
-            const l = linea.trim();
-            if (!l.startsWith('data:')) continue;
-            const dato = l.slice(5).trim();
-            if (!dato || dato === '[DONE]') continue;
-            try {
-              const ev = JSON.parse(dato);
-              if (ev.usage) usoStream = ev.usage;
-              const ch = ev.choices && ev.choices[0];
-              if (ch) {
-                const delta = ch.delta && ch.delta.content;
-                const raz = ch.delta && (ch.delta.reasoning || ch.delta.reasoning_content);
-                if (raz && !delta && !avisoPensando) {
-                  avisoPensando = true;
-                  onEvento({ tipo: 'fase', paso: 1, mensaje: 'La IA está estructurando las ideas…' });
-                }
-                if (delta) { acum += delta; ext.alimentar(delta); }
-                if (ch.finish_reason) finStream = ch.finish_reason;
-              }
-            } catch { /* chunk parcial */ }
-          }
+          for (const linea of lineas) procesarLineaSse(linea);
         }
+        pend += dec.decode();
+        if (pend.trim()) procesarLineaSse(pend);
         contenidoStream = acum;
         cuerpo = '';
-        break;
+        const resultado = procesarRespuesta(intento);
+        if (resultado) return resultado;
+        continue;
       }
       cuerpo = await r.text();
-      if (r.ok) break;
+      if (r.ok) {
+        const resultado = procesarRespuesta(intento);
+        if (resultado) return resultado;
+        continue;
+      }
       if (r.status === 401 && claves.length > 1) {
         for (let m = 0; m < modelos.length; m++) enfriarHasta.set(slotKey(claveIdx, m), Infinity);
         const sig = siguienteSlotLibre();
@@ -1308,71 +1400,36 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
         }
         break;
       }
-      // Modelo no disponible o retirado (404 / model_decommissioned / model_not_found): cambiar automáticamente a modelo de respaldo
-      const modeloInvalido = r.status === 404 || (r.status === 400 && /model_not_found|model_decommissioned|does not exist|not found/i.test(cuerpo));
-      if (modeloInvalido && modelos.length > 1) {
-        for (let k = 0; k < claves.length; k++) enfriarHasta.set(slotKey(k, modeloIdx), Infinity);
-        await descubrirModelos();
-        const sig = siguienteSlotLibre();
-        if (sig.esperarMs === 0) {
-          const nuevoMod = modelos[sig.modeloIdx];
-          emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Modelo ${modelo} no disponible; cambiando a ${nuevoMod}`, respuestaCruda: limitarLog(cuerpo, 1500) });
-          claveIdx = sig.claveIdx;
-          modeloIdx = sig.modeloIdx;
-          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Cambiando automáticamente a ${nuevoMod}…` });
-          continue;
-        }
-        const esperarSeg = Math.ceil(sig.esperarMs / 1000);
-        if (Number.isFinite(sig.esperarMs) && esperarSeg <= 66 && esperas < 5) {
-          esperas++;
-          claveIdx = sig.claveIdx;
-          modeloIdx = sig.modeloIdx;
-          const nuevoMod = modelos[modeloIdx];
-          emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Modelo ${modelo} no disponible; esperando ${esperarSeg} s para volver a ${nuevoMod}`, respuestaCruda: limitarLog(cuerpo, 1500) });
-          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Reanudando con ${nuevoMod} en ${esperarSeg} s…` });
-          await dormir(esperarSeg * 1000);
-          continue;
-        }
-      }
       // "Request too large ... (OTPM): Limit 1000, Requested 1039": pedir menos tokens por respuesta
       const muyGrande = /request too large|max_(completion_)?tokens/i.test(cuerpo);
       if ((r.status === 429 || r.status === 503) && !muyGrande) {
         const s = esperaDe(r, cuerpo);
-        const seg = s != null && s <= 65 ? s + 1 : 35;
+        const seg = s != null ? s + 1 : 35;
         enfriarHasta.set(slotKey(claveIdx, modeloIdx), Date.now() + seg * 1000);
-        await descubrirModelos();
-        const sig = siguienteSlotLibre();
+        const sig = siguienteSlotMismoModelo(modeloIdx);
         if (sig.esperarMs === 0) {
-          const nuevoMod = modelos[sig.modeloIdx];
-          const cambioMod = sig.modeloIdx !== modeloIdx;
           emitirResp({
             estado: 'reintento',
             httpStatus: r.status,
-            detalle: cambioMod
-              ? `Límite en ${modelo}; cambiando a ${nuevoMod} sin pausa`
-              : `Límite por minuto; rotando a clave ${sig.claveIdx + 1}/${claves.length}`,
+            detalle: `Límite en ${modelo}; rotando a clave ${sig.claveIdx + 1}/${claves.length} para el mismo modelo`,
             respuestaCruda: limitarLog(cuerpo, 2000),
           });
           claveIdx = sig.claveIdx;
-          modeloIdx = sig.modeloIdx;
           if (onEvento) {
             onEvento({
               tipo: 'fase',
-              mensaje: cambioMod
-                ? `Límite en ${modelo}: cambiando a ${nuevoMod} sin pausa…`
-                : `Límite alcanzado: rotando a clave de respaldo (${claveIdx + 1} de ${claves.length}) sin pausa…`,
+              mensaje: `Límite en ${modelo}: probando otra clave para el mismo modelo…`,
             });
           }
           continue;
         }
         const esperarSeg = Math.ceil((sig.esperarMs || seg * 1000) / 1000);
-        if (esperarSeg <= 66 && esperas < 5) {
-          esperas++;
+        if (Number.isFinite(sig.esperarMs)) {
           claveIdx = sig.claveIdx;
-          modeloIdx = sig.modeloIdx;
-          emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Límite por minuto (HTTP ${r.status}): pausa de ${esperarSeg} s antes de reintentar`, respuestaCruda: limitarLog(cuerpo, 2000) });
-          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Pausa del plan gratis (límite por minuto): reanudando en ${esperarSeg} s…` });
-          await dormir(esperarSeg * 1000);
+          emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Límite en ${modelo} (HTTP ${r.status}): pausa de ${esperarSeg} s; se conserva el modelo`, respuestaCruda: limitarLog(cuerpo, 2000) });
+          if (onEvento) onEvento({ tipo: 'fase', mensaje: `Pausa del plan gratis para ${modelo}: reanudando en ${esperarSeg} s…` });
+          await dormir(esperarSeg * 1000, signal);
+          maxIntentos++;
           continue;
         }
         break;
@@ -1411,27 +1468,24 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       }
       if (([400, 413].includes(r.status) || muyGrande) && maximo) {
         const { nuevo, esperar } = maximoPermitido(cuerpo, maximo);
-        if (nuevo !== maximo || (esperar && esperas < 5)) {
+        if (nuevo !== maximo || esperar) {
           maximo = nuevo;
-          // el tope es por minuto y este minuto ya se gasto en otras partes de la clase: rota modelo/clave o espera a que se renueve
+          // El tope TPM se comparte con otras partes de la clase: conserva el modelo, rota clave o espera a que se renueve.
           if (esperar) {
             enfriarHasta.set(slotKey(claveIdx, modeloIdx), Date.now() + 61000);
-            const sig = siguienteSlotLibre();
+            const sig = siguienteSlotMismoModelo(modeloIdx);
             if (sig.esperarMs === 0) {
-              const nuevoMod = modelos[sig.modeloIdx];
-              emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Límite TPM/OTPM en ${modelo}; cambiando a ${nuevoMod}`, respuestaCruda: limitarLog(cuerpo, 1500) });
+              emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Límite TPM/OTPM en ${modelo}; rotando clave y manteniendo el mismo modelo`, respuestaCruda: limitarLog(cuerpo, 1500) });
               claveIdx = sig.claveIdx;
-              modeloIdx = sig.modeloIdx;
-              if (onEvento) onEvento({ tipo: 'fase', mensaje: `Límite TPM alcanzado: cambiando a ${nuevoMod} sin pausa…` });
+              if (onEvento) onEvento({ tipo: 'fase', mensaje: `Límite TPM de ${modelo}: probando otra clave para el mismo modelo…` });
               continue;
             }
-            esperas++;
             claveIdx = sig.claveIdx;
-            modeloIdx = sig.modeloIdx;
             const esperarSeg = Math.max(1, Math.ceil((sig.esperarMs || 61000) / 1000));
-            emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Ajustado max_tokens=${maximo || 'auto'} y pausa ${esperarSeg} s por límite TPM`, respuestaCruda: limitarLog(cuerpo, 1500) });
-            if (onEvento) onEvento({ tipo: 'fase', mensaje: `Pausa del plan gratis (límite por minuto): reanudando en ${esperarSeg} s…` });
-            await dormir(esperarSeg * 1000);
+            emitirResp({ estado: 'espera', httpStatus: r.status, detalle: `Ajustado max_tokens=${maximo || 'auto'}; pausa ${esperarSeg} s para mantener ${modelo}`, respuestaCruda: limitarLog(cuerpo, 1500) });
+            if (onEvento) onEvento({ tipo: 'fase', mensaje: `Pausa del plan gratis para ${modelo}: reanudando en ${esperarSeg} s…` });
+            await dormir(esperarSeg * 1000, signal);
+            maxIntentos++;
           } else {
             emitirResp({ estado: 'reintento', httpStatus: r.status, detalle: `Ajustado max_tokens=${maximo || 'auto'} y reintentando`, respuestaCruda: limitarLog(cuerpo, 1500) });
           }
@@ -1447,47 +1501,9 @@ function clienteGratis(env, usos, { vision = false, onEvento = null } = {}) {
       const otpm = /output tokens per minute|\(OTPM\): Limit (\d+)/i.exec(cuerpo);
       const pista = r.status === 401 ? ' (API key inválida)'
         : sinVision ? ` (el modelo ${modeloFinal} no lee imágenes: en Ajustes › IA que lee láminas usa meta-llama/llama-4-scout-17b-16e-instruct o qwen/qwen3.8-27b en Groq)`
-        : otpm ? ` (tu plan gratis de ${modeloFinal} solo deja escribir ${otpm[1] || 'pocos'} tokens por minuto: en Ajustes › IA gratis usa openai/gpt-oss-120b, que escribe la clase de una vez)`
-        : r.status === 413 || r.status === 429 ? ' (límite del plan gratis: espera un minuto o usa otro modelo)' : '';
+        : otpm ? ` (el plan gratis de ${modeloFinal} solo deja escribir ${otpm[1] || 'pocos'} tokens por minuto; ajusté el tamaño y esperé la renovación del cupo)`
+        : r.status === 413 || r.status === 429 ? ' (límite del plan gratis; se conserva el modelo seleccionado y se espera la renovación del cupo)' : '';
       throw new Error(`La IA ${vision ? 'que lee láminas' : 'gratis'} respondió ${r.status}${pista}: ${cuerpo.slice(0, 300)}`);
-    }
-    let contenido, cortada, tokensActual = null, finRazon = 'stop';
-    if (contenidoStream !== null) {
-      contenido = contenidoStream;
-      cortada = finStream === 'length';
-      finRazon = finStream || 'stop';
-      tokensActual = usoStream || null;
-      usos.push({ ...(usoStream || {}), fin: finRazon });
-    } else {
-      const j = JSON.parse(cuerpo);
-      const eleccion = (j.choices && j.choices[0]) || {};
-      contenido = eleccion.message && eleccion.message.content;
-      cortada = eleccion.finish_reason === 'length';
-      finRazon = eleccion.finish_reason || 'stop';
-      tokensActual = j.usage || null;
-      usos.push({ ...j.usage, fin: finRazon });
-      if (contenido && onEvento && mostrar) {
-        const ext = crearExtractorStream(txt => onEvento({ tipo: 'delta', texto: txt }));
-        ext.alimentar(contenido);
-      }
-    }
-    emitirResp({
-      estado: 'ok',
-      httpStatus: r.status,
-      tokens: tokensActual,
-      cortada,
-      detalle: cortada ? `Cortada por max_tokens (${finRazon}) · se continuará en la siguiente parte` : `Completada (${finRazon})`,
-      respuestaCruda: limitarLog(contenido || ''),
-    });
-    if (!contenido) {
-      if (cortada) return { datos: {}, cortada }; // gasto todo pensando: la siguiente parte lo reintenta
-      throw new Error('La IA gratis no devolvió contenido.');
-    }
-    try {
-      return { datos: extraerJson(contenido, cortada), cortada };
-    } catch (e) {
-      if (cortada) return { datos: {}, cortada };
-      throw e;
     }
   };
 }
@@ -1535,8 +1551,8 @@ function extraerJson(contenido, cortada = false) {
   const rescatado = a >= 0 ? cerrarJson(repararComillas(limpio.slice(a))) : null;
   if (rescatado) return rescatado;
   throw new Error(cortada
-    ? 'La respuesta de la IA gratis se cortó (límite de tokens). Intenta de nuevo o usa otro modelo.'
-    : 'La IA gratis no devolvió un JSON válido. Intenta de nuevo o usa otro modelo.');
+    ? 'La respuesta de la IA gratis se cortó (límite de tokens). Intenta de nuevo; se conserva el modelo seleccionado.'
+    : 'La IA gratis no devolvió un JSON válido. Intenta de nuevo; se conserva el modelo seleccionado.');
 }
 
 // Lo que escribio el modelo cuando el servicio lo rechazo por JSON mal formado: { datos, cortada } o null.
@@ -1601,9 +1617,9 @@ const leerLamina = (dir, rel) => fs.readFileSync(path.join(dir, ...rel.split('/'
 
 // IA gratis con vision: una lamina por peticion (los planes gratis aceptan pocas imagenes y pocos tokens a la vez),
 // cada una sabiendo lo que se dijo en la anterior. Al final, agenda y pronunciacion con el guion ya escrito.
-async function laminasConIaGratis(ficha, laminas, dir, env, onEvento = null) {
+async function laminasConIaGratis(ficha, laminas, dir, env, onEvento = null, signal = null) {
   const usos = [];
-  const pedir = clienteGratis(configVision(env), usos, { vision: true, onEvento });
+  const pedir = clienteGratis(configVision(env), usos, { vision: true, onEvento, signal });
   const n = laminas.length;
   const hechas = [];
   const pronunciacion = [];
@@ -1625,7 +1641,7 @@ async function laminasConIaGratis(ficha, laminas, dir, env, onEvento = null) {
         { type: 'image_url', image_url: { url } }],
       { etapa: `Visión · Lámina ${i + 1} de ${n}` });
     const t = String(datos.texto || '').replace(/\s+/g, ' ').trim();
-    if (!t) throw new Error(`La IA no escribió el texto de la lámina ${i + 1}. Intenta de nuevo o usa otro modelo.`);
+    if (!t) throw new Error(`La IA no escribió el texto de la lámina ${i + 1}. Intenta de nuevo; se conserva el modelo seleccionado.`);
     hechas.push({ titulo: corto(datos.titulo, 60), texto: t, efectos: i === 0 ? [] : await ubicar(pedir, url, datos.efectos, w, h) });
     // los modelos gratis escriben mal la pronunciacion de palabras comunes ("to" -> "tot"): solo se aceptan siglas
     if (Array.isArray(datos.pronunciacion)) pronunciacion.push(...datos.pronunciacion.filter(p => p && /^[A-Z0-9.]{2,}$/.test(String(p.escrito || '').trim())));
@@ -1654,7 +1670,7 @@ function agendaDeTitulos(titulos) {
 }
 
 // Claude: todas las laminas en una sola peticion
-async function laminasConClaude(ficha, laminas, dir, env, onEvento = null) {
+async function laminasConClaude(ficha, laminas, dir, env, onEvento = null, signal = null) {
   const n = laminas.length;
   if (onEvento) onEvento({ tipo: 'fase', paso: 1, mensaje: `Claude está leyendo tus ${n} láminas…` });
   const contenido = [{ type: 'text', text: `${fichaTexto(ficha, { extension: false })}\n\nSon ${n} láminas, en orden. Escribe EXACTAMENTE ${n} textos en "laminas" (uno por lámina, en el mismo orden). ` +
@@ -1667,7 +1683,7 @@ async function laminasConClaude(ficha, laminas, dir, env, onEvento = null) {
     `${INTRO()}\n\n${REGLAS_LAMINAS()}\n${CAJA_CLAUDE}\n${REGLAS_PLAN()}`,
     contenido,
     ESQUEMA_LAMINAS,
-    { onTexto: onEvento ? txt => onEvento({ tipo: 'delta', texto: txt }) : null, onEvento, etapa: `Claude Visión · ${n} láminas` },
+    { onTexto: onEvento ? txt => onEvento({ tipo: 'delta', texto: txt }) : null, onEvento, etapa: `Claude Visión · ${n} láminas`, signal },
   );
   const textos = (datos.laminas || []).map(x => String(x.texto || '').replace(/\s+/g, ' ').trim());
   if (textos.length !== n || textos.some(t => !t)) throw new Error(`Claude devolvió ${textos.filter(Boolean).length} textos para ${n} láminas. Intenta de nuevo.`);
@@ -1685,10 +1701,10 @@ function textosManuales(guion, n) {
 
 // Un texto por lamina -> bloques y diapositivas "imagen". Un texto muy largo se parte en varios bloques
 // (la lamina sigue en pantalla). La agenda llega con el numero de lamina y se pasa al bloque donde empieza.
-async function claseDeLaminas({ ficha, modo, guion, env, laminas, dir, base, onEvento = null }) {
+async function claseDeLaminas({ ficha, modo, guion, env, laminas, dir, base, onEvento = null, signal = null }) {
   const r = modo === 'manual' ? { tema: ficha.tema, agenda: [], pronunciacion: [], textos: textosManuales(guion, laminas.length), uso: null }
-    : modo === 'claude' ? await laminasConClaude(ficha, laminas, dir, env, onEvento)
-    : await laminasConIaGratis(ficha, laminas, dir, env, onEvento);
+    : modo === 'claude' ? await laminasConClaude(ficha, laminas, dir, env, onEvento, signal)
+    : await laminasConIaGratis(ficha, laminas, dir, env, onEvento, signal);
   const bloques = [];
   const diapositivas = [];
   const primerBloque = {};
@@ -1885,8 +1901,9 @@ export function segundos(d) {
 }
 
 // ---------------------------------------------------------------- entrada principal
-export async function generarClase({ ficha, modo, guion, env, base, laminas, dir, onEvento = null }) {
-  if (laminas && laminas.length) return claseDeLaminas({ ficha, modo, guion, env, laminas, dir, base, onEvento });
+export async function generarClase({ ficha, modo, guion, env, base, laminas, dir, onEvento = null, signal = null }) {
+  verificarAbort(signal);
+  if (laminas && laminas.length) return claseDeLaminas({ ficha, modo, guion, env, laminas, dir, base, onEvento, signal });
   if (modo === 'manual') {
     const bloques = guionManual(guion);
     if (!bloques.length) throw new Error('Pega el guion: un párrafo por bloque, separados por una línea en blanco.');
@@ -1894,8 +1911,9 @@ export async function generarClase({ ficha, modo, guion, env, base, laminas, dir
   }
   const bloquesFijos = guion ? (Array.isArray(guion) ? guion : guionManual(guion)) : null;
   const { datos, uso } = modo === 'claude'
-    ? await conClaude(ficha, bloquesFijos, env, onEvento)
-    : await conIaGratis(ficha, bloquesFijos, env, onEvento);
+    ? await conClaude(ficha, bloquesFijos, env, onEvento, signal)
+    : await conIaGratis(ficha, bloquesFijos, env, onEvento, signal);
+  verificarAbort(signal);
   if (bloquesFijos) datos.bloques = bloquesFijos; // el guion del docente no se toca
   else aplicarEstructura(datos, ficha);
   const clase = normalizar(datos, ficha, base);

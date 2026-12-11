@@ -1,0 +1,389 @@
+{
+  "tipo": "anuncio",
+  "avatar": "Docente USS",
+  "rol_avatar": "Centros Empresariales USS",
+  "avatar_tipo": "docente-anim-hombre",
+  "docente": "",
+  "institucion": "Universidad Señor de Sipán",
+  "curso": "Centros Empresariales USS",
+  "modulo": "Anuncios",
+  "banda": "Centros Empresariales USS",
+  "tema": "Lo que se viene: nuevos cursos en Centros Empresariales USS",
+  "nivel": "Lanzamiento",
+  "duracion_objetivo": 60,
+  "estilo": "vibrante",
+  "voz": {
+    "proveedor": "auto",
+    "elevenlabs_voz": ""
+  },
+  "pronunciacion": {
+    "IA": "i a",
+    "USS": "u ese ese",
+    "uss.edu.pe": "u ese ese punto edu punto pe"
+  },
+  "agenda": [
+    {
+      "titulo": "Nuevos cursos",
+      "desde": "01"
+    },
+    {
+      "titulo": "Temario",
+      "desde": "03"
+    },
+    {
+      "titulo": "Inscripciones",
+      "desde": "06"
+    }
+  ],
+  "bloques": [
+    {
+      "id": "01",
+      "texto": "¡Atención comunidad USS! En Centros Empresariales llegan nuevos cursos diseñados para impulsar tu carrera profesional"
+    },
+    {
+      "id": "02",
+      "texto": "Ahora más que nunca necesitas dominar herramientas digitales, comunicarte en inglés y validar ideas para destacar en el mercado laboral"
+    },
+    {
+      "id": "03",
+      "texto": "Te presentamos IA y Código del Centro de Informática, Inglés Profesional del Centro de Idiomas, y el curso Innovación del Centro de Emprendimiento"
+    },
+    {
+      "id": "04",
+      "texto": "En IA y Código aprenderás a crear modelos de inteligencia artificial, automatizar tareas y usar plataformas como Python y herramientas de bajo código"
+    },
+    {
+      "id": "05",
+      "texto": "En Inglés Profesional practicarás conversaciones laborales y redactarás documentos, mientras que en Innovación validarás ideas, diseñarás modelos de negocio y lanzarás proyectos reales con apoyo de mentores"
+    },
+    {
+      "id": "06",
+      "texto": "Dirigido a estudiantes, egresados, docentes y público general, las inscripciones se abrirán en la próxima temporada. Infórmate en nuestras redes oficiales y en uss.edu.pe"
+    },
+    {
+      "id": "07",
+      "texto": "¡Prepárate y no te quedes fuera! Muy pronto en los Centros Empresariales de la USS"
+    }
+  ],
+  "diapositivas": [
+    {
+      "bloque": "01",
+      "tipo": "definicion",
+      "variante": "",
+      "kicker": "Centros Empresariales USS",
+      "titulo": "Nuevos cursos en *Centros Empresariales*",
+      "sub": "Descubre oportunidades para impulsar tu carrera profesional",
+      "nota": "",
+      "icono": "objetivo",
+      "items": [
+        {
+          "texto": "Ejemplo",
+          "cuando": ""
+        },
+        {
+          "texto": "Uso",
+          "cuando": ""
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "02",
+      "tipo": "pregunta",
+      "imagen": "laminas/auto_02.jpg",
+      "imagenPrompt": "A dynamic coworking space on a university campus, floor‑to‑ceiling windows reveal a bustling cityscape. In the foreground, a young professional in business‑casual attire looks determined, holding a sleek tablet while gesturing toward a floating holographic dashboard of digital tools, language icons, and idea‑validation flowcharts. Side lighting creates dramatic contrast, emphasizing confidence and the drive to boost a career. no readable text, no letters, no words, no numbers, no watermarks",
+      "imagenEscena": "Un espacio de coworking con vista a la ciudad, donde un joven profesional sostiene una tablet y señala un tablero holográfico de herramientas digitales, representando la motivación para impulsar la carrera.",
+      "imagenProveedor": "Openverse",
+      "variante": "oscura",
+      "kicker": "Motivación",
+      "titulo": "¿Listo para impulsar tu *carrera*?",
+      "sub": "Domina herramientas digitales, comunica en inglés y valida ideas para destacar",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "03",
+      "tipo": "temario",
+      "variante": "columnas",
+      "kicker": "Temario",
+      "titulo": "Lo que veremos *hoy*",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "IA y Código – Inteligencia artificial aplicada",
+          "cuando": "IA y Código",
+          "icono": "robot"
+        },
+        {
+          "texto": "Inglés Profesional – Comunicación laboral",
+          "cuando": "Inglés Profesional",
+          "icono": "idioma"
+        },
+        {
+          "texto": "Innovación – Validación de ideas y proyectos",
+          "cuando": "Innovación",
+          "icono": "idea"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "04",
+      "tipo": "lista",
+      "imagen": "laminas/auto_04.jpg",
+      "imagenPrompt": "Close‑up of a focused developer’s hands on a mechanical keyboard, multiple monitors behind glowing with blurred code snippets, AI model training curves, and low‑code platform drag‑and‑drop interfaces. A small robotic arm assembles a prototype on the desk, while a Python logo icon subtly glows on a secondary screen. The scene is lit with cool neon accents, emphasizing the practical advantages of artificial intelligence. no readable text, no letters, no words, no numbers, no watermarks",
+      "imagenEscena": "Primer plano de las manos de un desarrollador trabajando en un teclado, con varias pantallas mostrando código y modelos de IA, destacando los beneficios de la inteligencia artificial y el bajo código.",
+      "imagenProveedor": "Openverse",
+      "variante": "filas",
+      "kicker": "Beneficios IA",
+      "titulo": "Ventajas de *Inteligencia artificial*",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Crear modelos IA",
+          "cuando": "modelos",
+          "icono": "robot"
+        },
+        {
+          "texto": "Automatizar tareas repetitivas",
+          "cuando": "automatizar",
+          "icono": "engranaje"
+        },
+        {
+          "texto": "Usar plataformas bajo código",
+          "cuando": "plataformas",
+          "icono": "codigo"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "05",
+      "tipo": "pasos",
+      "variante": "",
+      "kicker": "Qué harás",
+      "titulo": "Desarrolla tu *competencia* global",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Practica conversaciones laborales",
+          "cuando": "conversaciones"
+        },
+        {
+          "texto": "Redacta documentos profesionales",
+          "cuando": "documentos"
+        },
+        {
+          "texto": "Valida ideas de negocio",
+          "cuando": "validarás"
+        },
+        {
+          "texto": "Diseña modelos de negocio",
+          "cuando": "diseñarás"
+        },
+        {
+          "texto": "Lanza proyectos reales con mentores",
+          "cuando": "lanzarás"
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "06",
+      "tipo": "tarjetas",
+      "variante": "iconos",
+      "kicker": "Práctica",
+      "titulo": "Infórmate y *regístrate*",
+      "sub": "Revisa las pautas y actividades del aula virtual.",
+      "nota": "",
+      "icono": "",
+      "items": [],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [
+        {
+          "titulo": "Estudiantes y egresados",
+          "texto": "Acceso a contenido exclusivo",
+          "cuando": "estudiantes",
+          "icono": "usuario"
+        },
+        {
+          "titulo": "Docentes",
+          "texto": "Recibe material de apoyo docente",
+          "cuando": "docentes",
+          "icono": "equipo"
+        },
+        {
+          "titulo": "Público general",
+          "texto": "Participa sin requisitos previos",
+          "cuando": "público",
+          "icono": "enlace"
+        }
+      ],
+      "dato": "",
+      "reto": "",
+      "despedida": ""
+    },
+    {
+      "bloque": "07",
+      "tipo": "cierre",
+      "variante": "",
+      "kicker": "Resumen y reto",
+      "titulo": "Lo que *aprendiste* hoy",
+      "sub": "",
+      "nota": "",
+      "icono": "",
+      "items": [
+        {
+          "texto": "Nuevos cursos",
+          "cuando": ""
+        },
+        {
+          "texto": "Temario",
+          "cuando": ""
+        },
+        {
+          "texto": "Inscripciones",
+          "cuando": ""
+        }
+      ],
+      "codigo": "",
+      "archivo": "",
+      "app": "",
+      "izq": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "der": {
+        "etiqueta": "",
+        "titulo": "",
+        "texto": "",
+        "cuando": ""
+      },
+      "tarjetas": [],
+      "dato": "",
+      "reto": "",
+      "despedida": "¡Nos vemos en la próxima clase! · Docente USS"
+    }
+  ],
+  "semilla": 452737,
+  "slug": "lo-que-se-viene-nuevos-cursos-en-centros-3",
+  "proyecto": {
+    "id": "anuncios-proximos-cursos",
+    "nombre": "Anuncios · Próximos cursos",
+    "sesion": 3
+  }
+}
